@@ -370,17 +370,18 @@ export function buildReadingHtml(data) {
       hasChooseTwo = true;
       const groupKey = `g_${gIdx}`;
       const qIdsList = Array.isArray(group.questionIds) ? group.questionIds : [];
+      const maxAllowed = Number(group.maxSelections) || qIdsList.length || 2;
       qIdsList.forEach(id => allQIds.push(id));
       const parsedOpts = parseOptionsList(chooseTwoOptions);
 
       paperHtml += `
         <div class="choose-two-container" id="choose_two_${groupKey}" data-qids="${qIdsList.join(',')}">
           <div style="font-size:13.5px; font-weight:800; color:#8B1518; margin-bottom:4px;">
-            📌 Đang trả lời cho Câu: <b>${qIdsList.map(id => data.questions[id]?.num || id).join(', ')}</b> (Chọn đúng 2 lựa chọn):
+            📌 Đang trả lời cho Câu: <b>${qIdsList.map(id => data.questions[id]?.num || id).join(', ')}</b> (Chọn đúng ${maxAllowed} lựa chọn):
           </div>
           ${parsedOpts.map(opt => `
             <label class="choose-two-item">
-              <input type="checkbox" value="${opt.key}" onchange="window.toggleChooseTwoOption('${groupKey}', '${opt.key}', 2)">
+              <input type="checkbox" value="${opt.key}" onchange="window.toggleChooseTwoOption('${groupKey}', '${opt.key}', ${maxAllowed})">
               <span style="font-weight:900; color:#8B1518; background:#FDEDEE; padding:2px 8px; border-radius:6px;">${opt.key}</span>
               <span style="flex:1;">${opt.text}</span>
             </label>

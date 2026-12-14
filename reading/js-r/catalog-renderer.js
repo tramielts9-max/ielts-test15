@@ -6,7 +6,7 @@
  * 5. Đọc Phân Cấp CEFR (A2 • Band 4.0 | B1 • Band 5.0 | B2 • Band 6.0)
  */
 
-import { getCamTests, getAvailableCamNumbers, getAvailableVolNumbers } from '../data-r/cam-vol-catalog.js';
+import { getCamTests, getAvailableCamNumbers, getAvailableVolNumbers, getVolTestCount } from '../data-r/cam-vol-catalog.js';
 import { getActiveSubsystemsConfig } from './reading-subsystems.config.js';
 import { renderTagsHtml, renderSkillPillsHtml, getTagInfo } from '../../js/taxonomy-registry.js';
 
@@ -46,6 +46,7 @@ const STATE = {
   selectedSkillTag: 'NOTE_COMP',
   manifest: null,
   manifestError: false,
+  volExtra: null,
   gradedLevel: 'a2',
   gradedPassageFilter: 'ALL',
   gradedSkillFilter: 'ALL',
@@ -108,6 +109,20 @@ export function getCompletedRecord(keyString, titleString, options = {}) {
     }) || null;
   } catch (e) {
     return null;
+  }
+}
+
+export async function loadVolExtraManifest(forceReload = false) {
+  if (STATE.volExtra && !forceReload) return STATE.volExtra;
+  try {
+    const res = await fetch(`data-r/vol-catalog-extra.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    STATE.volExtra = (json && typeof json === 'object') ? json : {};
+    return STATE.volExtra;
+  } catch (e) {
+    STATE.volExtra = {};
+    return STATE.volExtra;
   }
 }
 
@@ -303,8 +318,10 @@ function renderCamCatalog() {
 
 function renderVolCatalog() {
   const volNum = STATE.volVal;
+  const totalTests = getVolTestCount(volNum);
+  const extraMap = STATE.volExtra || {};
   let html = '';
-  for (let t = 1; t <= 10; t++) {
+  for (let t = 1; t <= totalTests; t++) {
     html += `
       <div class="test-heading vol-heading">
         Vol ${volNum} Test ${t} - Reading
@@ -316,8 +333,12 @@ function renderVolCatalog() {
       const tagsHtml = renderTagsHtml(standardId);
       const fileKey = `vol${volNum}-test${t}-p${p}`;
       const testUrl = `runner-reading.html?test=${fileKey}`;
+      const extra = extraMap[fileKey] || null;
+      const defaultTitle = `Vol ${volNum} Test ${t} - Passage ${p}`;
+      const cardTitle = extra && extra.title ? `${defaultTitle}: ${extra.title}` : defaultTitle;
+      const cardDesc = (extra && extra.desc) ? extra.desc : `IELTS Reading Practice Passage ${p}`;
 
-      const rec = getCompletedRecord(fileKey, `Vol ${volNum} Test ${t} - Passage ${p}`, { mode: 'vol' });
+      const rec = getCompletedRecord(fileKey, defaultTitle, { mode: 'vol' });
       const isDone = !!rec;
 
       html += `
@@ -327,9 +348,9 @@ function renderVolCatalog() {
               <span class="badge-reading badge-vol">Passage ${p}</span>
               ${isDone ? `<span class="badge-done">✓ Đã nộp (${escapeHtml(rec.score || 'N/A')})</span>` : ''}
             </div>
-            <h4 class="card-title vol-title">Vol ${volNum} Test ${t} - Passage ${p}</h4>
+            <h4 class="card-title vol-title">${escapeHtml(cardTitle)}</h4>
             ${tagsHtml}
-            <div class="card-desc">IELTS Reading Practice Passage ${p}</div>
+            <div class="card-desc">${escapeHtml(cardDesc)}</div>
           </div>
           <a href="${testUrl}" class="btn-play ${isDone ? 'btn-done' : 'btn-vol'}">
             ${isDone ? '✓ Xem Lại / Làm Lại' : `Vào Làm Passage ${p} →`}
@@ -723,7 +744,11 @@ export async function renderReadingCatalog() {
 
   renderSeriesTabs();
 
-  if (STATE.series === 'collection' || STATE.series === 'skills') {
+  if (STATE.series === 'vol') {
+    if (!STATE.volExtra) {
+      await loadVolExtraManifest();
+    }
+  } else if (STATE.series === 'collection' || STATE.series === 'skills') {
     if (!STATE.manifest) {
       container.innerHTML = `<div class="tabs-bar" style="justify-content:center;">⏳ Đang tải danh mục Bài Sưu Tầm...</div>`;
       await loadCollectionManifest();

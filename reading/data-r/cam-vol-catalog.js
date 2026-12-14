@@ -194,10 +194,18 @@ export const CAM_DATA = [
 
 export const VOL_CONFIG = {
   minVol: 1,
-  maxVol: 8,
+  maxVol: 10,
   testsPerVol: 10,
+  testsByVol: {
+    9: 12
+  },
   passagesPerTest: 3
 };
+
+export function getVolTestCount(volNum) {
+  const num = Number(volNum);
+  return (VOL_CONFIG.testsByVol && VOL_CONFIG.testsByVol[num]) || VOL_CONFIG.testsPerVol || 10;
+}
 
 export function getCamTests(camNum) {
   try {
