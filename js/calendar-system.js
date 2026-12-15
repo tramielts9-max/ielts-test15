@@ -98,23 +98,39 @@ class AdminCalendarSystem {
     return adminList.includes(clean) || clean.includes('admin') || clean === 'tramielts9@gmail.com' || clean === 'dinhnguyenphuc019.2@gmail.com';
   }
 
-  // Khởi động khi mở tab Lịch (kèm bung rộng tràn viền màn hình cho Admin, hoặc chế độ riêng tư cho Học sinh)
+  // Khởi động khi mở tab Lịch (render tức thì từ cache trước, sau đó đồng bộ cloud an toàn)
   async init(mountContainerId = 'adminCalendarMountPoint', options = {}) {
     this.mountId = mountContainerId;
     this.studentMode = !!options.studentMode;
     const user = stateManager.getUser();
     this.studentEmail = (options.studentEmail || user?.email || '').toLowerCase().trim();
 
+    // 1. Nạp nhanh cache local và render ngay lập tức (không để màn hình trắng khi chờ Apps Script)
+    try {
+      const cacheKey = this.studentMode ? `student_cached_schedules_${this.studentEmail}` : 'admin_cached_schedules';
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed)) this.events = parsed;
+      }
+    } catch (e) {}
+
     if (this.studentMode) {
       this.isSidebarOpen = false;
       this.selectedStudentFilter = 'all';
-      await this.loadSchedules();
-      await this.loadStudentTuitionForBanner();
     } else {
       this.enableFullWidthMode();
-      await this.loadSchedules();
-      await this.fetchKnownStudents();
-      await this.loadTuitionData();
+    }
+    this.render();
+
+    // 2. Đồng bộ dữ liệu mới nhất từ Cloud (bọc try/catch từng bước để không bao giờ treo)
+    if (this.studentMode) {
+      try { await this.loadSchedules(); } catch (e) { console.warn('loadSchedules:', e); }
+      try { await this.loadStudentTuitionForBanner(); } catch (e) { console.warn('loadStudentTuition:', e); }
+    } else {
+      try { await this.loadSchedules(); } catch (e) { console.warn('loadSchedules:', e); }
+      try { await this.fetchKnownStudents(); } catch (e) { console.warn('fetchKnownStudents:', e); }
+      try { await this.loadTuitionData(); } catch (e) { console.warn('loadTuitionData:', e); }
     }
     this.render();
   }

@@ -564,11 +564,105 @@
     import { adminCalendar } from './js/calendar-system.js';
     import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
 
+    let firestoreStudents = [];
+    let legacyStudentsMap = {};
+    let legacyAttemptsByEmail = {};
     let allStudents = [];
     let currentFilter = 'all';
     let moduleSettings = {};
     let unsubStudents = null;
     let unsubSettings = null;
+    let isDriveLoading = false;
+
+    function rebuildMergedStudents() {
+      const merged = new Map();
+
+      // 1. Nạp dữ liệu học sinh từ Google Drive / Local cũ trước
+      Object.values(legacyStudentsMap).forEach(st => {
+        merged.set(st.email, { ...st });
+      });
+
+      // 2. Ghi đè trạng thái mở khóa & thông tin mới nhất từ Firestore
+      firestoreStudents.forEach(fs => {
+        const prev = merged.get(fs.email) || {};
+        merged.set(fs.email, {
+          ...prev,
+          ...fs,
+          name: fs.name || prev.name || fs.email.split('@')[0],
+          attemptCount: Math.max(Number(fs.attemptCount || 0), Number(prev.attemptCount || 0)),
+          source: prev.email ? 'Firestore + Drive' : 'Firestore'
+        });
+      });
+
+      allStudents = Array.from(merged.values()).sort((a, b) => {
+        const ta = a.lastSeenAt || '';
+        const tb = b.lastSeenAt || '';
+        if (tb !== ta) return tb.localeCompare(ta);
+        return (b.attemptCount || 0) - (a.attemptCount || 0);
+      });
+
+      window.renderStudentsTable();
+    }
+
+    async function loadLegacyStudentsFromDrive() {
+      isDriveLoading = true;
+      const user = stateManager.getUser();
+      let localAttempts = [];
+      try {
+        localAttempts = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
+      } catch (e) {}
+
+      let cloudAttempts = [];
+      if (CONFIG.DRIVE_STORAGE_URL) {
+        try {
+          const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'admin_get_all', adminEmail: user.email || 'tramielts9@gmail.com' })
+          });
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.attempts)) {
+            cloudAttempts = data.attempts;
+          }
+        } catch (err) {
+          console.warn('Không kéo được danh sách từ Google Drive:', err);
+        }
+      }
+
+      const combinedMap = new Map();
+      [...localAttempts, ...cloudAttempts].forEach(item => {
+        if (item && item.id) combinedMap.set(item.id, item);
+      });
+
+      legacyStudentsMap = {};
+      legacyAttemptsByEmail = {};
+
+      Array.from(combinedMap.values()).forEach(att => {
+        const email = (att.studentEmail || '').toLowerCase().trim();
+        if (!email || email === 'no_email') return;
+        if (!legacyAttemptsByEmail[email]) legacyAttemptsByEmail[email] = [];
+        legacyAttemptsByEmail[email].push(att);
+
+        if (!legacyStudentsMap[email]) {
+          legacyStudentsMap[email] = {
+            email,
+            name: att.studentName || email.split('@')[0],
+            studentCode: '',
+            accessStatus: 'pending',
+            lastSeenAt: att.timestamp || '',
+            attemptCount: 0,
+            source: 'Google Drive'
+          };
+        }
+        legacyStudentsMap[email].attemptCount = legacyAttemptsByEmail[email].length;
+        if (att.studentName && legacyStudentsMap[email].name === email.split('@')[0]) {
+          legacyStudentsMap[email].name = att.studentName;
+        }
+      });
+
+      isDriveLoading = false;
+      rebuildMergedStudents();
+    }
 
     function isAdminEmail(email) {
       const params = new URLSearchParams(window.location.search);
@@ -634,8 +728,20 @@
         btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === tab);
       });
 
+      const mainEl = document.querySelector('.admin-main');
+      if (mainEl) {
+        mainEl.style.maxWidth = tab === 'calendar' ? 'none' : '1280px';
+      }
+
       if (tab === 'calendar') {
-        adminCalendar.init('adminCalendarMountPoint');
+        const mount = document.getElementById('adminCalendarMountPoint');
+        if (mount && !mount.innerHTML.trim()) {
+          mount.innerHTML = `<div style="text-align:center; padding:32px; font-weight:700; color:var(--text-muted);">⏳ Đang tải lịch dạy & học phí...</div>`;
+        }
+        adminCalendar.init('adminCalendarMountPoint').catch(err => {
+          console.error('Lỗi tải lịch:', err);
+          if (mount) mount.innerHTML = `<div style="text-align:center; padding:28px; color:var(--duo-red-dark); font-weight:700;">⚠️ Không tải được lịch: ${err?.message || err}</div>`;
+        });
       } else if (tab === 'videos') {
         renderAdminVideoTable();
       } else if (tab === 'modules') {
@@ -676,7 +782,10 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted); font-weight:700;">Chưa có học viên nào khớp bộ lọc.</td></tr>`;
+        const emptyMsg = isDriveLoading
+          ? '⏳ Đang đồng bộ danh sách học viên từ Firestore & Google Drive...'
+          : 'Chưa có học viên nào khớp bộ lọc.';
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted); font-weight:700;">${emptyMsg}</td></tr>`;
         return;
       }
 
@@ -696,7 +805,9 @@
           <tr>
             <td>
               <div style="font-weight:800; color:var(--text-strong); font-size:14.5px;">${st.name || 'Học viên'}</div>
-              <div style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-top:2px;">${st.email}</div>
+              <div style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-top:2px;">
+                ${st.email} ${st.attemptCount ? `• <b style="color:var(--duo-blue-dark);">${st.attemptCount} bài</b>` : ''}
+              </div>
             </td>
             <td><code style="background:var(--bg-subtle); padding:4px 8px; border-radius:8px; font-weight:800; font-size:12px;">${st.studentCode || '—'}</code></td>
             <td>${badgeHtml}</td>
@@ -754,9 +865,15 @@
       body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">⏳ Đang tải bài làm từ Firestore...</div>`;
       document.getElementById('studentDetailModal').classList.add('open');
 
-      const attempts = await FirebaseSync.getStudentAttemptsForAdmin(email, 100);
+      const [fsAttempts] = await Promise.all([
+        FirebaseSync.getStudentAttemptsForAdmin(email, 100)
+      ]);
+      const legacy = legacyAttemptsByEmail[email.toLowerCase().trim()] || [];
+      const mergedMap = new Map();
+      [...legacy, ...fsAttempts].forEach(a => { if (a && a.id) mergedMap.set(a.id, a); });
+      const attempts = Array.from(mergedMap.values()).sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')));
       if (!attempts.length) {
-        body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">Học viên này chưa có bài nộp nào trên Firestore.</div>`;
+        body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">Học viên này chưa có bài nộp nào.</div>`;
         return;
       }
 
@@ -919,9 +1036,10 @@
 
       if (unsubStudents) unsubStudents();
       unsubStudents = FirebaseSync.subscribeAllStudents((list) => {
-        allStudents = list;
-        window.renderStudentsTable();
+        firestoreStudents = list;
+        rebuildMergedStudents();
       });
+      loadLegacyStudentsFromDrive();
 
       if (unsubSettings) unsubSettings();
       unsubSettings = FirebaseSync.subscribeModuleSettings((data) => {
