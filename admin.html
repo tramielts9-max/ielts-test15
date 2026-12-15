@@ -419,11 +419,11 @@
           <div class="page-head">
             <div>
               <h1>Lịch dạy & Học phí</h1>
-              <p>Mặc định mở chế độ Lịch biểu gọn theo giờ dạy — chuyển sang Lưới tuần bất cứ lúc nào cần xếp khe trống.</p>
+              <p>Khung lịch tuần đầy đủ Thứ 2 – CN — buổi học tự điền vào đúng khung giờ.</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="duo-btn duo-btn-blue" onclick="window.adminCalendar && window.adminCalendar.switchView('agenda')">📋 Lịch biểu (Gọn)</button>
-              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('week')">📆 Lưới tuần</button>
+              <button type="button" class="duo-btn duo-btn-blue" onclick="window.adminCalendar && window.adminCalendar.switchView('week')">📆 Lưới tuần</button>
+              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('agenda')">📋 Lịch biểu</button>
               <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('month')">🗓️ Tháng</button>
             </div>
           </div>
@@ -719,41 +719,54 @@
       }
     };
 
-    window.switchAdminTab = (tab) => {
+    window.switchAdminTab = (tab, opts = {}) => {
       const map = {
         students: 'panelStudents',
         calendar: 'panelCalendar',
         videos: 'panelVideos',
         modules: 'panelModules'
       };
+      const safeTab = map[tab] ? tab : 'students';
       Object.entries(map).forEach(([k, id]) => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('active', k === tab);
+        if (el) el.classList.toggle('active', k === safeTab);
       });
       document.querySelectorAll('[data-admin-tab]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === tab);
+        btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === safeTab);
       });
+
+      if (!opts.skipHash && window.location.hash !== `#${safeTab}`) {
+        window.location.hash = `#${safeTab}`;
+      }
 
       const mainEl = document.querySelector('.admin-main');
       if (mainEl) {
-        mainEl.style.maxWidth = tab === 'calendar' ? 'none' : '1280px';
+        mainEl.style.maxWidth = safeTab === 'calendar' ? 'none' : '1280px';
       }
 
-      if (tab === 'calendar') {
+      if (safeTab === 'calendar') {
         const mount = document.getElementById('adminCalendarMountPoint');
         if (mount && !mount.innerHTML.trim()) {
           mount.innerHTML = `<div style="text-align:center; padding:32px; font-weight:700; color:var(--text-muted);">⏳ Đang tải lịch dạy & học phí...</div>`;
         }
-        adminCalendar.init('adminCalendarMountPoint', { defaultView: 'agenda' }).catch(err => {
+        adminCalendar.init('adminCalendarMountPoint', { defaultView: 'week' }).catch(err => {
           console.error('Lỗi tải lịch:', err);
           if (mount) mount.innerHTML = `<div style="text-align:center; padding:28px; color:var(--duo-red-dark); font-weight:700;">⚠️ Không tải được lịch: ${err?.message || err}</div>`;
         });
-      } else if (tab === 'videos') {
+      } else if (safeTab === 'videos') {
         renderAdminVideoTable();
-      } else if (tab === 'modules') {
+      } else if (safeTab === 'modules') {
         renderModuleToggles();
       }
     };
+
+    function syncAdminRouteFromHash() {
+      const tab = (window.location.hash || '').replace(/^#/, '').trim();
+      if (['students', 'calendar', 'videos', 'modules'].includes(tab)) {
+        window.switchAdminTab(tab, { skipHash: true });
+      }
+    }
+    window.addEventListener('hashchange', syncAdminRouteFromHash);
 
     window.setStudentFilter = (filter) => {
       currentFilter = filter;
@@ -1054,6 +1067,7 @@
       });
 
       theoryVideoEngine.subscribe(() => renderAdminVideoTable());
+      syncAdminRouteFromHash();
     }
 
     bootAdmin();

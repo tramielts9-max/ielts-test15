@@ -1131,10 +1131,14 @@
       }).join('');
     }
 
-    window.openSkillDetail = (skillId) => {
+    window.openSkillDetail = (skillId, opts = {}) => {
       selectedSkillId = skillId;
       const sk = SKILLS_CATALOG.find(s => s.id === skillId);
       if (!sk) return;
+
+      if (!opts.skipHash && window.location.hash !== `#practice/${skillId}`) {
+        window.location.hash = `#practice/${skillId}`;
+      }
 
       const savedLevel = localStorage.getItem(`tram_skill_level_${skillId}`) || 'core';
       selectedSkillLevel = (sk.pre.length > 0 && savedLevel === 'pre') ? 'pre' : 'core';
@@ -1164,10 +1168,13 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    window.closeSkillDetail = () => {
+    window.closeSkillDetail = (opts = {}) => {
       selectedSkillId = null;
       document.getElementById('practiceStepDetail').style.display = 'none';
       document.getElementById('practiceStepSkills').style.display = 'block';
+      if (!opts.skipHash && window.location.hash !== '#practice') {
+        window.location.hash = '#practice';
+      }
     };
 
     window.setSkillLevel = (level) => {
@@ -1212,26 +1219,52 @@
       }).join('');
     }
 
-    // CHUYỂN 4 TAB CHÍNH
-    window.switchStudentTab = (tabName = 'today') => {
+    // CHUYỂN 4 TAB CHÍNH (CÓ LƯU URL HASH ĐỂ F5 KHÔNG VĂNG VỀ TRANG CHỦ & DÙNG ĐƯỢC NÚT BACK)
+    window.switchStudentTab = (tabName = 'today', opts = {}) => {
       const panels = {
         today: document.getElementById('tabPanelToday'),
         practice: document.getElementById('tabPanelPractice'),
         library: document.getElementById('tabPanelLibrary'),
         progress: document.getElementById('tabPanelProgress')
       };
+      const safeTab = panels[tabName] ? tabName : 'today';
       Object.entries(panels).forEach(([key, el]) => {
-        if (el) el.classList.toggle('active', key === tabName);
+        if (el) el.classList.toggle('active', key === safeTab);
       });
       document.querySelectorAll('[data-student-tab]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-student-tab') === tabName);
+        btn.classList.toggle('active', btn.getAttribute('data-student-tab') === safeTab);
       });
-      if (tabName === 'practice') {
+      if (!opts.skipHash) {
+        const targetHash = `#${safeTab}`;
+        if (window.location.hash !== targetHash && !(safeTab === 'practice' && window.location.hash.startsWith('#practice/'))) {
+          window.location.hash = targetHash;
+        }
+      }
+      if (safeTab === 'practice') {
         renderSkillGrid();
         if (selectedSkillId) renderSkillDetailCards();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
+    function syncRouteFromHash() {
+      const raw = (window.location.hash || '').replace(/^#/, '').trim();
+      if (!raw) return;
+      const parts = raw.split('/');
+      const tab = parts[0];
+      const sub = parts[1] || '';
+      if (['today', 'practice', 'library', 'progress'].includes(tab)) {
+        window.switchStudentTab(tab, { skipHash: true });
+        if (tab === 'practice') {
+          if (sub && SKILLS_CATALOG.some(s => s.id === sub)) {
+            window.openSkillDetail(sub, { skipHash: true });
+          } else {
+            window.closeSkillDetail({ skipHash: true });
+          }
+        }
+      }
+    }
+    window.addEventListener('hashchange', syncRouteFromHash);
 
     // BÁO CÁO PHỤ HUYNH (ZALO)
     window.openDailyParentReportModal = () => {
@@ -1499,6 +1532,7 @@
         syncAndRenderHistory(activeEmail);
         updateLibraryCounters();
         renderSkillGrid();
+        syncRouteFromHash();
       } else {
         document.getElementById('authGateBox').style.display = 'flex';
         document.getElementById('unlockedContentBox').style.display = 'none';

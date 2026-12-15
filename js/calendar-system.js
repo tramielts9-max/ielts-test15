@@ -107,9 +107,9 @@ class AdminCalendarSystem {
 
     if (options.defaultView) {
       this.viewMode = options.defaultView;
-    } else if (this.studentMode) {
-      // Mặc định mở Lịch Biểu (Agenda) gọn rõ để học sinh thấy ngay các buổi học 19:30 thay vì lưới 00:00 trống
-      this.viewMode = 'agenda';
+    } else {
+      // Luôn giữ khung lịch cơ bản (Tuần: Thứ 2 -> CN đầy đủ) để nhìn rõ cả ô trống lẫn buổi học
+      this.viewMode = 'week';
     }
 
     // 1. Nạp nhanh cache local + roadmap ngay lập tức (không bao giờ để màn hình trống)
@@ -758,7 +758,8 @@ class AdminCalendarSystem {
     const container = document.getElementById(this.mountId);
     if (!container) return;
 
-    const rescheduleRequests = this.studentMode ? [] : this.events.filter(ev => ev.status === 'reschedule_requested');
+    // Đã bỏ luồng xin duyệt dời lịch (học sinh tự đổi trực tiếp sau khi báo giáo viên trên lớp)
+    const rescheduleRequests = [];
 
     container.innerHTML = `
       <div class="cal-app-container">

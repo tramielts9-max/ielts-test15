@@ -3,200 +3,257 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Báo Cáo Học Tập Hàng Ngày - Trạm IELTS</title>
+  <title>Báo cáo học tập hằng ngày — Trạm IELTS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-page: #F7F7F7;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F7F7F7;
+      --border: #E5E5E5;
+      --border-dark: #CECECE;
+      --text-strong: #2B2B2B;
+      --text-main: #4B4B4B;
+      --text-muted: #777777;
+      --duo-blue: #1CB0F6;
+      --duo-blue-dark: #1899D6;
+      --duo-blue-bg: #DDF4FF;
+      --duo-green: #58CC02;
+      --duo-green-dark: #46A302;
+      --duo-green-bg: #D7FFB8;
+      --duo-amber-bg: #FFF5D1;
+      --duo-red: #FF4B4B;
+      --duo-red-bg: #FFDFE0;
+      --tram-red: #8B1518;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background: #F8FAFC;
-      color: #0F172A;
-      line-height: 1.6;
-      padding: 16px;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      padding: 18px 14px 48px 14px;
     }
+
     .report-container {
-      max-width: 680px;
+      max-width: 760px;
       margin: 0 auto;
-      background: #FFFFFF;
+      background: var(--bg-card);
       border-radius: 24px;
-      border: 2px solid #E2E8F0;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      border: 2px solid var(--border);
+      border-bottom: 5px solid var(--border-dark);
       overflow: hidden;
     }
+
     .header-banner {
-      background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
-      color: white;
-      padding: 24px 20px;
-      text-align: center;
+      background: var(--tram-red);
+      color: #FFFFFF;
+      padding: 22px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
-    .header-banner h1 {
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      margin-bottom: 4px;
+    .header-banner h1 { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
+    .header-banner p { font-size: 13.5px; opacity: 0.92; font-weight: 600; margin-top: 3px; }
+
+    .summary-strip {
+      padding: 16px 22px;
+      background: var(--duo-blue-bg);
+      border-bottom: 2px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-strong);
+      line-height: 1.55;
     }
-    .header-banner p {
-      font-size: 13.5px;
-      opacity: 0.9;
-      font-weight: 600;
-    }
-    .stats-card {
+
+    .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 12px;
-      padding: 16px 20px;
-      background: #F0F9FF;
-      border-bottom: 2px solid #E0F2FE;
+      padding: 18px 22px 6px 22px;
     }
     .stat-box {
-      background: white;
-      padding: 12px;
-      border-radius: 14px;
-      border: 1.5px solid #BAE6FD;
+      background: var(--bg-subtle);
+      padding: 14px 12px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
       text-align: center;
     }
     .stat-label {
       font-size: 11px;
       font-weight: 800;
-      color: #0369A1;
+      color: var(--text-muted);
       text-transform: uppercase;
-      margin-bottom: 2px;
+      letter-spacing: 0.3px;
     }
     .stat-value {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 900;
-      color: #0C4A6E;
+      color: var(--text-strong);
+      margin-top: 4px;
     }
-    .content-body {
-      padding: 20px;
+    .stat-sub {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 3px;
     }
+
+    .content-body { padding: 18px 22px 24px 22px; }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .insight-card {
+      border-radius: 16px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+    }
+    .insight-title {
+      font-size: 13px;
+      font-weight: 900;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .insight-list {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      padding-left: 16px;
+    }
+    .insight-list li { margin-bottom: 4px; }
+
     .section-title {
       font-size: 15px;
       font-weight: 900;
-      color: #334155;
-      text-transform: uppercase;
-      margin-bottom: 14px;
+      color: var(--text-strong);
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
+
     .attempt-card {
-      background: #FFFFFF;
-      border: 2px solid #E2E8F0;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-dark);
       border-radius: 16px;
-      padding: 16px;
+      padding: 14px 16px;
       margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      transition: all 0.2s;
     }
-    .attempt-card:hover {
-      border-color: #0284C7;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
-    }
-    .attempt-info {
-      flex: 1;
-      min-width: 200px;
-    }
-    .attempt-title {
-      font-size: 14.5px;
-      font-weight: 800;
-      color: #0F172A;
-      margin-bottom: 4px;
-    }
-    .attempt-meta {
-      font-size: 12px;
-      color: #64748B;
-      font-weight: 600;
-    }
-    .score-badge {
-      background: #ECFDF5;
-      color: #047857;
-      border: 1.5px solid #A7F3D0;
-      padding: 6px 14px;
+    .attempt-info { flex: 1; min-width: 210px; }
+    .attempt-title { font-size: 14.5px; font-weight: 800; color: var(--text-strong); margin-top: 3px; }
+    .attempt-meta { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 3px; }
+
+    .score-pill {
+      padding: 6px 12px;
       border-radius: 12px;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 900;
       text-align: center;
     }
     .btn-view-detail {
-      background: #0284C7;
-      color: white;
+      background: var(--duo-blue);
+      color: #FFFFFF !important;
+      border-bottom: 3px solid var(--duo-blue-dark);
       text-decoration: none;
       padding: 8px 14px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-weight: 800;
       font-size: 12.5px;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
-    .empty-state {
+
+    .empty-state, .loading-spinner {
       text-align: center;
-      padding: 40px 20px;
-      color: #64748B;
-    }
-    .loading-spinner {
-      text-align: center;
-      padding: 40px 20px;
+      padding: 36px 20px;
+      color: var(--text-muted);
       font-weight: 700;
-      color: #0284C7;
     }
   </style>
 </head>
 <body>
 
   <div class="report-container">
-    <!-- BANNER TIÊU ĐỀ -->
-    <div class="header-banner">
-      <h1>BÁO CÁO KẾT QUẢ HỌC TẬP</h1>
-      <p id="headerSub">Học sinh: <b id="displayStudentName">Đang tải...</b></p>
-      <p id="displayDate" style="font-size:12px; margin-top:2px; opacity:0.8;"></p>
+    <div class="header-banner" data-keep-color>
+      <div>
+        <h1>Báo cáo học tập hằng ngày</h1>
+        <p>Học sinh: <b id="displayStudentName">Đang tải...</b></p>
+        <p id="displayDate" style="font-size:12px; opacity:0.85;"></p>
+      </div>
+      <div id="headerBadge" data-keep-color style="background:rgba(255,255,255,0.18); padding:8px 14px; border-radius:14px; font-size:12.5px; font-weight:800;">
+        Trạm IELTS • Real-time
+      </div>
     </div>
 
-    <!-- KHỐI THỐNG KÊ NHANH: SỐ BÀI, HỌC PHÍ CÒN LẠI & TRẠNG THÁI -->
-    <div class="stats-card">
+    <!-- TÓM TẮT DỄ HIỂU CHO PHỤ HUYNH -->
+    <div id="executiveSummaryBox" class="summary-strip" style="display:none;"></div>
+
+    <!-- 4 CHỈ SỐ CHÍNH -->
+    <div class="stats-grid">
       <div class="stat-box">
-        <div class="stat-label">Số bài hoàn thành</div>
+        <div class="stat-label">Bài hoàn thành</div>
         <div class="stat-value" id="statCount">0</div>
-      </div>
-      
-      <!-- Ô SỐ BUỔI HỌC CÒN LẠI CỦA GÓI HỌC PHÍ -->
-      <div class="stat-box" style="border-color: #FDE68A; background: #FFFDF5;">
-        <div class="stat-label" style="color: #B45309;">Số buổi còn lại</div>
-        <div class="stat-value" id="statTuitionRemaining" style="color: #D97706;">--/--</div>
-        <div id="statTuitionNote" style="font-size: 10.5px; font-weight: 800; color: #92400E; margin-top: 2px;">Gói học phí</div>
+        <div class="stat-sub" id="statStatus">Đang kiểm tra</div>
       </div>
 
       <div class="stat-box">
-        <div class="stat-label">Trạng thái ngày</div>
-        <div class="stat-value" id="statStatus" style="font-size:16px; color:#16A34A;">Đang kiểm tra</div>
+        <div class="stat-label">Thời gian học</div>
+        <div class="stat-value" id="statTotalTime">0 phút</div>
+        <div class="stat-sub" id="statPaceLabel">—</div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-label">Hiệu quả TB</div>
+        <div class="stat-value" id="statAvgAccuracy" style="color:var(--duo-green-dark);">—</div>
+        <div class="stat-sub" id="statAccuracyNote">Độ chính xác</div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-label">Gói học phí</div>
+        <div class="stat-value" id="statTuitionRemaining" style="color:var(--duo-blue-dark);">--/--</div>
+        <div class="stat-sub" id="statTuitionNote">Số buổi còn lại</div>
       </div>
     </div>
 
-    <!-- DANH SÁCH BÀI LÀM TRONG NGÀY -->
     <div class="content-body">
+      <!-- PHÂN TÍCH ĐIỂM TỐT & CẦN LƯU Ý -->
+      <div id="insightSection" class="insight-grid" style="display:none;"></div>
+
       <div class="section-title">
         <span>📝</span>
-        <span>Chi tiết các bài tập đã nộp hôm nay</span>
+        <span>Chi tiết bài tập đã nộp hôm nay</span>
       </div>
 
       <div id="loadingBox" class="loading-spinner">
-        ⏳ Đang tải dữ liệu học tập từ máy chủ Google Drive...
+        ⏳ Đang tải báo cáo học tập...
       </div>
 
       <div id="attemptsList" style="display:none;"></div>
 
-      <div id="homeworkMatchBox" style="display:none; margin-top:20px;"></div>
+      <div id="homeworkMatchBox" style="display:none; margin-top:18px;"></div>
 
       <div id="emptyBox" class="empty-state" style="display:none;">
         <div style="font-size:36px; margin-bottom:8px;">📭</div>
-        <p style="font-weight:700; color:#334155; font-size:15px;">Chưa ghi nhận bài nộp nào trong ngày này.</p>
+        <p style="font-weight:800; color:var(--text-strong); font-size:15px;">Chưa ghi nhận bài nộp nào trong ngày này.</p>
         <p style="font-size:13px; margin-top:4px;">Nếu con vừa nộp bài, Ba/Mẹ vui lòng tải lại trang sau ít phút nhé!</p>
       </div>
     </div>
@@ -210,35 +267,77 @@
     let latestAttempts = [];
     let latestRoadmap = null;
 
+    function parseMinutesFromTimeSpent(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s || s === 'n/a') return 0;
+      let totalMins = 0;
+      const hMatch = s.match(/(\d+)\s*(h|giờ|g)/);
+      const mMatch = s.match(/(\d+)\s*(m|phút|p)/);
+      const secMatch = s.match(/(\d+)\s*(s|giây)/);
+      if (hMatch) totalMins += Number(hMatch[1]) * 60;
+      if (mMatch) totalMins += Number(mMatch[1]);
+      if (secMatch) totalMins += Number(secMatch[1]) / 60;
+      if (!hMatch && !mMatch && !secMatch) {
+        const mmss = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (mmss) totalMins = Number(mmss[1]) + Number(mmss[2]) / 60;
+      }
+      return totalMins;
+    }
+
+    function parseAccuracyPercent(scoreVal) {
+      const s = String(scoreVal || '').trim();
+      if (!s) return null;
+      const pctMatch = s.match(/(\d+(?:\.\d+)?)\s*%/);
+      if (pctMatch) return Math.min(100, Math.round(Number(pctMatch[1])));
+      const fracMatch = s.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+      if (fracMatch) {
+        const num = Number(fracMatch[1]);
+        const den = Number(fracMatch[2]);
+        if (den > 0) return Math.min(100, Math.round((num / den) * 100));
+      }
+      const bandMatch = s.match(/band\s*(\d+(?:\.\d+)?)/i);
+      if (bandMatch) {
+        const b = Number(bandMatch[1]);
+        if (b >= 0 && b <= 9) return Math.round((b / 9) * 100);
+      }
+      return null;
+    }
+
+    function detectSkillLabel(att) {
+      const t = `${att.testTitle || ''} ${att.pageUrl || ''}`.toLowerCase();
+      if (t.includes('vocab') || t.includes('từ vựng')) return 'Từ vựng';
+      if (t.includes('grammar') || t.includes('ngữ pháp')) return 'Ngữ pháp';
+      if (t.includes('listening') || t.includes('nghe')) return 'Listening';
+      if (t.includes('reading') || t.includes('đọc')) return 'Reading';
+      if (t.includes('writing') || t.includes('task 1') || t.includes('task 2')) return 'Writing';
+      if (t.includes('speaking') || t.includes('nói')) return 'Speaking';
+      return 'Luyện tập';
+    }
+
     async function loadDailyReport() {
       const urlParams = new URLSearchParams(window.location.search);
       const email = (urlParams.get('email') || '').toLowerCase().trim();
-      
-      // Lấy ngày cần xem (nếu không có thì lấy ngày hôm nay theo giờ VN)
       const now = new Date();
       const localToday = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       const targetDate = urlParams.get('date') || localToday;
 
-      document.getElementById('displayDate').innerText = `Ngày báo cáo: ${targetDate} • 🔴 Real-time`;
+      document.getElementById('displayDate').innerText = `Ngày báo cáo: ${targetDate}`;
 
       if (!email) {
         document.getElementById('loadingBox').style.display = 'none';
         document.getElementById('emptyBox').style.display = 'block';
-        document.getElementById('emptyBox').innerHTML = '<p style="color:#EF4444; font-weight:800;">⚠️ Đường dẫn thiếu thông tin học sinh.</p>';
+        document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:800;">⚠️ Đường dẫn thiếu thông tin học sinh.</p>';
         return;
       }
 
-      // 1. TẢI THÔNG TIN HỌC PHÍ & SỐ BUỔI CÒN LẠI (CHỐNG LỖI CRASH)
       loadTuitionInfo(email);
 
       const filterByTargetDate = (list) => (list || []).filter(item => {
         const dk = FirebaseSync.extractDateKeyFromAttempt(item);
         if (dk === targetDate) return true;
-        const itemDate = String(item.timestamp || item.date || '');
-        return itemDate.includes(targetDate);
+        return String(item.timestamp || item.date || '').includes(targetDate);
       });
 
-      // 2. KÍCH HOẠT MIGRATE TỪ DRIVE (NẾU CHƯA CÓ TRÊN FIREBASE) & LẮNG NGHE REAL-TIME
       try {
         await FirebaseSync.migrateFromDriveIfNeeded(email, CONFIG.DRIVE_STORAGE_URL);
 
@@ -252,7 +351,6 @@
           renderReport(filterByTargetDate(latestAttempts), email, targetDate);
         });
 
-        // Tải lần đầu ngay lập tức phòng trường hợp snapshot chậm
         const [initAttempts, initRoadmap] = await Promise.all([
           FirebaseSync.getAttempts(email),
           FirebaseSync.getRoadmap(email)
@@ -260,14 +358,12 @@
         latestAttempts = initAttempts || [];
         latestRoadmap = initRoadmap ? LiveSessionStore.normalizeStudentRoadmap(initRoadmap, email) : null;
         renderReport(filterByTargetDate(latestAttempts), email, targetDate);
-
       } catch (err) {
-        // Fallback Google Drive nếu mất kết nối Firebase
         try {
           const response = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "get_student_history", email: email })
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'get_student_history', email })
           });
           const data = await response.json();
           latestAttempts = data.attempts || [];
@@ -275,7 +371,7 @@
         } catch (e2) {
           document.getElementById('loadingBox').style.display = 'none';
           document.getElementById('emptyBox').style.display = 'block';
-          document.getElementById('emptyBox').innerHTML = '<p style="color:#EF4444; font-weight:700;">⚠️ Không thể kết nối với máy chủ. Vui lòng thử lại sau.</p>';
+          document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:700;">⚠️ Không thể kết nối máy chủ. Vui lòng thử lại sau.</p>';
         }
       }
     }
@@ -283,9 +379,9 @@
     async function loadTuitionInfo(email) {
       try {
         const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "get_student_tuition", email: email })
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'get_student_tuition', email })
         });
         const data = await res.json();
         if (data && data.success && data.tuition) {
@@ -294,19 +390,11 @@
           const noteEl = document.getElementById('statTuitionNote');
           if (remEl) {
             remEl.innerText = `${t.remainingSessions}/${t.paidSessions} buổi`;
-            if (t.isExpired) {
-              remEl.style.color = '#DC2626';
-              if (noteEl) noteEl.innerText = '⚠️ Tới hạn học phí';
-            } else {
-              remEl.style.color = '#15803D';
-              if (noteEl) noteEl.innerText = `${t.packageName || 'Đang theo học'}`;
-            }
+            remEl.style.color = t.isExpired ? '#FF4B4B' : '#46A302';
           }
+          if (noteEl) noteEl.innerText = t.isExpired ? '⚠️ Tới hạn học phí' : (t.packageName || 'Đang theo học');
         }
-      } catch (e) {
-        const remEl = document.getElementById('statTuitionRemaining');
-        if (remEl) remEl.innerText = '12/12 buổi';
-      }
+      } catch (e) {}
     }
 
     function getAssignedTasksSnapshot(roadmap) {
@@ -339,9 +427,7 @@
             const nu = LiveSessionStore.normalizeUrlForMatch(targetUrl || '');
             if (nu) assignedUrls.add(nu);
             const isDone = (nu && [...doneUrls].some(u => u === nu || u.endsWith(nu) || nu.endsWith(u))) || !!task.autoMatched;
-            if (!isDone) {
-              pendingTasks.push({ dayLabel: day.dayLabel, title: task.pickedTitle || task.label, isOverdue });
-            }
+            if (!isDone) pendingTasks.push({ dayLabel: day.dayLabel, title: task.pickedTitle || task.label, isOverdue });
           }
         });
       });
@@ -353,32 +439,111 @@
       const listContainer = document.getElementById('attemptsList');
       const emptyBox = document.getElementById('emptyBox');
       const matchBox = document.getElementById('homeworkMatchBox');
-      const countEl = document.getElementById('statCount');
-      const statusEl = document.getElementById('statStatus');
-      const nameEl = document.getElementById('displayStudentName');
+      const summaryBox = document.getElementById('executiveSummaryBox');
+      const insightSection = document.getElementById('insightSection');
 
       const { cycle, assignedUrls, pendingTasks } = getAssignedTasksSnapshot(latestRoadmap);
+      const studentName = (attempts?.[0]?.studentName) || (latestAttempts?.[0]?.studentName) || email;
+      document.getElementById('displayStudentName').innerText = studentName;
 
       if (!attempts || attempts.length === 0) {
         listContainer.style.display = 'none';
+        summaryBox.style.display = 'none';
+        insightSection.style.display = 'none';
         emptyBox.style.display = 'block';
-        countEl.innerText = '0';
-        statusEl.innerText = 'Chưa nộp bài';
-        statusEl.style.color = '#EF4444';
-        nameEl.innerText = (latestAttempts[0]?.studentName) || email;
+        document.getElementById('statCount').innerText = '0';
+        document.getElementById('statStatus').innerText = 'Chưa nộp bài';
+        document.getElementById('statTotalTime').innerText = '0 phút';
+        document.getElementById('statPaceLabel').innerText = '—';
+        document.getElementById('statAvgAccuracy').innerText = '—';
+        document.getElementById('statAccuracyNote').innerText = 'Chưa có dữ liệu';
       } else {
         emptyBox.style.display = 'none';
-        const studentName = attempts[0].studentName || email;
-        nameEl.innerText = studentName;
-        countEl.innerText = attempts.length;
-        statusEl.innerText = '✓ Hoàn thành';
-        statusEl.style.color = '#16A34A';
+        document.getElementById('statCount').innerText = attempts.length;
+        document.getElementById('statStatus').innerText = '✓ Có học hôm nay';
+        document.getElementById('statStatus').style.color = '#46A302';
 
+        // TÍNH THỜI GIAN HỌC, ĐỘ CHÍNH XÁC & TỐC ĐỘ
+        let totalMins = 0;
+        const pctScores = [];
+        const strengths = [];
+        const focusAreas = [];
+
+        attempts.forEach(att => {
+          const mins = parseMinutesFromTimeSpent(att.timeSpent);
+          totalMins += mins;
+          const pct = parseAccuracyPercent(att.score || att.scoreStr);
+          const skill = detectSkillLabel(att);
+          const title = att.testTitle || att.testId || 'Bài tập';
+          if (pct !== null) {
+            pctScores.push(pct);
+            if (pct >= 75) strengths.push(`${skill}: ${title} (${pct}%)`);
+            else focusAreas.push(`${skill}: ${title} (${pct}%) — nên xem lại câu sai`);
+          }
+        });
+
+        const roundedMins = Math.round(totalMins);
+        const avgPct = pctScores.length > 0 ? Math.round(pctScores.reduce((a, b) => a + b, 0) / pctScores.length) : null;
+        const avgMinsPerTask = attempts.length > 0 && roundedMins > 0 ? Math.round(roundedMins / attempts.length) : 0;
+
+        document.getElementById('statTotalTime').innerText = roundedMins > 0 ? `${roundedMins} phút` : `${attempts.length} phiên`;
+        let paceText = 'Ổn định';
+        if (avgMinsPerTask > 0) {
+          if (avgMinsPerTask <= 15 && (avgPct === null || avgPct >= 75)) paceText = 'Nhanh & chắc';
+          else if (avgMinsPerTask <= 25) paceText = `Đều (${avgMinsPerTask}p/bài)`;
+          else paceText = `Cần tăng tốc (${avgMinsPerTask}p/bài)`;
+        }
+        document.getElementById('statPaceLabel').innerText = paceText;
+
+        const accEl = document.getElementById('statAvgAccuracy');
+        const accNote = document.getElementById('statAccuracyNote');
+        if (avgPct !== null) {
+          accEl.innerText = `${avgPct}%`;
+          accEl.style.color = avgPct >= 75 ? '#46A302' : (avgPct >= 55 ? '#D97706' : '#FF4B4B');
+          accNote.innerText = avgPct >= 80 ? 'Rất tốt' : (avgPct >= 65 ? 'Khá tốt' : 'Cần củng cố thêm');
+        } else {
+          accEl.innerText = 'Đã nộp';
+          accNote.innerText = 'Bài tự luận / thực hành';
+        }
+
+        // NHẬN XÉT TỔNG QUAN 1 CÂU DỄ HIỂU CHO BA MẸ
+        summaryBox.style.display = 'block';
+        const timePhrase = roundedMins > 0 ? ` trong khoảng <b>${roundedMins} phút</b>` : '';
+        const accPhrase = avgPct !== null ? `, độ chính xác trung bình đạt <b>${avgPct}%</b>` : '';
+        const evalPhrase = avgPct !== null
+          ? (avgPct >= 75 ? 'Hiệu quả buổi học hôm nay <b>rất tích cực</b>.' : 'Con đã hoàn thành bài, cần ôn kỹ lại các câu sai để tăng độ chắc chắn.')
+          : 'Con duy trì đều đặn tinh thần tự học hôm nay.';
+        summaryBox.innerHTML = `💡 <b>Tóm tắt hôm nay:</b> Con hoàn thành <b>${attempts.length} bài tập</b>${timePhrase}${accPhrase}. ${evalPhrase}`;
+
+        // KHỐI ĐIỂM TỐT & CẦN CẢI THIỆN
+        if (strengths.length > 0 || focusAreas.length > 0) {
+          insightSection.style.display = 'grid';
+          insightSection.innerHTML = `
+            <div class="insight-card">
+              <div class="insight-title" style="color:#46A302;">✅ Điểm làm tốt hôm nay</div>
+              ${strengths.length > 0
+                ? `<ul class="insight-list">${strengths.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>`
+                : `<div style="font-size:13px; color:var(--text-muted); font-weight:600;">Con duy trì nộp bài đều đặn hôm nay.</div>`}
+            </div>
+            <div class="insight-card">
+              <div class="insight-title" style="color:#D97706;">📌 Cần lưu ý / Ôn thêm</div>
+              ${focusAreas.length > 0
+                ? `<ul class="insight-list">${focusAreas.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>`
+                : `<div style="font-size:13px; color:var(--text-muted); font-weight:600;">Không có bài nào dưới 75% — tiếp tục giữ phong độ!</div>`}
+            </div>
+          `;
+        } else {
+          insightSection.style.display = 'none';
+        }
+
+        // DANH SÁCH CHI TIẾT BÀI LÀM
         listContainer.innerHTML = '';
         attempts.forEach(att => {
-          const title = att.testTitle || att.testId || att.title || 'Bài kiểm tra kỹ năng';
+          const title = att.testTitle || att.testId || att.title || 'Bài luyện tập';
           const score = att.score || att.scoreStr || 'Đã nộp';
+          const pct = parseAccuracyPercent(score);
           const time = att.timestamp || '';
+          const spent = att.timeSpent ? ` • Làm trong: ${att.timeSpent}` : '';
           const normUrl = LiveSessionStore.normalizeUrlForMatch(att.pageUrl || att.testUrl || '');
           const isMatchedHomework = normUrl && [...assignedUrls].some(u => u && (normUrl === u || normUrl.endsWith(u) || u.endsWith(normUrl)));
 
@@ -393,10 +558,13 @@
             detailUrl = `${folder}?mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
           }
 
+          const pillBg = pct === null ? 'var(--duo-blue-bg)' : (pct >= 75 ? 'var(--duo-green-bg)' : (pct >= 55 ? 'var(--duo-amber-bg)' : 'var(--duo-red-bg)'));
+          const pillColor = pct === null ? '#1899D6' : (pct >= 75 ? '#2F6F00' : (pct >= 55 ? '#9A6700' : '#B91C1C'));
+
           const matchBadge = cycle
             ? (isMatchedHomework
-                ? '<span style="display:inline-block; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">✅ Khớp bài tập về nhà thầy giao</span>'
-                : '<span style="display:inline-block; background:#FEF3C7; color:#92400E; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; margin-bottom:4px;">⭐ Tự luyện thêm ngoài lộ trình</span>')
+                ? '<span data-keep-color style="display:inline-block; background:var(--duo-green-bg); color:#2F6F00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:8px;">✅ Đúng BTVN thầy giao</span>'
+                : '<span data-keep-color style="display:inline-block; background:var(--duo-amber-bg); color:#9A6700; font-size:11px; font-weight:800; padding:2px 8px; border-radius:8px;">⭐ Tự luyện thêm</span>')
             : '';
 
           const card = document.createElement('div');
@@ -405,18 +573,15 @@
             <div class="attempt-info">
               ${matchBadge}
               <div class="attempt-title">${title}</div>
-              <div class="attempt-meta">🕒 Thời gian nộp: ${time}</div>
+              <div class="attempt-meta">🕒 ${time}${spent}</div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
-              <div class="score-badge">${score}</div>
-              <a href="${detailUrl}" class="btn-view-detail" target="_blank">
-                👁️ Xem bài làm
-              </a>
+              <div class="score-pill" data-keep-color style="background:${pillBg}; color:${pillColor};">${score}</div>
+              <a href="${detailUrl}" class="btn-view-detail" target="_blank">Xem bài →</a>
             </div>
           `;
           listContainer.appendChild(card);
         });
-
         listContainer.style.display = 'block';
       }
 
@@ -424,20 +589,20 @@
         const overduePending = pendingTasks.filter(x => x.isOverdue);
         matchBox.style.display = 'block';
         matchBox.innerHTML = `
-          <div style="background:#F8FAFC; border:2px solid #E2E8F0; border-radius:14px; padding:16px;">
-            <div style="font-size:14px; font-weight:800; color:#0F172A; margin-bottom:8px;">
-              📋 Đối soát bài tập về nhà (${cycle.sessionTitle || 'Chu kỳ hiện tại'})
+          <div style="background:var(--bg-subtle); border:2px solid var(--border); border-radius:16px; padding:16px;">
+            <div style="font-size:14px; font-weight:900; color:var(--text-strong); margin-bottom:8px;">
+              📋 Tiến độ bài tập về nhà (${cycle.sessionTitle || 'Tuần này'})
             </div>
             ${pendingTasks.length === 0 ? `
-              <div style="font-size:13px; color:#15803D; font-weight:700;">✅ Học sinh đã hoàn thành toàn bộ bài tập về nhà được giao trong chu kỳ này.</div>
+              <div style="font-size:13px; color:#46A302; font-weight:800;">✅ Con đã hoàn thành toàn bộ bài tập về nhà được giao trong buổi này.</div>
             ` : `
-              <div style="font-size:13px; color:${overduePending.length > 0 ? '#DC2626' : '#92400E'}; font-weight:700; margin-bottom:8px;">
-                ⏳ Còn <b>${pendingTasks.length}</b> bài chưa làm (${overduePending.length} bài quá hạn cần làm bù):
+              <div style="font-size:13px; color:${overduePending.length > 0 ? '#FF4B4B' : '#9A6700'}; font-weight:800; margin-bottom:8px;">
+                ⏳ Còn <b>${pendingTasks.length}</b> bài chưa làm${overduePending.length > 0 ? ` (${overduePending.length} bài quá hạn cần làm bù)` : ''}:
               </div>
               <div style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
                 ${pendingTasks.map(p => `
-                  <div style="background:#FFFFFF; border:1px solid ${p.isOverdue ? '#FCA5A5' : '#E2E8F0'}; padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:700; color:${p.isOverdue ? '#991B1B' : '#334155'};">
-                    ${p.isOverdue ? '🔴 [Quá hạn - Làm bù]' : '⏳ [Chưa làm]'} <b>${p.dayLabel}:</b> ${p.title}
+                  <div style="background:var(--bg-card); border:1.5px solid ${p.isOverdue ? '#FF4B4B' : 'var(--border)'}; padding:8px 11px; border-radius:10px; font-size:12.5px; font-weight:700; color:var(--text-strong);">
+                    ${p.isOverdue ? '🔴 [Làm bù]' : '⏳ [Chưa làm]'} <b>${p.dayLabel}:</b> ${p.title}
                   </div>
                 `).join('')}
               </div>

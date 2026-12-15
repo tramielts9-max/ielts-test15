@@ -159,17 +159,24 @@ body.cal-fullwidth-active .main-container,
 /* 3. BỐ CỤC 2 CỘT RỘNG RÃI */
 .cal-main-layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 16px;
+  width: 100%;
   transition: grid-template-columns 0.2s ease;
 }
 
 .cal-main-layout.sidebar-collapsed {
-  grid-template-columns: 0px 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 .cal-main-layout.sidebar-collapsed .cal-sidebar {
   display: none;
+}
+
+.cal-grid-area {
+  min-width: 0;
+  width: 100%;
 }
 
 .cal-sidebar {
@@ -500,8 +507,9 @@ body.cal-fullwidth-active .main-container,
 /* 6. LƯỚI THÁNG (MONTH VIEW) */
 .cal-month-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
 }
 
 .cal-month-day-cell {
