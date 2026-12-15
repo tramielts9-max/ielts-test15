@@ -332,55 +332,43 @@ export class UIAdminGateManager {
     }, 150);
 
     return `
-      <div style="background:#8B1518; color:white; border-radius:14px; padding:12px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 3px 0 #5E0C0E;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:18px;">👑</span>
-          <div>
-            <b style="font-size:14px;">BẢNG ĐIỀU PHỐI GIÁO VIÊN / ADMIN</b>
-            <div style="font-size:12px; opacity:0.9;">
-              Đang xem lộ trình: <b style="color:#FCD34D;">${currentTargetLabel}</b>
-            </div>
-          </div>
-        </div>
-        
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          
-          <!-- TAB 5: BÁO CÁO LỖI KÈM BADGE SỐ ĐỎ -->
-          <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:#FFFFFF; color:#8B1518; border:2px solid #FCD34D; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.2);" title="Mở bảng Kanban quản lý tất cả các lỗi học sinh vừa gửi">
-            <span>🐞 Báo Cáo Lỗi</span>
-            <span id="adminBugBadgeCount" style="background:#DC2626; color:white; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900; display:${this.unreadBugsCount > 0 ? 'inline-block' : 'none'};">${this.unreadBugsCount}</span>
-          </button>
-
-          <!-- CHỌN NHANH HỌC SINH ĐÃ CÓ (1-CLICK) -->
-          <select id="adminStudentDropdown" onchange="window.curriculumUI.setTargetStudentEmail(this.value)" style="padding:7px 10px; border-radius:8px; border:none; font-size:12.5px; font-weight:800; max-width:230px; color:#1e293b; background:#FEF9C3; cursor:pointer;" title="Chọn nhanh học sinh đã có trong hệ thống">
-            <option value="">-- Chọn nhanh học sinh (${this.knownStudents.length} bạn) --</option>
+      <div style="background:#F7F7F7; border:2px solid #E5E5E5; border-radius:16px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; min-width:220px;">
+          <span style="background:#DDF4FF; color:#1899D6; border:1.5px solid #84D8FF; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; letter-spacing:0.4px;">ADMIN</span>
+          <select id="adminStudentDropdown" onchange="window.curriculumUI.setTargetStudentEmail(this.value)" style="padding:7px 10px; border-radius:10px; border:2px solid #E5E5E5; font-size:12.5px; font-weight:700; max-width:210px; color:#2B2B2B; background:#FFFFFF; cursor:pointer; font-family:inherit;">
+            <option value="">Chọn học viên (${this.knownStudents.length})</option>
             ${this.knownStudents.map(st => `<option value="${st.email}" ${st.email === activeTarget ? 'selected' : ''}>${st.name} (${st.email})</option>`).join('')}
           </select>
-
-          <!-- HOẶC NHẬP EMAIL HỌC SINH MỚI CHƯA TỪNG HỌC -->
-          <div style="display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.14); padding:3px 4px; border-radius:9px;">
-            <input type="email" id="adminTargetEmailInput" list="adminKnownStudentsDatalist" placeholder="Hoặc nhập email HS mới..." value="${activeTarget}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.curriculumUI.setTargetStudentEmail(this.value); }" style="padding:5px 10px; border-radius:6px; border:none; font-size:12.5px; font-weight:700; width:195px; color:#1e293b;">
-            <datalist id="adminKnownStudentsDatalist">
-              ${this.knownStudents.map(st => `<option value="${st.email}">${st.name}</option>`).join('')}
-            </datalist>
-            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#FCD34D; color:#8B1518; border:none; padding:6px 11px; border-radius:6px; font-weight:900; font-size:12px; cursor:pointer;" title="Mở hoặc tạo lộ trình mới cho email vừa nhập">
-              🎯 Mở / Tạo mới
-            </button>
-          </div>
-
-          <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" style="background:#3B82F6; color:white; border:none; padding:7px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;" title="Mở lại form để điều chỉnh hoặc dùng AI">
-            ✏️ Soạn Lại
+          <input type="email" id="adminTargetEmailInput" list="adminKnownStudentsDatalist" placeholder="Hoặc nhập email..." value="${activeTarget}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.curriculumUI.setTargetStudentEmail(this.value); }" style="padding:7px 10px; border-radius:10px; border:2px solid #E5E5E5; font-size:12.5px; font-weight:600; width:175px; color:#2B2B2B; background:#FFFFFF; font-family:inherit;">
+          <datalist id="adminKnownStudentsDatalist">
+            ${this.knownStudents.map(st => `<option value="${st.email}">${st.name}</option>`).join('')}
+          </datalist>
+          <button type="button" onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:3px solid #1899D6; padding:7px 13px; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
+            Mở
           </button>
+        </div>
 
-          <button type="button" onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${activeTarget}')" style="background:#10B981; color:white; border:none; padding:7px 11px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;" title="Đóng vai hoàn toàn thành tài khoản học sinh để test giao diện">
-            🎭 Đóng vai
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${activeTarget}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:3px solid #46A302; padding:7px 12px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; font-family:inherit;" title="Xem đúng góc nhìn tài khoản học sinh">
+            Đóng vai
           </button>
-
           ${activeTarget ? `
-            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:rgba(255,255,255,0.2); color:white; border:1px solid rgba(255,255,255,0.4); padding:7px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer;">
-              ✕ Thoát HS
+            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:3px solid #CECECE; padding:6px 10px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">
+              Thoát
             </button>
           ` : ''}
+          <details style="position:relative;">
+            <summary style="list-style:none; background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:3px solid #CECECE; padding:6px 11px; border-radius:10px; font-size:13px; font-weight:900; cursor:pointer; user-select:none;">⋯</summary>
+            <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:190px; background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:4px;">
+              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+                ✏️ Soạn lại lộ trình
+              </button>
+              <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:space-between;">
+                <span>🐞 Báo cáo lỗi</span>
+                <span id="adminBugBadgeCount" style="background:#FF4B4B; color:white; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900; display:${this.unreadBugsCount > 0 ? 'inline-block' : 'none'};">${this.unreadBugsCount}</span>
+              </button>
+            </div>
+          </details>
         </div>
       </div>
     `;
