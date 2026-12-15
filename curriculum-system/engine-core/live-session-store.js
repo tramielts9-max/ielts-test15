@@ -44,11 +44,17 @@ export class LiveSessionStore {
       base.student_schedule = {
         meetLink: '',
         weeklySlots: [],
+        effectiveFrom: this.getTodayDateKey(),
+        scheduleHistory: [],
+        generatedEvents: [],
         updatedAt: null
       };
     } else {
       if (!Array.isArray(base.student_schedule.weeklySlots)) base.student_schedule.weeklySlots = [];
       if (typeof base.student_schedule.meetLink !== 'string') base.student_schedule.meetLink = '';
+      if (!base.student_schedule.effectiveFrom) base.student_schedule.effectiveFrom = this.getTodayDateKey();
+      if (!Array.isArray(base.student_schedule.scheduleHistory)) base.student_schedule.scheduleHistory = [];
+      if (!Array.isArray(base.student_schedule.generatedEvents)) base.student_schedule.generatedEvents = [];
     }
 
     if (base.active_session === undefined) {
@@ -103,6 +109,7 @@ export class LiveSessionStore {
       assignedAtEpoch,
       source: cycleInput.source || 'manual',
       countsForTuition: cycleInput.countsForTuition !== undefined ? !!cycleInput.countsForTuition : (cycleInput.source === 'live_class'),
+      autoEnded: !!cycleInput.autoEnded,
       startedAt: cycleInput.startedAt || null,
       endedAt: cycleInput.endedAt || null,
       deadlineAt: cycleInput.deadlineAt || null,
@@ -333,9 +340,127 @@ export class LiveSessionStore {
     };
   }
 
+  static addMinutesToTimeStr(timeStr = '19:30', addMins = 90) {
+    const [hhStr, mmStr] = String(timeStr || '19:30').split(':');
+    const total = (parseInt(hhStr, 10) || 19) * 60 + (parseInt(mmStr, 10) || 0) + (Number(addMins) || 90);
+    const clamped = Math.min(23 * 60 + 55, Math.max(0, total));
+    const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
+    const mm = String(clamped % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  static getLocalIsoDate(d = new Date()) {
+    const dt = d instanceof Date ? d : new Date(d);
+    if (Number.isNaN(dt.getTime())) return this.getTodayDateKey();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+
+  static parseEventStartEpoch(ev = {}) {
+    if (!ev?.date) return 0;
+    const parts = String(ev.date).split('-');
+    if (parts.length !== 3) return 0;
+    const [hhStr, mmStr] = String(ev.startTime || '19:00').split(':');
+    const dt = new Date(
+      parseInt(parts[0], 10),
+      parseInt(parts[1], 10) - 1,
+      parseInt(parts[2], 10),
+      parseInt(hhStr, 10) || 0,
+      parseInt(mmStr, 10) || 0,
+      0
+    );
+    return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+  }
+
+  /**
+   * Sinh danh sách buổi học cụ thể lên lịch ngay khi học sinh điền/đổi lịch cố định
+   * Bảo toàn 100% buổi quá khứ, buổi đã học, buổi dời/học bù, và buổi trước mốc effectiveFrom
+   */
+  static syncRecurringEvents(rawRoadmap, studentEmail = 'guest', studentName = '', options = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const cleanEmail = (studentEmail || normalized.studentEmail || 'guest').toLowerCase().trim();
+    const displayName = String(studentName || normalized.studentName || cleanEmail.split('@')[0] || 'Học viên').trim();
+    const sched = normalized.student_schedule;
+    const slots = Array.isArray(sched.weeklySlots) ? sched.weeklySlots : [];
+    const effectiveFrom = options.effectiveFrom || sched.effectiveFrom || this.getTodayDateKey();
+    const weeksAhead = Math.max(4, Math.min(26, Number(options.weeksAhead) || 12));
+
+    const existing = Array.isArray(sched.generatedEvents) ? sched.generatedEvents : [];
+
+    // Giữ lại:
+    // 1. Mọi buổi trước ngày effectiveFrom
+    // 2. Mọi buổi không phải sinh tự động (dời lịch, học bù, buổi lẻ, buổi admin tạo)
+    // 3. Mọi buổi sinh tự động nhưng đã có trạng thái đặc biệt (completed, in_progress, excused_absence, rescheduled_out, reschedule_requested)
+    const preserved = existing.filter(ev => {
+      if (!ev || !ev.date) return false;
+      if (ev.date < effectiveFrom) return true;
+      if (ev.source !== 'student_recurring') return true;
+      if (ev.status && ev.status !== 'scheduled') return true;
+      return false;
+    });
+
+    // Chống tạo trùng cùng ngày + giờ với các buổi đã giữ lại (VD đã dời hoặc đã học xong)
+    const occupiedKeys = new Set(
+      preserved.map(ev => `${ev.date}_${ev.startTime || ''}`)
+    );
+
+    const [y, m, d] = effectiveFrom.split('-').map(n => parseInt(n, 10));
+    const startDate = (!Number.isNaN(y) && !Number.isNaN(m) && !Number.isNaN(d))
+      ? new Date(y, m - 1, d)
+      : new Date();
+    const totalDays = weeksAhead * 7;
+    const seriesId = `REC_${cleanEmail.replace(/[^a-z0-9]/g, '').slice(0, 12)}_${effectiveFrom.replace(/-/g, '')}`;
+
+    const generated = [];
+    for (let offset = 0; offset < totalDays; offset++) {
+      const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + offset);
+      const dow = cur.getDay();
+      const isoDate = this.getLocalIsoDate(cur);
+
+      slots.forEach((slot, sIdx) => {
+        if (Number(slot.dayOfWeek) !== dow) return;
+        const startTime = String(slot.time || '19:30').trim();
+        const key = `${isoDate}_${startTime}`;
+        if (occupiedKeys.has(key)) return;
+        occupiedKeys.add(key);
+
+        const durationMins = Math.max(30, Math.min(240, Number(slot.durationMins) || 90));
+        const endTime = this.addMinutesToTimeStr(startTime, durationMins);
+        generated.push({
+          id: `STUEV_${cleanEmail.replace(/[^a-z0-9]/g, '').slice(0, 10)}_${isoDate.replace(/-/g, '')}_${startTime.replace(':', '')}_${sIdx}`,
+          studentEmail: cleanEmail,
+          studentName: displayName,
+          title: slot.label || 'Buổi học IELTS 1-1',
+          date: isoDate,
+          startTime,
+          endTime,
+          durationMins,
+          skill: slot.skill || 'speaking',
+          status: 'scheduled',
+          source: 'student_recurring',
+          seriesId,
+          isMakeup: false,
+          meetUrl: sched.meetLink || '',
+          notes: `Lịch cố định (${this.getVietnameseDayName(dow)} ${startTime})`,
+          updatedAt: new Date().toISOString()
+        });
+      });
+    }
+
+    const merged = [...preserved, ...generated].sort((a, b) => {
+      const cmp = String(a.date || '').localeCompare(String(b.date || ''));
+      if (cmp !== 0) return cmp;
+      return String(a.startTime || '').localeCompare(String(b.startTime || ''));
+    });
+
+    sched.generatedEvents = merged;
+    sched.effectiveFrom = effectiveFrom;
+    return { roadmap: normalized, events: merged, newlyGenerated: generated };
+  }
+
   static updateStudentSchedule(rawRoadmap, schedulePatch = {}, studentEmail = 'guest', actorInfo = {}) {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
-    const prev = normalized.student_schedule || { meetLink: '', weeklySlots: [] };
+    const prev = normalized.student_schedule || { meetLink: '', weeklySlots: [], effectiveFrom: this.getTodayDateKey(), scheduleHistory: [], generatedEvents: [] };
 
     const nextSlots = Array.isArray(schedulePatch.weeklySlots)
       ? schedulePatch.weeklySlots
@@ -343,7 +468,8 @@ export class LiveSessionStore {
             id: s.id || `SLOT_${Date.now()}_${idx}`,
             dayOfWeek: Math.max(0, Math.min(6, Number(s.dayOfWeek) || 0)),
             time: String(s.time || '19:00').trim(),
-            durationMins: Math.max(30, Math.min(240, Number(s.durationMins) || 90))
+            durationMins: Math.max(30, Math.min(240, Number(s.durationMins) || 90)),
+            label: s.label ? String(s.label).trim() : ''
           }))
           .sort((a, b) => (a.dayOfWeek - b.dayOfWeek) || a.time.localeCompare(b.time))
       : prev.weeklySlots;
@@ -352,26 +478,535 @@ export class LiveSessionStore {
       ? schedulePatch.meetLink.trim()
       : prev.meetLink;
 
+    const effectiveFrom = (schedulePatch.effectiveFrom && /^\d{4}-\d{2}-\d{2}$/.test(schedulePatch.effectiveFrom))
+      ? schedulePatch.effectiveFrom
+      : (prev.effectiveFrom || this.getTodayDateKey());
+
+    const history = Array.isArray(prev.scheduleHistory) ? [...prev.scheduleHistory] : [];
+    if (Array.isArray(schedulePatch.weeklySlots) && prev.weeklySlots?.length > 0) {
+      history.push({
+        effectiveFrom: prev.effectiveFrom || this.getTodayDateKey(),
+        replacedAt: new Date().toISOString(),
+        weeklySlots: prev.weeklySlots
+      });
+    }
+
     normalized.student_schedule = {
+      ...prev,
       meetLink: nextMeet,
       weeklySlots: nextSlots,
+      effectiveFrom,
+      scheduleHistory: history.slice(-20),
       updatedAt: new Date().toISOString()
     };
+
+    // Đồng bộ link Meet sang các buổi tương lai nếu Admin cập nhật meetLink
+    if (typeof schedulePatch.meetLink === 'string' && Array.isArray(normalized.student_schedule.generatedEvents)) {
+      const todayKey = this.getTodayDateKey();
+      normalized.student_schedule.generatedEvents.forEach(ev => {
+        if (ev.date >= todayKey && ev.status === 'scheduled') {
+          ev.meetUrl = nextMeet;
+        }
+      });
+    }
+
+    // Tự động sinh ngay buổi học lên lịch từ mốc effectiveFrom
+    if (Array.isArray(schedulePatch.weeklySlots)) {
+      this.syncRecurringEvents(normalized, studentEmail, actorInfo.studentName || normalized.studentName || '', {
+        effectiveFrom,
+        weeksAhead: schedulePatch.weeksAhead || 12
+      });
+    }
 
     this.appendAuditLog(normalized, {
       action: 'SCHEDULE_UPDATED',
       actorEmail: actorInfo.actorEmail || studentEmail,
       isAdmin: !!actorInfo.isAdmin,
-      summary: `${actorInfo.isAdmin ? 'Admin' : 'Học sinh'} đã cập nhật lịch học (${nextSlots.length} buổi/tuần)`
+      summary: `${actorInfo.isAdmin ? 'Admin' : 'Học sinh'} đã cập nhật lịch học (${nextSlots.length} buổi/tuần, áp dụng từ ${effectiveFrom})`
     });
 
     return { updated: true, roadmap: normalized, schedule: normalized.student_schedule };
   }
 
+  /**
+   * Dời 1 buổi học sang ngày & giờ khác (áp dụng ngay trên lịch + lưu vết dời để Admin nắm)
+   */
+  static rescheduleSingleEvent(rawRoadmap, eventId, payload = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const events = normalized.student_schedule.generatedEvents || [];
+    const oldEv = events.find(e => e.id === eventId);
+    if (!oldEv) return { updated: false, roadmap: normalized };
+
+    const newDate = String(payload.newDate || '').trim();
+    const newStartTime = String(payload.newStartTime || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !/^\d{2}:\d{2}$/.test(newStartTime)) {
+      return { updated: false, roadmap: normalized };
+    }
+
+    const durationMins = Number(payload.durationMins) || oldEv.durationMins || 90;
+    const newEndTime = this.addMinutesToTimeStr(newStartTime, durationMins);
+    const reason = String(payload.reason || '').trim();
+    const nowIso = new Date().toISOString();
+
+    oldEv.status = 'rescheduled_out';
+    oldEv.movedToDate = newDate;
+    oldEv.movedToTime = newStartTime;
+    oldEv.rescheduleReason = reason;
+    oldEv.updatedAt = nowIso;
+
+    const newEvent = {
+      id: `STUMOV_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentEmail: oldEv.studentEmail || normalized.studentEmail,
+      studentName: oldEv.studentName || actorInfo.studentName || normalized.studentName || 'Học viên',
+      title: oldEv.title || 'Buổi học IELTS (Dời lịch)',
+      date: newDate,
+      startTime: newStartTime,
+      endTime: newEndTime,
+      durationMins,
+      skill: oldEv.skill || 'speaking',
+      status: 'scheduled',
+      source: 'student_reschedule',
+      isMakeup: true,
+      movedFromEventId: oldEv.id,
+      movedFromDate: oldEv.date,
+      movedFromTime: oldEv.startTime,
+      meetUrl: oldEv.meetUrl || normalized.student_schedule.meetLink || '',
+      notes: `Dời từ ${oldEv.date} (${oldEv.startTime})${reason ? ` • Lý do: ${reason}` : ''}`,
+      rescheduleRequest: {
+        reason: reason || 'Học sinh dời lịch',
+        suggestedTime: `${newDate} ${newStartTime}`,
+        requestedAt: nowIso,
+        autoApplied: true
+      },
+      updatedAt: nowIso
+    };
+
+    events.push(newEvent);
+    events.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime)));
+
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_RESCHEDULED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `Dời buổi ${oldEv.date} (${oldEv.startTime}) ➔ ${newDate} (${newStartTime})${reason ? ` — ${reason}` : ''}`,
+      meta: { oldEventId: oldEv.id, newEventId: newEvent.id }
+    });
+
+    return { updated: true, roadmap: normalized, oldEvent: oldEv, newEvent };
+  }
+
+  /**
+   * Xin nghỉ có phép (bảo lưu) + tùy chọn xếp luôn buổi học bù
+   */
+  static markExcusedAndOptionalMakeup(rawRoadmap, eventId, payload = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const events = normalized.student_schedule.generatedEvents || [];
+    const oldEv = events.find(e => e.id === eventId);
+    if (!oldEv) return { updated: false, roadmap: normalized };
+
+    const reason = String(payload.reason || 'Xin nghỉ có phép').trim();
+    const nowIso = new Date().toISOString();
+    oldEv.status = 'excused_absence';
+    oldEv.rescheduleReason = reason;
+    oldEv.notes = `Nghỉ có phép (bảo lưu): ${reason}`;
+    oldEv.updatedAt = nowIso;
+
+    let makeupEvent = null;
+    const makeupDate = String(payload.makeupDate || '').trim();
+    const makeupStartTime = String(payload.makeupStartTime || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(makeupDate) && /^\d{2}:\d{2}$/.test(makeupStartTime)) {
+      const durationMins = Number(payload.durationMins) || oldEv.durationMins || 90;
+      makeupEvent = {
+        id: `STUMAKEUP_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        studentEmail: oldEv.studentEmail || normalized.studentEmail,
+        studentName: oldEv.studentName || actorInfo.studentName || normalized.studentName || 'Học viên',
+        title: `Học bù (${oldEv.title || 'IELTS'})`,
+        date: makeupDate,
+        startTime: makeupStartTime,
+        endTime: this.addMinutesToTimeStr(makeupStartTime, durationMins),
+        durationMins,
+        skill: oldEv.skill || 'speaking',
+        status: 'scheduled',
+        source: 'student_makeup',
+        isMakeup: true,
+        makeupForEventId: oldEv.id,
+        movedFromDate: oldEv.date,
+        meetUrl: oldEv.meetUrl || normalized.student_schedule.meetLink || '',
+        notes: `Học bù cho buổi nghỉ ${oldEv.date} • ${reason}`,
+        updatedAt: nowIso
+      };
+      events.push(makeupEvent);
+      events.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime)));
+    }
+
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_EXCUSED_MAKEUP',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `Xin nghỉ buổi ${oldEv.date} (${oldEv.startTime})${makeupEvent ? ` & xếp học bù ${makeupDate} (${makeupStartTime})` : ' (bảo lưu bù sau)'} — ${reason}`,
+      meta: { oldEventId: oldEv.id, makeupEventId: makeupEvent?.id || null }
+    });
+
+    return { updated: true, roadmap: normalized, oldEvent: oldEv, makeupEvent };
+  }
+
+  /**
+   * Thêm 1 buổi học bù / học tăng cường lẻ vào lịch
+   */
+  static addAdhocMakeupEvent(rawRoadmap, payload = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const date = String(payload.date || '').trim();
+    const startTime = String(payload.startTime || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(startTime)) {
+      return { updated: false, roadmap: normalized };
+    }
+
+    const durationMins = Math.max(30, Math.min(240, Number(payload.durationMins) || 90));
+    const isMakeup = payload.isMakeup !== false;
+    const nowIso = new Date().toISOString();
+
+    const newEvent = {
+      id: `STUADHOC_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentEmail: (studentEmail || normalized.studentEmail || 'guest').toLowerCase().trim(),
+      studentName: actorInfo.studentName || normalized.studentName || 'Học viên',
+      title: String(payload.title || (isMakeup ? 'Buổi học bù IELTS' : 'Buổi học tăng cường')).trim(),
+      date,
+      startTime,
+      endTime: this.addMinutesToTimeStr(startTime, durationMins),
+      durationMins,
+      skill: payload.skill || 'speaking',
+      status: 'scheduled',
+      source: isMakeup ? 'student_makeup' : 'student_adhoc',
+      isMakeup,
+      meetUrl: normalized.student_schedule.meetLink || '',
+      notes: String(payload.reason || (isMakeup ? 'Học sinh đăng ký buổi học bù' : 'Buổi học thêm')).trim(),
+      updatedAt: nowIso
+    };
+
+    normalized.student_schedule.generatedEvents.push(newEvent);
+    normalized.student_schedule.generatedEvents.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime)));
+
+    this.appendAuditLog(normalized, {
+      action: 'SESSION_ADHOC_ADDED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: `Đăng ký thêm buổi ${isMakeup ? 'học bù' : 'tăng cường'}: ${date} (${startTime})`
+    });
+
+    return { updated: true, roadmap: normalized, event: newEvent };
+  }
+
+  /**
+   * Lấy buổi học kế tiếp theo lịch hiệu lực thực tế (đã bao gồm dời lịch, học bù, đổi lịch từ ngày X)
+   */
+  static getNextEffectiveSession(rawRoadmap, fromDate = new Date(), minOffsetMins = 0) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const events = normalized.student_schedule?.generatedEvents || [];
+    const base = fromDate instanceof Date ? fromDate : new Date(fromDate);
+    const minEpoch = base.getTime() + minOffsetMins * 60 * 1000;
+
+    let bestEv = null;
+    let bestEpoch = Infinity;
+
+    for (const ev of events) {
+      if (!ev || (ev.status !== 'scheduled' && ev.status !== 'in_progress')) continue;
+      const ep = this.parseEventStartEpoch(ev);
+      if (ep >= minEpoch && ep < bestEpoch) {
+        bestEpoch = ep;
+        bestEv = ev;
+      }
+    }
+
+    if (bestEv) {
+      const dt = new Date(bestEpoch);
+      return {
+        event: bestEv,
+        dateObj: dt,
+        iso: dt.toISOString(),
+        epoch: bestEpoch,
+        dateTimeLocal: this.toLocalDateTimeInputValue(dt),
+        displayLabel: this.formatDateTimeVN(dt),
+        dayOfWeek: dt.getDay(),
+        time: bestEv.startTime || '',
+        durationMins: Number(bestEv.durationMins) || 90
+      };
+    }
+
+    // Fallback về lịch tuần nếu chưa sinh event
+    return this.computeNextScheduledSession(normalized.student_schedule?.weeklySlots || [], base, minOffsetMins);
+  }
+
+  /**
+   * Kiểm tra nhắc nhở trước 1 giờ (dao động từ -60 phút trước giờ học đến +45 phút sau giờ bắt đầu)
+   * Tự động tính theo giờ mới nhất (đã dời lịch / học bù / đổi lịch cố định)
+   */
+  static getUpcomingReminderInfo(rawRoadmap, now = new Date()) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    if (normalized.active_session) {
+      return { shouldRemind: false, reason: 'already_active' };
+    }
+
+    const nowEpoch = now.getTime();
+    const events = normalized.student_schedule?.generatedEvents || [];
+    const candidates = [];
+
+    for (const ev of events) {
+      if (!ev || ev.status !== 'scheduled') continue;
+      const startEpoch = this.parseEventStartEpoch(ev);
+      if (!startEpoch) continue;
+      const diffMins = Math.round((startEpoch - nowEpoch) / 60000);
+      // Cửa sổ nhắc nhở: từ 60 phút trước giờ học đến 45 phút sau giờ học
+      if (diffMins <= 60 && diffMins >= -45) {
+        candidates.push({ event: ev, startEpoch, diffMins });
+      }
+    }
+
+    // Fallback nếu chưa có generatedEvents nhưng có weeklySlots
+    if (candidates.length === 0 && (normalized.student_schedule?.weeklySlots || []).length > 0) {
+      const checkFrom = new Date(nowEpoch - 45 * 60000);
+      const nextSlot = this.computeNextScheduledSession(normalized.student_schedule.weeklySlots, checkFrom, 0);
+      if (nextSlot) {
+        const diffMins = Math.round((nextSlot.epoch - nowEpoch) / 60000);
+        if (diffMins <= 60 && diffMins >= -45) {
+          candidates.push({
+            event: {
+              id: `SLOT_NOW_${nextSlot.epoch}`,
+              title: 'Buổi học IELTS theo lịch cố định',
+              date: this.getLocalIsoDate(nextSlot.dateObj),
+              startTime: nextSlot.time,
+              endTime: this.addMinutesToTimeStr(nextSlot.time, nextSlot.durationMins),
+              isMakeup: false
+            },
+            startEpoch: nextSlot.epoch,
+            diffMins
+          });
+        }
+      }
+    }
+
+    if (candidates.length === 0) return { shouldRemind: false };
+    candidates.sort((a, b) => Math.abs(a.diffMins) - Math.abs(b.diffMins));
+    const best = candidates[0];
+    return {
+      shouldRemind: true,
+      event: best.event,
+      minutesUntilStart: best.diffMins,
+      isLate: best.diffMins < 0,
+      isStartingNow: best.diffMins >= -5 && best.diffMins <= 5,
+      startDisplay: this.formatDateTimeVN(new Date(best.startEpoch))
+    };
+  }
+
+  /**
+   * Đồng bộ trạng thái buổi trên lịch khi bấm Bắt đầu / Kết thúc
+   */
+  static syncCalendarEventWithSessionLifecycle(normalized, phase = 'start', meta = {}) {
+    const events = normalized.student_schedule?.generatedEvents;
+    if (!Array.isArray(events)) return null;
+
+    const now = meta.referenceDate ? new Date(meta.referenceDate) : new Date();
+    const todayKey = this.getLocalIsoDate(now);
+    const pad = (n) => String(n).padStart(2, '0');
+    const nowTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+    if (phase === 'start') {
+      // Tìm buổi hôm nay gần nhất chưa học xong
+      let target = events.find(ev => ev.date === todayKey && ev.status === 'scheduled');
+      if (!target) {
+        target = {
+          id: `STULIVE_${Date.now()}`,
+          studentEmail: normalized.studentEmail || 'guest',
+          studentName: meta.studentName || normalized.studentName || 'Học viên',
+          title: `Buổi học #${meta.sessionNumber || ''}`.trim(),
+          date: todayKey,
+          startTime: nowTime,
+          endTime: this.addMinutesToTimeStr(nowTime, 90),
+          durationMins: 90,
+          skill: 'speaking',
+          status: 'in_progress',
+          source: 'student_adhoc',
+          isMakeup: false,
+          meetUrl: normalized.student_schedule?.meetLink || '',
+          notes: 'Buổi học bắt đầu trực tiếp trên web',
+          updatedAt: now.toISOString()
+        };
+        events.push(target);
+      } else {
+        target.status = 'in_progress';
+        target.updatedAt = now.toISOString();
+      }
+      target.startedAt = meta.startedAt || now.toISOString();
+      target.linkedSessionId = meta.sessionId || '';
+      return target;
+    }
+
+    if (phase === 'end') {
+      let target = events.find(ev => ev.linkedSessionId && meta.sessionId && ev.linkedSessionId === meta.sessionId)
+        || events.find(ev => ev.status === 'in_progress')
+        || events.find(ev => ev.date === todayKey && ev.status === 'scheduled');
+
+      if (!target) {
+        const startDt = meta.startedAt ? new Date(meta.startedAt) : now;
+        const startDateKey = this.getLocalIsoDate(startDt);
+        const startHm = `${pad(startDt.getHours())}:${pad(startDt.getMinutes())}`;
+        target = {
+          id: `STULIVE_${Date.now()}`,
+          studentEmail: normalized.studentEmail || 'guest',
+          studentName: meta.studentName || normalized.studentName || 'Học viên',
+          title: meta.sessionTitle || 'Buổi học IELTS',
+          date: startDateKey,
+          startTime: startHm,
+          endTime: this.addMinutesToTimeStr(startHm, 90),
+          durationMins: 90,
+          skill: 'speaking',
+          status: 'completed',
+          source: 'student_adhoc',
+          isMakeup: false,
+          meetUrl: normalized.student_schedule?.meetLink || '',
+          notes: meta.autoEnded ? 'Tự động kết thúc sau 4 giờ' : 'Đã hoàn thành buổi học',
+          updatedAt: now.toISOString()
+        };
+        events.push(target);
+      } else {
+        target.status = 'completed';
+        target.updatedAt = now.toISOString();
+        if (meta.autoEnded) {
+          target.notes = `${target.notes ? target.notes + ' • ' : ''}Tự động kết thúc sau 4h`;
+        }
+      }
+      target.startedAt = meta.startedAt || target.startedAt || now.toISOString();
+      target.endedAt = meta.endedAt || now.toISOString();
+      target.autoEnded = !!meta.autoEnded;
+      target.linkedCycleId = meta.cycleId || '';
+      return target;
+    }
+
+    if (phase === 'cancel') {
+      const target = events.find(ev => ev.status === 'in_progress');
+      if (target) {
+        if (target.source === 'student_adhoc' && target.notes === 'Buổi học bắt đầu trực tiếp trên web') {
+          const idx = events.indexOf(target);
+          if (idx >= 0) events.splice(idx, 1);
+        } else {
+          target.status = 'scheduled';
+          target.startedAt = null;
+          target.linkedSessionId = '';
+          target.updatedAt = now.toISOString();
+        }
+      }
+      return target;
+    }
+    return null;
+  }
+
+  /**
+   * BACKUP TỰ ĐỘNG KẾT THÚC BUỔI HỌC SAU 4 TIẾNG KỂ TỪ LÚC BẮT ĐẦU (nếu HS quên bấm Kết thúc)
+   */
+  static checkAndAutoEndExpiredSession(rawRoadmap, studentEmail = 'guest', actorInfo = {}, maxHours = 4) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const active = normalized.active_session;
+    if (!active || !active.startedAtEpoch) {
+      return { autoEnded: false, roadmap: normalized };
+    }
+
+    const maxMs = maxHours * 60 * 60 * 1000;
+    const elapsedMs = Date.now() - Number(active.startedAtEpoch);
+    if (elapsedMs < maxMs) {
+      return { autoEnded: false, roadmap: normalized, remainingMs: maxMs - elapsedMs };
+    }
+
+    const autoEndDate = new Date(Number(active.startedAtEpoch) + maxMs);
+    const startDt = new Date(Number(active.startedAtEpoch));
+    const pad = (n) => String(n).padStart(2, '0');
+    const sessionNumber = active.sessionNumber || (normalized.live_session_log.length + 1);
+    const sessionTitle = `Buổi #${sessionNumber} • ${this.getVietnameseDayName(startDt.getDay())}, ${pad(startDt.getDate())}/${pad(startDt.getMonth() + 1)}/${startDt.getFullYear()} (Tự động kết thúc sau 4h)`;
+
+    const nextSes = this.getNextEffectiveSession(normalized, autoEndDate, 60);
+    const deadlineLabel = nextSes ? nextSes.displayLabel : 'Buổi học kế tiếp';
+
+    const { roadmap: updatedRoadmap, cycle } = this.appendLiveCycle(normalized, {
+      source: 'live_class',
+      countsForTuition: true,
+      autoEnded: true,
+      startedAt: active.startedAt,
+      endedAt: autoEndDate.toISOString(),
+      assignedAt: autoEndDate.toISOString(),
+      assignedAtEpoch: autoEndDate.getTime(),
+      deadlineAt: nextSes ? nextSes.iso : null,
+      sessionTitle,
+      nextSessionLabel: deadlineLabel,
+      inClassLearnedNotes: active.inClassLearnedNotes || '',
+      inClassManualWork: active.inClassManualWork || '',
+      inClassAutoCaptured: [],
+      in_class_completed: [
+        '⏱️ Hệ thống tự động kết thúc buổi học sau 4 giờ (học sinh quên bấm nút Kết thúc).'
+      ],
+      homework_schedule: []
+    }, studentEmail);
+
+    this.syncCalendarEventWithSessionLifecycle(updatedRoadmap, 'end', {
+      sessionId: active.sessionId,
+      startedAt: active.startedAt,
+      endedAt: autoEndDate.toISOString(),
+      cycleId: cycle.cycleId,
+      sessionTitle,
+      autoEnded: true,
+      studentName: actorInfo.studentName || ''
+    });
+
+    updatedRoadmap.active_session = null;
+    this.appendAuditLog(updatedRoadmap, {
+      action: 'SESSION_AUTO_ENDED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: false,
+      summary: `Tự động kết thúc ${sessionTitle} sau ${maxHours} giờ (+1 buổi học phí)`,
+      meta: { cycleId: cycle.cycleId, autoEnded: true }
+    });
+
+    return { autoEnded: true, roadmap: updatedRoadmap, cycle };
+  }
+
+  /**
+   * BỘ ĐẾM THỐNG NHẤT DUY NHẤT TOÀN HỆ THỐNG: HỌC PHÍ + ĐẾM NGƯỢC LỘ TRÌNH
+   */
+  static getUnifiedSessionStats(rawRoadmap, cloudTuition = null) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const liveStats = this.countLiveClassCompletedSessions(normalized);
+    const t = cloudTuition || {};
+    const baseCloudCompleted = Number(t.completedSessions || 0);
+    const totalCompleted = Math.max(0, baseCloudCompleted + liveStats.total);
+    const paidSessions = Number(t.paidSessions || 0);
+    const remainingTuition = paidSessions > 0
+      ? Math.max(0, paidSessions - totalCompleted)
+      : (typeof t.remainingSessions === 'number' ? Math.max(0, t.remainingSessions - liveStats.total) : 0);
+
+    const roadmapTotal = Number(
+      normalized?.master_sale_plan?.totals?.totalLiveSessions
+      || normalized?.totals?.totalLiveSessions
+      || 0
+    );
+    const roadmapRemaining = roadmapTotal > 0 ? Math.max(0, roadmapTotal - totalCompleted) : 0;
+    const roadmapPercent = roadmapTotal > 0 ? Math.min(100, Math.round((totalCompleted / roadmapTotal) * 100)) : 0;
+
+    return {
+      fromLog: liveStats.fromLog,
+      delta: liveStats.delta,
+      baseCloudCompleted,
+      totalCompleted,
+      paidSessions,
+      remainingTuition,
+      isTuitionAlert: paidSessions > 0 && remainingTuition <= 1,
+      packageName: t.packageName || (paidSessions > 0 ? `${paidSessions} buổi` : 'Chưa cài gói'),
+      roadmapTotal,
+      roadmapRemaining,
+      roadmapPercent
+    };
+  }
+
   static startActiveSession(rawRoadmap, studentEmail = 'guest', actorInfo = {}) {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
     const now = new Date();
-    const nextSes = this.computeNextScheduledSession(normalized.student_schedule?.weeklySlots || [], now, 60);
+    const nextSes = this.getNextEffectiveSession(normalized, now, 60);
     const fallbackDeadline = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
     const sessionNumber = (normalized.live_session_log?.length || 0) + 1;
 
@@ -389,6 +1024,13 @@ export class LiveSessionStore {
         items: []
       }
     };
+
+    this.syncCalendarEventWithSessionLifecycle(normalized, 'start', {
+      sessionId: normalized.active_session.sessionId,
+      sessionNumber,
+      startedAt: normalized.active_session.startedAt,
+      studentName: actorInfo.studentName || normalized.studentName || ''
+    });
 
     this.appendAuditLog(normalized, {
       action: 'SESSION_STARTED',
@@ -415,6 +1057,9 @@ export class LiveSessionStore {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
     if (!normalized.active_session) return { updated: false, roadmap: normalized };
     const cancelled = normalized.active_session;
+    this.syncCalendarEventWithSessionLifecycle(normalized, 'cancel', {
+      sessionId: cancelled.sessionId
+    });
     normalized.active_session = null;
     this.appendAuditLog(normalized, {
       action: 'SESSION_CANCELLED',

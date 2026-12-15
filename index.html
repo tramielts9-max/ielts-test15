@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trạm IELTS - Cổng Luyện Thi Toàn Diện</title>
   
-  <!-- Font Plus Jakarta Sans: Chuẩn nét Duolingo, hỗ trợ 100% tiếng Việt -->
+  <!-- Font Be Vietnam Pro + Plus Jakarta Sans: Hỗ trợ 100% dấu tiếng Việt mọi độ đậm 400-900, chống lỗi font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <link rel="stylesheet" href="css/base.css">
@@ -42,7 +42,7 @@
       background-repeat: repeat;
       background-size: 130px 130px;
       color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+      font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
       margin: 0;
       padding: 0;
     }
@@ -622,13 +622,18 @@
             </a>
           </div>
 
-          <!-- LỊCH HỌC RIÊNG TƯ (BẬT KHI BẤM NÚT) -->
-          <div id="studentCalendarSection" style="display:none; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:#EFF6FF; border:2px solid #93C5FD; border-radius:16px; padding:10px 16px;">
-              <b style="color:#1D4ED8; font-size:14.5px;">📅 LỊCH HỌC RIÊNG TƯ & THEO DÕI HỌC PHÍ CỦA BẠN</b>
-              <button type="button" onclick="window.toggleStudentCalendar()" style="background:#FFFFFF; color:#475569; border:1.5px solid #CBD5E1; border-radius:10px; padding:5px 12px; font-weight:800; font-size:12px; cursor:pointer;">✕ Thu gọn</button>
+          <!-- LỊCH HỌC RIÊNG TƯ BẢN FULL (MỞ KHUNG TRÀN MÀN HÌNH THOÁNG RỘNG) -->
+          <div id="studentCalendarSection" class="cal-student-fullscreen-backdrop" style="display:none;" onclick="if(event.target===this) window.toggleStudentCalendar()">
+            <div class="cal-student-fullscreen-dialog">
+              <div class="cal-student-fullscreen-header">
+                <div style="min-width:0;">
+                  <b style="color:#1E3A8A; font-size:15.5px; display:block;">📅 LỊCH HỌC RIÊNG TƯ, DỜI / ĐỔI LỊCH & THEO DÕI HỌC PHÍ</b>
+                  <span style="font-size:12px; color:#475569; font-weight:600;">Chỉ hiển thị lịch của riêng em • Bấm vào bất kỳ buổi học nào để dời lịch, học bù hoặc bắt đầu buổi học</span>
+                </div>
+                <button type="button" onclick="window.toggleStudentCalendar()" class="cal-student-close-btn">✕ Đóng Lịch</button>
+              </div>
+              <div id="studentCalendarMountPoint" class="cal-student-fullscreen-body"></div>
             </div>
-            <div id="studentCalendarMountPoint"></div>
           </div>
 
           <!-- TẦNG 1: CỔNG BUỔI HỌC TRỰC TIẾP, BTVN HIỆN TẠI & 4 Ô THỐNG KÊ -->
@@ -1200,18 +1205,20 @@
     if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  window.toggleStudentCalendar = () => {
+  window.toggleStudentCalendar = (forceState = null) => {
     const sec = document.getElementById('studentCalendarSection');
     if (!sec) return;
-    const isHidden = sec.style.display === 'none' || !sec.style.display;
-    sec.style.display = isHidden ? 'block' : 'none';
-    if (isHidden) {
+    const isCurrentlyHidden = sec.style.display === 'none' || !sec.style.display;
+    const shouldOpen = forceState !== null ? !!forceState : isCurrentlyHidden;
+    sec.style.display = shouldOpen ? 'flex' : 'none';
+    document.body.style.overflow = shouldOpen ? 'hidden' : '';
+    if (shouldOpen) {
       const user = stateManager.getUser();
+      const targetEmail = (window.curriculumUI?.getActiveWorkingEmail?.() || user.email || '').toLowerCase().trim();
       adminCalendar.init('studentCalendarMountPoint', {
         studentMode: true,
-        studentEmail: user.email || ''
+        studentEmail: targetEmail
       });
-      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 

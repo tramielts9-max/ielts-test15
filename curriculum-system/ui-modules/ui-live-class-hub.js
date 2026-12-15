@@ -37,7 +37,82 @@ export class UILiveClassHub {
     this.context = contextUI;
     this.scheduleEditorOpen = false;
     this.draftSlots = [];
+    this.draftEffectiveFrom = LiveSessionStore.getTodayDateKey();
     this.latestReceiptCycle = null;
+    this._monitorTimer = null;
+    this._remindedEventIds = new Set();
+    this._lastReminderTickMinute = -1;
+    this.startBackgroundMonitor();
+  }
+
+  startBackgroundMonitor() {
+    if (typeof window === 'undefined' || this._monitorTimer) return;
+    this._monitorTimer = setInterval(() => {
+      try {
+        const email = this.context?.getActiveWorkingEmail?.();
+        if (!email || email === 'guest') return;
+
+        // 1. Backup tự động kết thúc sau 4 tiếng nếu học sinh quên bấm Kết thúc
+        const autoEnded = this.context?.runAutoEndBackupCheck?.(email);
+        if (autoEnded) {
+          showToast('⏱️ Buổi học đã tự động kết thúc sau 4 giờ (backup) và cộng +1 buổi học phí!');
+          this.context.render();
+          return;
+        }
+
+        // 2. Cập nhật đồng hồ đang học + kiểm tra nhắc nhở trước 1 giờ mỗi phút
+        const nowMin = Math.floor(Date.now() / 60000);
+        if (nowMin !== this._lastReminderTickMinute) {
+          this._lastReminderTickMinute = nowMin;
+          const roadmap = this.context.getSavedRoadmap(email);
+          if (!roadmap) return;
+
+          if (roadmap.active_session) {
+            const elapsedEl = document.getElementById('liveSessionElapsedBadge');
+            if (elapsedEl) {
+              elapsedEl.textContent = this.formatActiveElapsedText(roadmap.active_session.startedAtEpoch);
+            }
+          } else {
+            const rem = LiveSessionStore.getUpcomingReminderInfo(roadmap, new Date());
+            if (rem.shouldRemind && rem.event?.id) {
+              const key = `${rem.event.id}_${rem.event.date}_${rem.event.startTime}`;
+              if (!this._remindedEventIds.has(key)) {
+                this._remindedEventIds.add(key);
+                const msg = rem.isLate
+                  ? `⏰ Đã đến giờ học (${rem.event.startTime})! Em nhớ bấm "Bắt đầu buổi học" nhé!`
+                  : `⏰ Còn ${rem.minutesUntilStart} phút nữa đến giờ học (${rem.event.startTime})! Chuẩn bị bấm "Bắt đầu buổi học" nhé!`;
+                showToast(msg);
+                this.tryBrowserNotification('Nhắc lịch học Trạm IELTS', msg);
+                // Re-render nhẹ nếu đang không mở editor để hiện banner nhắc nhở
+                if (!this.scheduleEditorOpen) {
+                  this.context.render();
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }, 15000);
+  }
+
+  tryBrowserNotification(title, body) {
+    try {
+      if (typeof Notification === 'undefined') return;
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    } catch (e) {}
+  }
+
+  formatActiveElapsedText(startedAtEpoch) {
+    if (!startedAtEpoch) return 'Đang học';
+    const elapsedMins = Math.max(0, Math.floor((Date.now() - Number(startedAtEpoch)) / 60000));
+    const h = Math.floor(elapsedMins / 60);
+    const m = elapsedMins % 60;
+    const remainMins = Math.max(0, 240 - elapsedMins);
+    const rh = Math.floor(remainMins / 60);
+    const rm = remainMins % 60;
+    return `Đã học ${h > 0 ? `${h}g ` : ''}${m}p • Tự kết thúc backup sau ${rh}g ${rm}p`;
   }
 
   escapeHtml(str = '') {
@@ -49,19 +124,26 @@ export class UILiveClassHub {
   }
 
   // =========================================================================
-  // 1. CHỈNH SỬA LỊCH HỌC CỐ ĐỊNH (HỌC SINH TỰ ĐIỀN & SỬA THOẢI MÁI)
+  // 1. CHỈNH SỬA LỊCH HỌC CỐ ĐỊNH (HỌC SINH TỰ ĐIỀN & ĐỔI LỊCH TỪ NGÀY...)
   // =========================================================================
-  toggleScheduleEditor(email) {
+  toggleScheduleEditor(email, forceOpen = null) {
     const roadmap = this.context.getSavedRoadmap(email);
     const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
-    this.scheduleEditorOpen = !this.scheduleEditorOpen;
+    this.scheduleEditorOpen = forceOpen !== null ? !!forceOpen : !this.scheduleEditorOpen;
     if (this.scheduleEditorOpen) {
       const existing = normalized.student_schedule?.weeklySlots || [];
       this.draftSlots = existing.length > 0
         ? existing.map(s => ({ ...s }))
         : [{ id: `SLOT_${Date.now()}_0`, dayOfWeek: 1, time: '19:30', durationMins: 90 }];
+      this.draftEffectiveFrom = LiveSessionStore.getTodayDateKey();
     }
     this.context.render();
+  }
+
+  updateDraftEffectiveFrom(val) {
+    if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      this.draftEffectiveFrom = val;
+    }
   }
 
   addDraftSlot() {
@@ -86,9 +168,13 @@ export class UILiveClassHub {
 
   saveScheduleEditor(email) {
     const cleanSlots = (this.draftSlots || []).filter(s => s && s.time);
-    this.context.updateStudentSchedule(email, { weeklySlots: cleanSlots });
+    const effectiveFrom = this.draftEffectiveFrom || LiveSessionStore.getTodayDateKey();
+    this.context.updateStudentSchedule(email, {
+      weeklySlots: cleanSlots,
+      effectiveFrom
+    });
     this.scheduleEditorOpen = false;
-    showToast(`✅ Đã lưu lịch học cố định (${cleanSlots.length} buổi/tuần)!`);
+    showToast(`✅ Đã lưu lịch (${cleanSlots.length} buổi/tuần, từ ${effectiveFrom}) và hiển thị ngay lên Lịch của em!`);
     this.context.render();
   }
 
@@ -333,6 +419,16 @@ export class UILiveClassHub {
     }, email);
 
     updatedRoadmap.active_session = null;
+    LiveSessionStore.syncCalendarEventWithSessionLifecycle(updatedRoadmap, 'end', {
+      sessionId: active.sessionId,
+      startedAt: active.startedAt,
+      endedAt: now.toISOString(),
+      cycleId: cycle.cycleId,
+      sessionTitle,
+      autoEnded: false,
+      studentName: this.context.getStudentDisplayName?.(email) || ''
+    });
+
     const actorEmail = (localStorage.getItem('ielts_student_email') || email).toLowerCase().trim();
     const isAdmin = !!(this.context.isRealAdmin?.() || this.context.checkIsAdmin?.());
     LiveSessionStore.appendAuditLog(updatedRoadmap, {
@@ -344,7 +440,8 @@ export class UILiveClassHub {
     });
 
     this.context.saveRoadmap(email, updatedRoadmap);
-    showToast('🏁 Đã chốt buổi học & cập nhật +1 buổi học phí! Phiếu gửi Zalo đã sẵn sàng.');
+    this.context.syncStudentEventsToCloud?.(email, updatedRoadmap.student_schedule?.generatedEvents || []);
+    showToast('🏁 Đã chốt buổi học, đánh dấu xong trên Lịch & cập nhật +1 buổi học phí!');
     this.context.render();
     this.openSessionReceiptModal(email, cycle.cycleId);
   }
@@ -614,47 +711,171 @@ export class UILiveClassHub {
   }
 
   // =========================================================================
-  // 4. RENDER CHÍNH: CỔNG LỊCH HỌC + START/END + FORM BTVN CHUẨN
+  // 4. RENDER CHÍNH: TRUNG TÂM LỊCH HỌC + NHẮC 1 GIỜ + HỌC PHÍ + ĐẾM NGƯỢC LỘ TRÌNH + START/END
   // =========================================================================
   renderHubSection(email, roadmapData) {
-    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmapData, email);
-    const schedule = normalized.student_schedule || { meetLink: '', weeklySlots: [] };
+    // Kiểm tra backup tự động kết thúc sau 4 tiếng ngay khi mở trang
+    let workingData = roadmapData;
+    if (workingData?.active_session?.startedAtEpoch) {
+      const checkRes = LiveSessionStore.checkAndAutoEndExpiredSession(workingData, email, {
+        actorEmail: email,
+        studentName: this.context.getStudentDisplayName?.(email) || ''
+      }, 4);
+      if (checkRes.autoEnded) {
+        workingData = checkRes.roadmap;
+        this.context.saveRoadmap(email, workingData);
+        this.context.syncStudentEventsToCloud?.(email, workingData.student_schedule?.generatedEvents || []);
+      }
+    }
+
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(workingData, email);
+    const schedule = normalized.student_schedule || { meetLink: '', weeklySlots: [], generatedEvents: [] };
+
+    // Tự động đồng bộ buổi lên lịch nếu HS đã điền weeklySlots từ trước nhưng chưa có generatedEvents
+    if ((schedule.weeklySlots || []).length > 0 && (schedule.generatedEvents || []).length === 0) {
+      LiveSessionStore.syncRecurringEvents(normalized, email, this.context.getStudentDisplayName?.(email) || '', {
+        effectiveFrom: schedule.effectiveFrom || LiveSessionStore.getTodayDateKey(),
+        weeksAhead: 12
+      });
+      this.context.saveRoadmap(email, normalized);
+      this.context.syncStudentEventsToCloud?.(email, normalized.student_schedule.generatedEvents || []);
+    }
+
     const active = normalized.active_session;
     const isAdmin = !!(this.context.isRealAdmin?.() || this.context.checkIsAdmin?.());
-    const nextSes = LiveSessionStore.computeNextScheduledSession(schedule.weeklySlots, new Date(), 0);
+    const nextSes = LiveSessionStore.getNextEffectiveSession(normalized, new Date(), 0);
+    const reminder = LiveSessionStore.getUpcomingReminderInfo(normalized, new Date());
+    const cloudTuition = this.context?.scheduleTuitionMgr?.cachedTuition || null;
+    const stats = LiveSessionStore.getUnifiedSessionStats(normalized, cloudTuition);
+    const auditLogs = Array.isArray(normalized.session_audit_log) ? normalized.session_audit_log : [];
+
+    // Banner nhắc nhở trước 1 giờ (điều chỉnh tự động theo lịch đã dời/đổi/học bù)
+    const reminderBannerHtml = (reminder.shouldRemind && !active) ? `
+      <div class="live-reminder-banner">
+        <div class="live-reminder-left">
+          <span class="live-reminder-bell">⏰</span>
+          <div style="min-width:0;">
+            <div class="live-reminder-title">
+              ${reminder.isLate
+                ? `ĐÃ ĐẾN GIỜ HỌC LÚC ${this.escapeHtml(reminder.event?.startTime || '')}!`
+                : (reminder.minutesUntilStart <= 5
+                    ? `SẮP VÀO HỌC NGAY (${this.escapeHtml(reminder.event?.startTime || '')})!`
+                    : `CÒN ${reminder.minutesUntilStart} PHÚT NỮA ĐẾN GIỜ HỌC (${this.escapeHtml(reminder.event?.startTime || '')})!`)}
+            </div>
+            <div class="live-reminder-sub">
+              ${reminder.event?.isMakeup ? '🔄 Buổi học bù / đã dời lịch • ' : ''}Em nhớ bấm <b>"Bắt đầu buổi học"</b> khi vào lớp để hệ thống ghi nhận bài làm và tính đủ buổi học nhé!
+            </div>
+          </div>
+        </div>
+        <div class="live-reminder-actions">
+          ${schedule.meetLink ? `
+            <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" class="live-hub-btn live-hub-btn-blue">
+              🎥 Vào Meet
+            </a>
+          ` : ''}
+          <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" class="live-hub-btn live-hub-btn-green">
+            ▶ Bắt đầu ngay
+          </button>
+        </div>
+      </div>
+    ` : '';
+
+    // 3 thẻ tổng quan thống nhất: Lộ trình (đếm ngược) + Học phí + Buổi kế tiếp
+    const roadmapCardHtml = stats.roadmapTotal > 0 ? `
+      <div class="live-stat-card live-stat-roadmap">
+        <div class="live-stat-label">🗺️ ĐẾM NGƯỢC LỘ TRÌNH</div>
+        <div class="live-stat-value">Còn <b>${stats.roadmapRemaining}</b> / ${stats.roadmapTotal} buổi</div>
+        <div class="live-stat-bar"><div class="live-stat-bar-fill" style="width:${stats.roadmapPercent}%;"></div></div>
+        <div class="live-stat-sub">Đã hoàn thành ${stats.totalCompleted} buổi (${stats.roadmapPercent}%)</div>
+      </div>
+    ` : `
+      <div class="live-stat-card live-stat-roadmap">
+        <div class="live-stat-label">🗺️ TIẾN ĐỘ BUỔI HỌC</div>
+        <div class="live-stat-value">Đã học <b>${stats.totalCompleted}</b> buổi</div>
+        <div class="live-stat-sub">Tự động cộng khi bấm Bắt đầu → Kết thúc</div>
+      </div>
+    `;
+
+    const tuitionCardHtml = `
+      <div class="live-stat-card ${stats.isTuitionAlert ? 'live-stat-alert' : 'live-stat-tuition'}">
+        <div class="live-stat-label">💰 GÓI HỌC PHÍ (${this.escapeHtml(stats.packageName)})</div>
+        <div class="live-stat-value">
+          ${stats.paidSessions > 0
+            ? `${stats.isTuitionAlert ? '⚠️ ' : ''}Còn <b>${stats.remainingTuition}</b> / ${stats.paidSessions} buổi`
+            : `Tổng đã chốt: <b>${stats.totalCompleted}</b> buổi`}
+        </div>
+        <div class="live-stat-sub">
+          ${stats.isTuitionAlert
+            ? 'Sắp hết gói — chuẩn bị gia hạn học phí'
+            : `Đã học ${stats.totalCompleted} buổi${stats.delta !== 0 ? ` (Admin bù trừ ${stats.delta > 0 ? `+${stats.delta}` : stats.delta})` : ''}`}
+        </div>
+      </div>
+    `;
+
+    const nextSessionCardHtml = `
+      <div class="live-stat-card live-stat-next">
+        <div class="live-stat-label">📅 BUỔI HỌC KẾ TIẾP</div>
+        <div class="live-stat-value" style="font-size:13.5px;">
+          ${nextSes ? this.escapeHtml(nextSes.displayLabel) : 'Chưa đăng ký lịch học'}
+        </div>
+        <div class="live-stat-sub">
+          ${nextSes?.event?.isMakeup
+            ? '🟠 Đã cập nhật theo lịch dời / học bù'
+            : ((schedule.weeklySlots || []).length > 0 ? `Lịch cố định: ${schedule.weeklySlots.length} buổi/tuần` : 'Bấm "Điền lịch học" để hiện ngay lên Lịch')}
+        </div>
+      </div>
+    `;
+
+    const adminControlsHtml = isAdmin ? `
+      <div class="live-admin-bar">
+        <span style="font-size:12px; font-weight:800; color:#78350F;">🛠️ Admin học phí (bù trừ: ${stats.delta >= 0 ? `+${stats.delta}` : stats.delta}):</span>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', 1)" class="live-mini-btn live-mini-green">+1 buổi</button>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" class="live-mini-btn live-mini-red">-1 buổi</button>
+        <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" class="live-mini-btn live-mini-blue">📜 Nhật ký (${auditLogs.length})</button>
+        <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" class="live-mini-btn live-mini-neutral">🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}</button>
+      </div>
+    ` : '';
 
     const slotsChipsHtml = (schedule.weeklySlots || []).length > 0
       ? schedule.weeklySlots.map(s => `
-          <span style="background:#EFF6FF; color:#1E40AF; border:1.5px solid #BFDBFE; padding:4px 10px; border-radius:9px; font-size:12px; font-weight:800;">
+          <span class="live-slot-chip">
             📅 ${LiveSessionStore.getVietnameseDayName(s.dayOfWeek)} • ${this.escapeHtml(s.time)} (${s.durationMins || 90}p)
           </span>
         `).join('')
-      : `<span style="font-size:12.5px; color:#B45309; font-weight:800; background:#FEF3C7; padding:4px 10px; border-radius:9px;">⚠️ Chưa điền lịch học cố định — bấm "Điền lịch học" để hệ thống tự tính hạn nộp nhé!</span>`;
+      : `<span class="live-slot-chip live-slot-chip-warn">⚠️ Chưa điền lịch học cố định — bấm "Điền lịch học" để hiện ngay trên Lịch và bật nhắc trước 1 tiếng!</span>`;
 
     const scheduleEditorHtml = this.scheduleEditorOpen ? `
-      <div style="margin-top:12px; background:#F8FAFC; border:2px solid #93C5FD; border-radius:14px; padding:14px;">
+      <div class="live-schedule-editor">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <b style="font-size:13.5px; color:#1E3A8A;">📅 CÀI ĐẶT LỊCH HỌC CỐ ĐỊNH HÀNG TUẦN (Tự điền & sửa thoải mái)</b>
-          <button type="button" onclick="window.curriculumUI.liveClassHub.addDraftSlot()" style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:5px 10px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">+ Thêm buổi/tuần</button>
+          <b style="font-size:13.5px; color:#1E3A8A;">📅 ĐĂNG KÝ / ĐỔI LỊCH HỌC CỐ ĐỊNH HÀNG TUẦN</b>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.addDraftSlot()" class="live-mini-btn live-mini-blue">+ Thêm buổi/tuần</button>
         </div>
+
+        <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:10px; padding:9px 12px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <label style="font-size:12.5px; font-weight:800; color:#1E40AF;">
+            📆 Áp dụng lịch này kể từ ngày (các buổi trước ngày này giữ nguyên):
+          </label>
+          <input type="date" value="${this.escapeHtml(this.draftEffectiveFrom || LiveSessionStore.getTodayDateKey())}" onchange="window.curriculumUI.liveClassHub.updateDraftEffectiveFrom(this.value)" style="padding:6px 10px; border-radius:8px; border:1.5px solid #60A5FA; font-weight:800; font-size:13px; font-family:inherit; background:#FFFFFF;">
+        </div>
+
         <div style="display:flex; flex-direction:column; gap:8px;">
           ${this.draftSlots.map((slot, idx) => `
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#FFFFFF; padding:8px 10px; border-radius:10px; border:1.5px solid #E2E8F0;">
-              <select onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'dayOfWeek', this.value)" style="padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:800; font-size:13px;">
+              <select onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'dayOfWeek', this.value)" style="padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:700; font-size:13px; font-family:inherit;">
                 ${DAY_OPTIONS.map(d => `<option value="${d.val}" ${Number(slot.dayOfWeek) === d.val ? 'selected' : ''}>${d.label}</option>`).join('')}
               </select>
-              <input type="time" value="${this.escapeHtml(slot.time || '19:30')}" onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'time', this.value)" style="padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:800; font-size:13px;">
+              <input type="time" value="${this.escapeHtml(slot.time || '19:30')}" onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'time', this.value)" style="padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:700; font-size:13px; font-family:inherit;">
               <label style="font-size:12px; font-weight:700; color:#475569; display:inline-flex; align-items:center; gap:4px;">
                 Thời lượng:
-                <input type="number" min="30" max="240" step="15" value="${slot.durationMins || 90}" onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'durationMins', this.value)" style="width:64px; padding:5px 8px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:800; font-size:12.5px;"> phút
+                <input type="number" min="30" max="240" step="15" value="${slot.durationMins || 90}" onchange="window.curriculumUI.liveClassHub.updateDraftSlotField(${idx}, 'durationMins', this.value)" style="width:68px; padding:5px 8px; border-radius:8px; border:1.5px solid #CBD5E1; font-weight:700; font-size:12.5px; font-family:inherit;"> phút
               </label>
-              <button type="button" onclick="window.curriculumUI.liveClassHub.removeDraftSlot(${idx})" style="margin-left:auto; background:#FEE2E2; color:#DC2626; border:none; padding:5px 9px; border-radius:7px; font-weight:900; font-size:12px; cursor:pointer;">✕</button>
+              <button type="button" onclick="window.curriculumUI.liveClassHub.removeDraftSlot(${idx})" style="margin-left:auto; background:#FEE2E2; color:#DC2626; border:none; padding:5px 10px; border-radius:7px; font-weight:800; font-size:12px; cursor:pointer;">✕</button>
             </div>
           `).join('')}
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
-          <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:#FFFFFF; color:#475569; border:1.5px solid #CBD5E1; padding:7px 14px; border-radius:9px; font-weight:800; font-size:12.5px; cursor:pointer;">Đóng</button>
-          <button type="button" onclick="window.curriculumUI.liveClassHub.saveScheduleEditor('${email}')" style="background:#16A34A; color:#FFFFFF; border:none; border-bottom:3px solid #15803D; padding:7px 16px; border-radius:9px; font-weight:900; font-size:12.5px; cursor:pointer;">💾 Lưu lịch học ngay</button>
+        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+          <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" class="live-hub-btn live-hub-btn-white">Đóng</button>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.saveScheduleEditor('${email}')" class="live-hub-btn live-hub-btn-green">💾 Lưu & Hiện ngay trên Lịch</button>
         </div>
       </div>
     ` : '';
@@ -662,47 +883,52 @@ export class UILiveClassHub {
     const activeWorkspaceHtml = active ? this.renderActiveSessionWorkspace(email, active) : '';
 
     return `
-      <div style="background:#FFFFFF; border:2.5px solid ${active ? '#86EFAC' : '#E8E2D8'}; border-bottom:5px solid ${active ? '#22C55E' : '#D3CBC0'}; border-radius:22px; padding:18px 20px; margin-bottom:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
-          <div>
+      <div class="live-hub-shell ${active ? 'is-live' : ''}">
+        ${reminderBannerHtml}
+
+        <!-- HÀNG 1: TIÊU ĐỀ + ĐỒNG HỒ + HÀNH ĐỘNG CHÍNH -->
+        <div class="live-hub-header">
+          <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="background:${active ? '#DCFCE7' : '#FEF2F2'}; color:${active ? '#15803D' : '#8B1518'}; font-size:11.5px; font-weight:900; padding:3px 10px; border-radius:999px;">
-                ${active ? `🔴 ĐANG TRONG BUỔI HỌC #${active.sessionNumber}` : '🎓 CỔNG BUỔI HỌC TRỰC TIẾP'}
+              <span class="live-hub-status-pill ${active ? 'is-live' : ''}">
+                ${active ? `🔴 ĐANG TRONG BUỔI HỌC #${active.sessionNumber}` : '🎓 TRUNG TÂM LỊCH HỌC & BUỔI HỌC'}
               </span>
+              ${active ? `<span id="liveSessionElapsedBadge" class="live-hub-elapsed-pill">${this.escapeHtml(this.formatActiveElapsedText(active.startedAtEpoch))}</span>` : ''}
               ${this.context.smartPicker.renderLiveClockPillHtml()}
             </div>
             <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
               ${slotsChipsHtml}
             </div>
-            ${nextSes ? `
-              <div style="margin-top:6px; font-size:12.5px; font-weight:800; color:#0369A1;">
-                ⏭️ Buổi học tiếp theo dự kiến: <b>${this.escapeHtml(nextSes.displayLabel)}</b>
-              </div>
-            ` : ''}
           </div>
 
-          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div class="live-hub-actions">
             ${schedule.meetLink ? `
-              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" class="btn-3d btn-3d-blue" style="padding:11px 18px; font-size:13.5px; text-decoration:none;">
-                🎥 Vào Google Meet
+              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" class="live-hub-btn live-hub-btn-blue">
+                🎥 Vào Meet
               </a>
             ` : ''}
-            ${isAdmin ? `
-              <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" class="btn-3d btn-3d-white" style="padding:9px 14px; font-size:12.5px;">
-                🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}
-              </button>
-            ` : ''}
-            <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" class="btn-3d btn-3d-white" style="padding:10px 16px; font-size:13px; color:#1D4ED8 !important; border-color:#93C5FD; border-bottom-color:#60A5FA;">
-              📅 ${(schedule.weeklySlots || []).length > 0 ? 'Sửa lịch học' : 'Điền lịch học'}
+            <button type="button" onclick="window.toggleStudentCalendar && window.toggleStudentCalendar()" class="live-hub-btn live-hub-btn-indigo">
+              📅 Lịch Full & Dời/Đổi Lịch
+            </button>
+            <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" class="live-hub-btn live-hub-btn-white">
+              ✏️ ${(schedule.weeklySlots || []).length > 0 ? 'Đổi lịch cố định' : 'Điền lịch học'}
             </button>
             ${!active ? `
-              <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" class="btn-3d btn-3d-green" style="padding:14px 28px; font-size:16px; text-transform:uppercase; letter-spacing:0.4px; border-radius:16px; border-bottom:5px solid #46A302; box-shadow:0 8px 20px rgba(88, 204, 2, 0.32);">
+              <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" class="live-hub-btn live-hub-btn-start">
                 ▶ BẮT ĐẦU BUỔI HỌC
               </button>
             ` : ''}
           </div>
         </div>
 
+        <!-- HÀNG 2: 3 THẺ TỔNG QUAN THỐNG NHẤT (LỘ TRÌNH - HỌC PHÍ - BUỔI TỚI) -->
+        <div class="live-stats-grid">
+          ${roadmapCardHtml}
+          ${tuitionCardHtml}
+          ${nextSessionCardHtml}
+        </div>
+
+        ${adminControlsHtml}
         ${scheduleEditorHtml}
         ${activeWorkspaceHtml}
       </div>

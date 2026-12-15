@@ -20,12 +20,31 @@ body.cal-fullwidth-active .main-container,
   border: 2.5px solid #E8E2D8;
   border-bottom: 5px solid #D3CBC0;
   border-radius: 20px;
-  padding: 18px;
-  margin-top: 15px;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  padding: 16px 18px;
+  margin-top: 12px;
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color: #261F1D;
   width: 100%;
   box-sizing: border-box;
+}
+
+.cal-app-container button,
+.cal-app-container input,
+.cal-app-container select,
+.cal-app-container textarea {
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+}
+
+.cal-app-container .btn-3d {
+  white-space: nowrap;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  flex-shrink: 0;
 }
 
 /* 2. THANH ĐIỀU HƯỚNG HEADER (TOOLBAR) */
@@ -48,10 +67,11 @@ body.cal-fullwidth-active .main-container,
 }
 
 .cal-title-display {
-  font-size: 17px;
-  font-weight: 900;
+  font-size: 16px;
+  font-weight: 800;
   color: #8B1518;
-  min-width: 170px;
+  min-width: 140px;
+  line-height: 1.3;
 }
 
 .cal-search-input {
@@ -60,10 +80,11 @@ body.cal-fullwidth-active .main-container,
   border: 2px solid #E8E2D8;
   background: #FAF7F2;
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   outline: none;
-  width: 190px;
+  width: 175px;
+  max-width: 100%;
 }
 
 .cal-search-input:focus {
@@ -72,22 +93,26 @@ body.cal-fullwidth-active .main-container,
 }
 
 .cal-view-selector {
-  display: flex;
+  display: inline-flex;
+  flex-wrap: nowrap;
   background: #FAF7F2;
   padding: 3px;
   border-radius: 12px;
   border: 1.5px solid #E8E2D8;
+  flex-shrink: 0;
 }
 
 .cal-view-btn {
   border: none;
   background: transparent;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 9px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: #64748B;
   cursor: pointer;
+  white-space: nowrap;
+  line-height: 1.25;
   transition: all 0.15s ease;
 }
 
@@ -268,7 +293,7 @@ body.cal-fullwidth-active .main-container,
 
 .cal-week-header {
   display: grid;
-  grid-template-columns: 65px repeat(7, minmax(130px, 1fr));
+  grid-template-columns: 60px repeat(7, minmax(112px, 1fr));
   background: #FAF7F2;
   border-bottom: 2px solid #E8E2D8;
   position: sticky;
@@ -315,7 +340,7 @@ body.cal-fullwidth-active .main-container,
 
 .cal-week-body {
   display: grid;
-  grid-template-columns: 65px repeat(7, minmax(130px, 1fr));
+  grid-template-columns: 60px repeat(7, minmax(112px, 1fr));
   position: relative;
   max-height: 580px;
   overflow-y: auto;
@@ -416,6 +441,30 @@ body.cal-fullwidth-active .main-container,
   border: 1.5px solid #FDBA74 !important;
   background: #FFF7ED !important;
   color: #C2410C !important;
+}
+
+.cal-event-card.is-completed {
+  border-left: 5px solid #16A34A !important;
+  border: 1.5px solid #86EFAC !important;
+  background: #F0FDF4 !important;
+  color: #166534 !important;
+}
+
+.cal-event-card.is-live-now {
+  border-left: 5px solid #DC2626 !important;
+  border: 2px solid #EF4444 !important;
+  background: #FEF2F2 !important;
+  color: #991B1B !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.cal-event-card.is-rescheduled-out {
+  border-left: 4px solid #94A3B8 !important;
+  border: 1.5px dashed #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #64748B !important;
+  opacity: 0.72;
+  text-decoration: line-through;
 }
 
 .cal-makeup-badge {
@@ -821,4 +870,400 @@ body.cal-fullwidth-active .main-container,
   color: #78716C;
   font-size: 12px;
   text-transform: uppercase;
+}
+
+
+/* ==========================================================================
+   10. MODAL LỊCH BẢN FULL CHO HỌC SINH (TRÀN MÀN HÌNH THOÁNG RỘNG, KHÔNG VỠ)
+   ========================================================================== */
+.cal-student-fullscreen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.cal-student-fullscreen-dialog {
+  width: min(96vw, 1460px);
+  max-height: 94vh;
+  background: #FAF7F2;
+  border: 3px solid #E2E8F0;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 60px rgba(15, 23, 42, 0.35);
+}
+
+.cal-student-fullscreen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 20px;
+  background: #EFF6FF;
+  border-bottom: 2px solid #BFDBFE;
+}
+
+.cal-student-close-btn {
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 2px solid #CBD5E1;
+  border-bottom: 3px solid #94A3B8;
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cal-student-close-btn:hover {
+  background: #F1F5F9;
+}
+
+.cal-student-fullscreen-body {
+  padding: 0 16px 16px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.cal-student-fullscreen-body .cal-app-container {
+  margin-top: 12px;
+}
+
+/* ==========================================================================
+   11. TRUNG TÂM LỊCH HỌC & BUỔI HỌC 1-THỂ (KHÔNG TRÀN CHỮ, KHÔNG LỖI FONT)
+   ========================================================================== */
+.live-hub-shell {
+  background: #FFFFFF;
+  border: 2.5px solid #E8E2D8;
+  border-bottom: 5px solid #D3CBC0;
+  border-radius: 22px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+}
+
+.live-hub-shell.is-live {
+  border-color: #86EFAC;
+  border-bottom-color: #22C55E;
+}
+
+.live-hub-shell button,
+.live-hub-shell a,
+.live-hub-shell input,
+.live-hub-shell select,
+.live-hub-shell textarea {
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+}
+
+/* BANNER NHẮC NHỞ TRƯỚC 1 GIỜ */
+.live-reminder-banner {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FEF3C7 100%);
+  border: 2px solid #F59E0B;
+  border-bottom: 4px solid #D97706;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.live-reminder-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.live-reminder-bell {
+  font-size: 26px;
+  flex-shrink: 0;
+  animation: liveBellPulse 1.6s infinite ease-in-out;
+}
+
+@keyframes liveBellPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+
+.live-reminder-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #9A3412;
+  line-height: 1.35;
+}
+
+.live-reminder-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #78350F;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.live-reminder-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* HEADER & NÚT THAO TÁC */
+.live-hub-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.live-hub-status-pill {
+  background: #FEF2F2;
+  color: #8B1518;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.3;
+}
+
+.live-hub-status-pill.is-live {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.live-hub-elapsed-pill {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FCD34D;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.live-slot-chip {
+  background: #EFF6FF;
+  color: #1E40AF;
+  border: 1.5px solid #BFDBFE;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.live-slot-chip-warn {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #FCD34D;
+}
+
+.live-hub-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+
+.live-hub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.live-hub-btn:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.live-hub-btn-white {
+  background: #FFFFFF;
+  color: #1E3A8A;
+  border: 2px solid #93C5FD;
+  border-bottom: 4px solid #60A5FA;
+}
+
+.live-hub-btn-blue {
+  background: #0284C7;
+  color: #FFFFFF;
+  border: none;
+  border-bottom: 4px solid #0369A1;
+}
+
+.live-hub-btn-indigo {
+  background: #EEF2FF;
+  color: #3730A3;
+  border: 2px solid #A5B4FC;
+  border-bottom: 4px solid #6366F1;
+}
+
+.live-hub-btn-green {
+  background: #16A34A;
+  color: #FFFFFF;
+  border: none;
+  border-bottom: 4px solid #15803D;
+}
+
+.live-hub-btn-start {
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  color: #FFFFFF;
+  border: none;
+  border-bottom: 5px solid #15803D;
+  padding: 11px 20px;
+  font-size: 14px;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+}
+
+/* 3 THẺ TỔNG QUAN (LỘ TRÌNH + HỌC PHÍ + BUỔI TỚI) */
+.live-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 820px) {
+  .live-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.live-stat-card {
+  border-radius: 14px;
+  padding: 11px 14px;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  min-width: 0;
+}
+
+.live-stat-roadmap {
+  background: #F0F9FF;
+  border-color: #BAE6FD;
+}
+
+.live-stat-tuition {
+  background: #FFFDF5;
+  border-color: #FDE68A;
+}
+
+.live-stat-alert {
+  background: #FEF2F2;
+  border-color: #FCA5A5;
+}
+
+.live-stat-next {
+  background: #F5F3FF;
+  border-color: #DDD6FE;
+}
+
+.live-stat-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.live-stat-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.live-stat-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748B;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+.live-stat-bar {
+  height: 6px;
+  background: #E0F2FE;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.live-stat-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284C7, #16A34A);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.live-admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1.5px dashed #FDE68A;
+}
+
+.live-mini-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.live-mini-green { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+.live-mini-red { background: #FEE2E2; color: #DC2626; border: 1px solid #FCA5A5; }
+.live-mini-blue { background: #E0F2FE; color: #0369A1; border: 1px solid #7DD3FC; }
+.live-mini-neutral { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+
+.live-schedule-editor {
+  margin-top: 14px;
+  background: #F8FAFC;
+  border: 2px solid #93C5FD;
+  border-radius: 14px;
+  padding: 14px;
 }

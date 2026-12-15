@@ -142,13 +142,140 @@ class CurriculumUISystem {
     return res.updated;
   }
 
+  getStudentDisplayName(email) {
+    const clean = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const myEmail = (localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL) || '').toLowerCase().trim();
+    if (myEmail === clean) {
+      const nm = localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_NAME);
+      if (nm) return nm.trim();
+    }
+    const rm = this.getSavedRoadmap(clean);
+    if (rm?.studentName) return rm.studentName;
+    return clean.split('@')[0] || 'Học viên';
+  }
+
+  /**
+   * Đồng bộ tức thì danh sách buổi học của học sinh sang:
+   * 1. Cache local + Lịch chuyên cần cột phải
+   * 2. Lịch bản Full (nếu đang mở)
+   * 3. Google Apps Script Cloud (để Admin thấy toàn bộ học sinh & đồng bộ Google Calendar Admin)
+   */
+  syncStudentEventsToCloud(email, events = []) {
+    const clean = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    if (!clean || clean === 'guest') return;
+    const safeEvents = Array.isArray(events) ? events : [];
+
+    try {
+      localStorage.setItem(`ielts_schedules_${clean}`, JSON.stringify(safeEvents));
+      localStorage.setItem(`student_cached_schedules_${clean}`, JSON.stringify(safeEvents));
+    } catch (e) {}
+
+    if (this.scheduleTuitionMgr) {
+      this.scheduleTuitionMgr.cachedSchedules = safeEvents;
+    }
+
+    // Refresh lịch chuyên cần cột phải nếu đã có dữ liệu
+    if (this.calendarHistoryMgr && Array.isArray(this.calendarHistoryMgr.cachedAttempts)) {
+      this.calendarHistoryMgr.renderTodayHistoryAndCalendar(this.calendarHistoryMgr.cachedAttempts, clean);
+    }
+
+    // Refresh Lịch bản Full nếu đang mở ở chế độ học sinh
+    if (typeof window !== 'undefined' && window.adminCalendar) {
+      if (window.adminCalendar.studentMode && window.adminCalendar.studentEmail === clean) {
+        window.adminCalendar.events = safeEvents;
+        window.adminCalendar.render();
+      }
+    }
+
+    // Đẩy lên Google Apps Script (Admin thấy trên Web + đẩy sang Google Calendar Admin)
+    if (CLOUD_SCRIPT_URL && safeEvents.length > 0) {
+      try {
+        fetch(CLOUD_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "student_sync_schedules",
+            studentEmail: clean,
+            studentName: this.getStudentDisplayName(clean),
+            events: safeEvents
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  runAutoEndBackupCheck(email) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    if (!target || target === 'guest') return false;
+    const current = this.getSavedRoadmap(target);
+    if (!current || !current.active_session) return false;
+    const res = LiveSessionStore.checkAndAutoEndExpiredSession(current, target, {
+      actorEmail: target,
+      studentName: this.getStudentDisplayName(target)
+    }, 4);
+    if (res.autoEnded) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+      return true;
+    }
+    return false;
+  }
+
   updateStudentSchedule(email, schedulePatch) {
     const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
     const current = this.getSavedRoadmap(target);
     const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
     const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
-    const res = LiveSessionStore.updateStudentSchedule(current, schedulePatch, target, { actorEmail, isAdmin });
-    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    const studentName = this.getStudentDisplayName(target);
+    const res = LiveSessionStore.updateStudentSchedule(current, schedulePatch, target, { actorEmail, isAdmin, studentName });
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
+    return res;
+  }
+
+  rescheduleStudentEvent(email, eventId, payload) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return { updated: false };
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const studentName = this.getStudentDisplayName(target);
+    const res = LiveSessionStore.rescheduleSingleEvent(current, eventId, payload, target, { actorEmail, isAdmin, studentName });
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
+    return res;
+  }
+
+  excuseAndMakeupStudentEvent(email, eventId, payload) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    if (!current) return { updated: false };
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const studentName = this.getStudentDisplayName(target);
+    const res = LiveSessionStore.markExcusedAndOptionalMakeup(current, eventId, payload, target, { actorEmail, isAdmin, studentName });
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
+    return res;
+  }
+
+  addAdhocStudentEvent(email, payload) {
+    const target = (email || this.getActiveWorkingEmail()).toLowerCase().trim();
+    const current = this.getSavedRoadmap(target);
+    const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
+    const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
+    const studentName = this.getStudentDisplayName(target);
+    const res = LiveSessionStore.addAdhocMakeupEvent(current, payload, target, { actorEmail, isAdmin, studentName });
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
     return res;
   }
 
@@ -157,8 +284,12 @@ class CurriculumUISystem {
     const current = this.getSavedRoadmap(target);
     const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
     const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
-    const res = LiveSessionStore.startActiveSession(current, target, { actorEmail, isAdmin });
-    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    const studentName = this.getStudentDisplayName(target);
+    const res = LiveSessionStore.startActiveSession(current, target, { actorEmail, isAdmin, studentName });
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
     return res.activeSession;
   }
 
@@ -178,7 +309,10 @@ class CurriculumUISystem {
     const actorEmail = (localStorage.getItem('ielts_student_email') || target).toLowerCase().trim();
     const isAdmin = !!(this.isRealAdmin?.() || this.checkIsAdmin?.());
     const res = LiveSessionStore.cancelActiveSession(current, target, { actorEmail, isAdmin });
-    if (res.updated) this.saveRoadmap(target, res.roadmap);
+    if (res.updated) {
+      this.saveRoadmap(target, res.roadmap);
+      this.syncStudentEventsToCloud(target, res.roadmap.student_schedule?.generatedEvents || []);
+    }
     return res.updated;
   }
 
