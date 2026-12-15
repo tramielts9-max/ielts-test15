@@ -876,11 +876,11 @@ export class UIRoadmapRenderer {
               <div style="width:44px; height:44px; border-radius:14px; background:#FDF2F2; border:2px solid #F8B4B7; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">🗺️</div>
               <div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <b style="font-size:16px; color:#261F1D;">LỘ TRÌNH 5 CHẶNG TỔNG THỂ</b>
-                  <span style="background:#FEF3C7; color:#92400E; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:999px;">Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</span>
+                  <b style="font-size:16px; color:#261F1D;">Lộ trình của em</b>
+                  <span style="background:#FEF3C7; color:#92400E; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:999px;">Band ${data.startBand || 0.0} → ${data.targetBand || 7.0}</span>
                 </div>
-                <div style="font-size:12.5px; font-weight:700; color:#756D68; margin-top:2px;">
-                  Theo dõi tổng thể tiến độ cam kết & khối lượng học tập của ${email}
+                <div style="font-size:12.5px; font-weight:600; color:#756D68; margin-top:2px;">
+                  Tiến độ tổng thể của ${email}
                 </div>
               </div>
             </div>
@@ -903,23 +903,23 @@ export class UIRoadmapRenderer {
             </div>
           </div>
 
-          <!-- 4 Ô THỐNG KÊ DUOLINGO 3D (GIỮ NGUYÊN THEO YÊU CẦU) -->
+          <!-- 4 Ô THỐNG KÊ TIẾN ĐỘ -->
           <div class="cs-stats-grid" style="margin-bottom:14px;">
             <div class="cs-stat-box stat-box-red">
               <div class="cs-stat-val" style="color: #8B1518;">🎯 ${completedTotal}/${data.totals.nodeCount}</div>
-              <div class="cs-stat-lbl" style="color: #630D10;">Đốt đã hoàn thành</div>
+              <div class="cs-stat-lbl" style="color: #630D10;">Bài đã xong</div>
             </div>
             <div class="cs-stat-box stat-box-green">
               <div class="cs-stat-val" style="color: #15803D;">⚡ ${data.totals.totalSelfStudyHours}h</div>
-              <div class="cs-stat-lbl" style="color: #14532D;">BTVN Tự cày (${totalDaysCount} ngày)</div>
+              <div class="cs-stat-lbl" style="color: #14532D;">Giờ tự học (${totalDaysCount} ngày)</div>
             </div>
             <div class="cs-stat-box stat-box-blue">
               <div class="cs-stat-val" style="color: #0284C7;">🏫 ${data.totals.totalLiveSessions} buổi</div>
-              <div class="cs-stat-lbl" style="color: #0369A1;">Học GV (${data.totals.totalTeacherHours}h - HP: ${data.totals.tuitionVND})</div>
+              <div class="cs-stat-lbl" style="color: #0369A1;">Học với giáo viên (${data.totals.totalTeacherHours}h)</div>
             </div>
             <div class="cs-stat-box stat-box-gold">
               <div class="cs-stat-val" style="color: #D97706;">⏳ ${data.totals.estimatedMonths} tháng</div>
-              <div class="cs-stat-lbl" style="color: #92400E;">${data.totals.totalWeeks} tuần (${totalDaysCount} ngày BTVN)</div>
+              <div class="cs-stat-lbl" style="color: #92400E;">Dự kiến (${data.totals.totalWeeks} tuần)</div>
             </div>
           </div>
 

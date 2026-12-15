@@ -1784,15 +1784,15 @@ export class UISmartPicker {
         ${hubHtml}
         ${this.renderStudentGuideHtml()}
         <div style="background:#FFFFFF; border:2px solid #E8E2D8; border-bottom:4px solid #D3CBC0; border-radius:18px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-size:13.5px; font-weight:800; color:#475569;">
-            📚 Chưa có bài tập về nhà nào được chốt. Khi vào lớp, bấm <b>🟢 Bắt đầu buổi học</b> ở khung trên để ghi chép & chốt BTVN nhé!
+          <div style="font-size:13.5px; font-weight:700; color:#475569;">
+            📚 Chưa có bài tập về nhà. Khi vào lớp, bấm <b>Bắt đầu buổi học</b> ở khung trên để ghi chú và nhận bài tập nhé!
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" style="background:#EFF6FF; color:#1D4ED8; border:1.5px solid #BFDBFE; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
-              📖 ${this.isGuideHidden() ? 'Hướng dẫn' : 'Ẩn hướng dẫn'}
+              📖 ${this.isGuideHidden() ? 'Xem hướng dẫn' : 'Ẩn hướng dẫn'}
             </button>
             <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:#F8FAFC; color:#475569; border:1.5px solid #CBD5E1; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
-              📥 ${this.zaloPasteOpen ? 'Đóng dán Zalo' : 'Backup: Dán Zalo'}
+              📥 ${this.zaloPasteOpen ? 'Đóng dán Zalo' : 'Dán bài từ Zalo'}
             </button>
           </div>
           ${this.zaloPasteOpen ? `<div style="width:100%; margin-top:10px;">${this.renderStudentZaloBoxHtml(false)}</div>` : ''}
@@ -1817,8 +1817,8 @@ export class UISmartPicker {
       return `
         <div style="text-align:center; padding:50px 20px; background:#FFFFFF; border-radius:20px; border:2.5px dashed #CBD5E1;">
           <div style="font-size:40px; margin-bottom:10px;">🌱</div>
-          <h3 style="margin:0 0 6px 0; color:#0F172A; font-size:19px;">Lộ Trình Thực Chiến Đang Trống (Blank Canvas)</h3>
-          <p style="color:#64748B; font-size:13.5px; font-weight:700;">Mỗi lần Giáo viên giao bài cuốn chiếu sau buổi học, toàn bộ lịch sử bài tập và điểm số sẽ được tích lũy tại đây.</p>
+          <h3 style="margin:0 0 6px 0; color:#0F172A; font-size:19px;">Chưa có buổi học nào</h3>
+          <p style="color:#64748B; font-size:13.5px; font-weight:600;">Sau mỗi buổi học với giáo viên, bài tập và điểm số của em sẽ được lưu lại tại đây.</p>
         </div>
       `;
     }
