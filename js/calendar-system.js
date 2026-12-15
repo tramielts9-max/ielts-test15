@@ -98,14 +98,21 @@ class AdminCalendarSystem {
     return adminList.includes(clean) || clean.includes('admin') || clean === 'tramielts9@gmail.com' || clean === 'dinhnguyenphuc019.2@gmail.com';
   }
 
-  // Khởi động khi mở tab Lịch (render tức thì từ cache trước, sau đó đồng bộ cloud an toàn)
+  // Khởi động khi mở tab Lịch (render tức thì từ cache & roadmap trước, sau đó đồng bộ cloud an toàn)
   async init(mountContainerId = 'adminCalendarMountPoint', options = {}) {
     this.mountId = mountContainerId;
     this.studentMode = !!options.studentMode;
     const user = stateManager.getUser();
     this.studentEmail = (options.studentEmail || user?.email || '').toLowerCase().trim();
 
-    // 1. Nạp nhanh cache local và render ngay lập tức (không để màn hình trắng khi chờ Apps Script)
+    if (options.defaultView) {
+      this.viewMode = options.defaultView;
+    } else if (this.studentMode) {
+      // Mặc định mở Lịch Biểu (Agenda) gọn rõ để học sinh thấy ngay các buổi học 19:30 thay vì lưới 00:00 trống
+      this.viewMode = 'agenda';
+    }
+
+    // 1. Nạp nhanh cache local + roadmap ngay lập tức (không bao giờ để màn hình trống)
     try {
       const cacheKey = this.studentMode ? `student_cached_schedules_${this.studentEmail}` : 'admin_cached_schedules';
       const cachedRaw = localStorage.getItem(cacheKey);
@@ -115,12 +122,14 @@ class AdminCalendarSystem {
       }
     } catch (e) {}
 
-    if (this.studentMode) {
+    if (this.studentMode && this.studentEmail) {
+      this.mergeRoadmapGeneratedEventsForStudent();
       this.isSidebarOpen = false;
       this.selectedStudentFilter = 'all';
     } else {
       this.enableFullWidthMode();
     }
+    this.isLoading = false;
     this.render();
 
     // 2. Đồng bộ dữ liệu mới nhất từ Cloud (bọc try/catch từng bước để không bao giờ treo)
@@ -132,7 +141,33 @@ class AdminCalendarSystem {
       try { await this.fetchKnownStudents(); } catch (e) { console.warn('fetchKnownStudents:', e); }
       try { await this.loadTuitionData(); } catch (e) { console.warn('loadTuitionData:', e); }
     }
+    this.isLoading = false;
     this.render();
+  }
+
+  mergeRoadmapGeneratedEventsForStudent() {
+    if (!this.studentMode || !this.studentEmail) return;
+    try {
+      const rm = this.getStudentRoadmapSafe(this.studentEmail);
+      const genEvents = Array.isArray(rm?.student_schedule?.generatedEvents) ? rm.student_schedule.generatedEvents : [];
+      if (genEvents.length === 0) return;
+      const em = this.studentEmail.toLowerCase().trim();
+      const byId = new Map();
+      (this.events || []).forEach(ev => { if (ev?.id) byId.set(ev.id, ev); });
+      genEvents.forEach(ev => {
+        if (!ev?.id) return;
+        const prev = byId.get(ev.id);
+        if (!prev || (ev.updatedAt && (!prev.updatedAt || ev.updatedAt >= prev.updatedAt))) {
+          byId.set(ev.id, ev);
+        }
+      });
+      this.events = Array.from(byId.values()).filter(ev => {
+        const single = (ev.studentEmail || '').toLowerCase().trim() === em;
+        const group = Array.isArray(ev.studentEmails) && ev.studentEmails.map(x => String(x || '').toLowerCase().trim()).includes(em);
+        return single || group;
+      });
+      localStorage.setItem(`student_cached_schedules_${this.studentEmail}`, JSON.stringify(this.events));
+    } catch (e) {}
   }
 
   async loadStudentTuitionForBanner() {
@@ -253,6 +288,10 @@ class AdminCalendarSystem {
         if (raw) this.events = filterForStudent(JSON.parse(raw));
       } catch (err) {}
     } finally {
+      // Đảm bảo luôn hợp nhất lịch từ Roadmap kể cả khi Drive bị lỗi mạng
+      if (this.studentMode && this.studentEmail) {
+        this.mergeRoadmapGeneratedEventsForStudent();
+      }
       this.isLoading = false;
     }
   }

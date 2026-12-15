@@ -17,6 +17,7 @@
   <style>
     :root {
       --bg-page: #FFFFFF;
+      --bg-card: #FFFFFF;
       --bg-subtle: #F7F7F7;
       --border: #E5E5E5;
       --border-dark: #CECECE;
@@ -67,7 +68,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background: #FFFFFF;
+      background: var(--bg-page);
     }
 
     .brand-header {
@@ -150,7 +151,7 @@
       margin-bottom: 22px;
     }
     .kpi-card {
-      background: #FFFFFF;
+      background: var(--bg-card);
       border: 2px solid var(--border);
       border-radius: 16px;
       padding: 16px 18px;
@@ -180,7 +181,7 @@
     .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
     .filter-pill {
       padding: 8px 14px; border-radius: 12px;
-      border: 2px solid var(--border); background: #FFFFFF;
+      border: 2px solid var(--border); background: var(--bg-card);
       font-family: inherit; font-size: 13px; font-weight: 800;
       color: var(--text-muted); cursor: pointer;
     }
@@ -190,7 +191,7 @@
 
     /* TABLE CARD */
     .card-box {
-      background: #FFFFFF;
+      background: var(--bg-card);
       border: 2px solid var(--border);
       border-radius: 18px;
       overflow: hidden;
@@ -239,7 +240,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-dialog {
-      background: #FFFFFF; border: 2px solid var(--border);
+      background: var(--bg-card); border: 2px solid var(--border);
       border-bottom: 5px solid var(--border-dark);
       border-radius: 22px; width: 100%; max-width: 720px;
       max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
@@ -253,14 +254,14 @@
     /* LOGIN GATE */
     .admin-gate {
       max-width: 440px; margin: 72px auto; padding: 32px 28px;
-      background: #FFFFFF; border: 2px solid var(--border);
+      background: var(--bg-card); border: 2px solid var(--border);
       border-bottom: 5px solid var(--border-dark); border-radius: 24px;
       text-align: center;
     }
 
     .mobile-topbar {
       display: none; padding: 12px 16px; border-bottom: 2px solid var(--border);
-      background: #FFFFFF; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--bg-page); align-items: center; justify-content: space-between; gap: 10px;
       overflow-x: auto;
     }
     @media (max-width: 960px) {
@@ -418,7 +419,12 @@
           <div class="page-head">
             <div>
               <h1>Lịch dạy & Học phí</h1>
-              <p>Xếp lịch học, theo dõi buổi học phí và đồng bộ Google Calendar.</p>
+              <p>Mặc định mở chế độ Lịch biểu gọn theo giờ dạy — chuyển sang Lưới tuần bất cứ lúc nào cần xếp khe trống.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="duo-btn duo-btn-blue" onclick="window.adminCalendar && window.adminCalendar.switchView('agenda')">📋 Lịch biểu (Gọn)</button>
+              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('week')">📆 Lưới tuần</button>
+              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('month')">🗓️ Tháng</button>
             </div>
           </div>
           <div id="adminCalendarMountPoint"></div>
@@ -738,7 +744,7 @@
         if (mount && !mount.innerHTML.trim()) {
           mount.innerHTML = `<div style="text-align:center; padding:32px; font-weight:700; color:var(--text-muted);">⏳ Đang tải lịch dạy & học phí...</div>`;
         }
-        adminCalendar.init('adminCalendarMountPoint').catch(err => {
+        adminCalendar.init('adminCalendarMountPoint', { defaultView: 'agenda' }).catch(err => {
           console.error('Lỗi tải lịch:', err);
           if (mount) mount.innerHTML = `<div style="text-align:center; padding:28px; color:var(--duo-red-dark); font-weight:700;">⚠️ Không tải được lịch: ${err?.message || err}</div>`;
         });
@@ -1052,5 +1058,6 @@
 
     bootAdmin();
   </script>
+  <script type="module" src="js/shared/theme-manager.js"></script>
 </body>
 </html>

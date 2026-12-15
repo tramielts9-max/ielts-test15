@@ -83,6 +83,18 @@ export function normalizeDarkThemeDOM() {
     if (!el || el.id === 'ieltsGlobalThemeToggleBtn') continue;
     const tag = el.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'PATH' || tag === 'IMG' || tag === 'IFRAME' || tag === 'CANVAS') continue;
+    // Bảo toàn màu sắc gốc của nút bấm, badge, icon màu đặc trưng
+    if (
+      el.classList?.contains('duo-btn') ||
+      el.classList?.contains('btn-3d') ||
+      el.classList?.contains('skill-tile-icon') ||
+      el.classList?.contains('skill-banner-bar') ||
+      el.classList?.contains('status-badge') ||
+      el.classList?.contains('stat-chip') ||
+      el.classList?.contains('duo-nav-item') ||
+      el.classList?.contains('duo-progress-fill') ||
+      el.hasAttribute('data-keep-color')
+    ) continue;
 
     const cs = window.getComputedStyle(el);
     const bg = parseRgb(cs.backgroundColor);
@@ -105,10 +117,10 @@ export function normalizeDarkThemeDOM() {
 }
 
 function scheduleNormalize() {
-  if (normalizeTimer) clearTimeout(normalizeTimer);
-  normalizeTimer = setTimeout(() => {
+  if (normalizeTimer) cancelAnimationFrame(normalizeTimer);
+  normalizeTimer = requestAnimationFrame(() => {
     normalizeDarkThemeDOM();
-  }, 60);
+  });
 }
 
 function startThemeObserver() {

@@ -1672,45 +1672,45 @@ export class UISmartPicker {
     const headerBannerHtml = isMainHero ? `
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
         <div style="min-width:200px; flex:1;">
-          <div style="font-size:18px; font-weight:900; color:#2B2B2B; line-height:1.25;">
+          <div style="font-size:18px; font-weight:900; color:var(--text-strong, #2B2B2B); line-height:1.25;">
             Bài tập về nhà • ${cycle.sessionTitle}
           </div>
-          <div style="font-size:13px; font-weight:700; color:#777777; margin-top:4px;">
-            ⏰ Hạn nộp: <b style="color:#4B4B4B;">${cycle.nextSessionLabel}</b>
+          <div style="font-size:13px; font-weight:700; color:var(--text-muted, #777777); margin-top:4px;">
+            ⏰ Hạn nộp: <b style="color:var(--text-main, #4B4B4B);">${cycle.nextSessionLabel}</b>
           </div>
         </div>
 
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           ${isAdmin ? `
-            <button type="button" onclick="window.curriculumUI.smartPicker.promptAddStudentDay('${email}', '${cycle.cycleId}')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:8px 14px; border-radius:12px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
+            <button type="button" data-keep-color onclick="window.curriculumUI.smartPicker.promptAddStudentDay('${email}', '${cycle.cycleId}')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:8px 14px; border-radius:12px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
               + Giao bài
             </button>
-            <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; padding:7px 12px; border-radius:12px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
+            <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); padding:7px 12px; border-radius:12px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
               📋 Phiếu Zalo
             </button>
           ` : ''}
 
           <details style="position:relative;">
-            <summary style="list-style:none; background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; padding:7px 12px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
-            <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:205px; background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:4px;">
+            <summary style="list-style:none; background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); padding:7px 12px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
+            <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:205px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
               ${!isAdmin ? `
-                <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+                <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                   🧾 Phiếu gửi Zalo
                 </button>
               ` : ''}
               ${showHistoryLink ? `
-                <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="text-decoration:none; padding:9px 11px; border-radius:9px; font-size:13px; font-weight:700; color:#2B2B2B; display:block;">
+                <a href="${urlPrefix}curriculum-system/live-roadmap.html?studentEmail=${encodeURIComponent(email)}" style="text-decoration:none; padding:9px 11px; border-radius:9px; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); display:block;">
                   📜 Lịch sử các buổi trước (${totalCycles})
                 </a>
               ` : ''}
-              <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+              <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                 📥 ${this.zaloPasteOpen ? 'Đóng dán từ Zalo' : 'Dán bài từ Zalo'}
               </button>
               ${isAdmin ? `
-                <button type="button" onclick="if(window.curriculumUI.voiceScheduler?.startEditingCycle && document.getElementById('voiceSchedulerPreviewMount')){ window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}'); } else { window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}'); }" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#1899D6; cursor:pointer; font-family:inherit;">
+                <button type="button" onclick="if(window.curriculumUI.voiceScheduler?.startEditingCycle && document.getElementById('voiceSchedulerPreviewMount')){ window.curriculumUI.voiceScheduler.startEditingCycle('${cycle.cycleId}'); } else { window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}'); }" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#1CB0F6; cursor:pointer; font-family:inherit;">
                   ✏️ Sửa tiêu đề / hạn nộp
                 </button>
-                <button type="button" onclick="if(confirm('Xóa buổi [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#EA2B2B; cursor:pointer; font-family:inherit;">
+                <button type="button" onclick="if(confirm('Xóa buổi [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#FF4B4B; cursor:pointer; font-family:inherit;">
                   🗑️ Xóa buổi này
                 </button>
               ` : ''}
@@ -1722,39 +1722,39 @@ export class UISmartPicker {
       ${this.zaloPasteOpen ? this.renderStudentZaloBoxHtml(true) : ''}
 
       <div style="margin-bottom:16px;">
-        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:800; color:#777777; margin-bottom:6px;">
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:800; color:var(--text-muted, #777777); margin-bottom:6px;">
           <span>Tiến độ hoàn thành</span>
-          <span style="color:#46A302;">${cycleStats.done}/${cycleStats.total} bài (${cycleStats.percent}%)</span>
+          <span style="color:#58CC02;">${cycleStats.done}/${cycleStats.total} bài (${cycleStats.percent}%)</span>
         </div>
-        <div style="height:12px; background:#E5E5E5; border-radius:999px; overflow:hidden;">
-          <div style="height:100%; width:${cycleStats.percent}%; background:#58CC02; border-radius:999px; transition:width 0.25s ease;"></div>
+        <div style="height:12px; background:var(--border, #E5E5E5); border-radius:999px; overflow:hidden;">
+          <div data-keep-color style="height:100%; width:${cycleStats.percent}%; background:#58CC02; border-radius:999px; transition:width 0.25s ease;"></div>
         </div>
       </div>
     ` : `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
         <div>
-          <h3 style="margin:0; font-size:17px; font-weight:900; color:#2B2B2B;">${cycle.sessionTitle}</h3>
-          <div style="font-size:12.5px; font-weight:700; color:#777777; margin-top:2px;">⏰ Hạn: ${cycle.nextSessionLabel}</div>
+          <h3 style="margin:0; font-size:17px; font-weight:900; color:var(--text-strong, #2B2B2B);">${cycle.sessionTitle}</h3>
+          <div style="font-size:12.5px; font-weight:700; color:var(--text-muted, #777777); margin-top:2px;">⏰ Hạn: ${cycle.nextSessionLabel}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:#F7F7F7; color:#2B2B2B; border:1.5px solid #E5E5E5; padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🧾 Phiếu Zalo</button>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.openSessionReceiptModal('${email}', '${cycle.cycleId}')" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #2B2B2B); border:1.5px solid var(--border, #E5E5E5); padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🧾 Phiếu Zalo</button>
           ${isAdmin ? `
-            <button type="button" onclick="window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}')" style="background:#DDF4FF; color:#1899D6; border:1.5px solid #84D8FF; padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa</button>
-            <button type="button" onclick="if(confirm('Xóa buổi [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FFDFE0; color:#B91C1C; border:1.5px solid #FCA5A5; padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa</button>
+            <button type="button" data-keep-color onclick="window.curriculumUI.smartPicker.quickEditCycleMeta('${email}', '${cycle.cycleId}')" style="background:#1CB0F6; color:#FFFFFF; border:none; padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">✏️ Sửa</button>
+            <button type="button" data-keep-color onclick="if(confirm('Xóa buổi [${(cycle.sessionTitle || '').replace(/'/g, "\\'")}] này?')){ window.curriculumUI.deleteLiveSessionCycle('${email}', '${cycle.cycleId}'); window.curriculumUI.render(); }" style="background:#FF4B4B; color:#FFFFFF; border:none; padding:6px 10px; border-radius:9px; font-weight:800; font-size:12px; cursor:pointer;">🗑️ Xóa</button>
           ` : ''}
         </div>
       </div>
     `;
 
     const emptyDaysHtml = isAdmin
-      ? `<div style="background:#F7F7F7; border:2px dashed #E5E5E5; border-radius:14px; padding:18px; text-align:center; font-size:13.5px; font-weight:700; color:#777777;">Chưa có bài tập nào trong buổi này. Bấm <b>+ Giao bài</b> ở góc trên để thêm.</div>`
-      : `<div style="background:#F7F7F7; border-radius:14px; padding:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-           <div style="font-size:13.5px; font-weight:700; color:#4B4B4B;">🎉 Chưa có bài tập mới. Em có thể qua mục <b>Luyện tập</b> để tự ôn thêm!</div>
-           <button type="button" onclick="window.switchStudentTab && window.switchStudentTab('practice')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:9px 16px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit;">Chọn bài luyện tập →</button>
+      ? `<div style="background:var(--bg-subtle, #F7F7F7); border:2px dashed var(--border, #E5E5E5); border-radius:14px; padding:18px; text-align:center; font-size:13.5px; font-weight:700; color:var(--text-muted, #777777);">Chưa có bài tập nào trong buổi này. Bấm <b>+ Giao bài</b> ở góc trên để thêm.</div>`
+      : `<div style="background:var(--bg-subtle, #F7F7F7); border-radius:14px; padding:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+           <div style="font-size:13.5px; font-weight:700; color:var(--text-main, #4B4B4B);">🎉 Chưa có bài tập mới. Em có thể qua mục <b>Luyện tập</b> để tự ôn thêm!</div>
+           <button type="button" data-keep-color onclick="window.switchStudentTab && window.switchStudentTab('practice')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:9px 16px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer; font-family:inherit;">Chọn bài luyện tập →</button>
          </div>`;
 
     return `
-      <div style="background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:18px; padding:18px 20px; margin-bottom:16px;">
+      <div style="background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:18px; padding:18px 20px; margin-bottom:16px;">
         ${headerBannerHtml}
 
         ${cycle.in_class_completed?.length > 0 ? `

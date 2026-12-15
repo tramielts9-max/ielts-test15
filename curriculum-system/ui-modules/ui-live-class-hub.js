@@ -891,21 +891,21 @@ export class UILiveClassHub {
       : `Tổng đã chốt: ${stats.totalCompleted} buổi`;
 
     const cleanAdminBarHtml = isAdmin ? `
-      <div style="margin-top:12px; padding-top:10px; border-top:1.5px solid #E5E5E5; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <span style="font-size:12px; font-weight:700; color:#777777;">
-          Học phí (bù trừ: <b style="color:#2B2B2B;">${stats.delta >= 0 ? `+${stats.delta}` : stats.delta}</b>)
+      <div style="margin-top:12px; padding-top:10px; border-top:1.5px solid var(--border, #E5E5E5); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted, #777777);">
+          Học phí (bù trừ: <b style="color:var(--text-strong, #2B2B2B);">${stats.delta >= 0 ? `+${stats.delta}` : stats.delta}</b>)
         </span>
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', 1)" style="background:#D7FFB8; color:#2F6F00; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">+1 buổi</button>
-          <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" style="background:#FFDFE0; color:#B91C1C; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">-1 buổi</button>
-          <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" style="background:#F7F7F7; color:#4B4B4B; border:1.5px solid #E5E5E5; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">Nhật ký (${auditLogs.length})</button>
-          <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" style="background:#F7F7F7; color:#4B4B4B; border:1.5px solid #E5E5E5; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}</button>
+          <button type="button" data-keep-color onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', 1)" style="background:#58CC02; color:#FFFFFF; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">+1 buổi</button>
+          <button type="button" data-keep-color onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" style="background:#FF4B4B; color:#FFFFFF; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">-1 buổi</button>
+          <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #4B4B4B); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">Nhật ký (${auditLogs.length})</button>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #4B4B4B); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}</button>
         </div>
       </div>
     ` : '';
 
     return `
-      <div style="background:${active ? '#FFF5F5' : '#FFFFFF'}; border:2px solid ${active ? '#FF4B4B' : '#E5E5E5'}; border-bottom:4px solid ${active ? '#EA2B2B' : '#CECECE'}; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
+      <div style="background:${active ? 'var(--duo-red-bg, #FFF5F5)' : 'var(--bg-card, #FFFFFF)'}; border:2px solid ${active ? '#FF4B4B' : 'var(--border, #E5E5E5)'}; border-bottom:4px solid ${active ? '#EA2B2B' : 'var(--border-dark, #CECECE)'}; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
         ${reminderBannerHtml}
 
         <!-- THẺ GỌN DUY NHẤT: BUỔI HỌC TIẾP THEO + 1 NÚT BẮT ĐẦU -->
@@ -913,39 +913,39 @@ export class UILiveClassHub {
           <div style="min-width:220px; flex:1;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               ${active ? `
-                <span style="background:#FF4B4B; color:#FFFFFF; font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px;">🔴 Đang học buổi #${active.sessionNumber}</span>
-                <span id="liveSessionElapsedBadge" style="font-size:12.5px; font-weight:800; color:#B91C1C;">${this.escapeHtml(this.formatActiveElapsedText(active.startedAtEpoch))}</span>
+                <span data-keep-color style="background:#FF4B4B; color:#FFFFFF; font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px;">🔴 Đang học buổi #${active.sessionNumber}</span>
+                <span id="liveSessionElapsedBadge" style="font-size:12.5px; font-weight:800; color:#FF4B4B;">${this.escapeHtml(this.formatActiveElapsedText(active.startedAtEpoch))}</span>
               ` : `
-                <span style="font-size:15.5px; font-weight:900; color:#2B2B2B;">
-                  📅 Buổi học tiếp theo: <span style="color:#1899D6;">${nextSes ? this.escapeHtml(nextSes.displayLabel) : 'Chưa cài lịch học'}</span>
+                <span style="font-size:15.5px; font-weight:900; color:var(--text-strong, #2B2B2B);">
+                  📅 Buổi học tiếp theo: <span style="color:#1CB0F6;">${nextSes ? this.escapeHtml(nextSes.displayLabel) : 'Chưa cài lịch học'}</span>
                 </span>
               `}
             </div>
-            <div style="margin-top:5px; font-size:12.5px; font-weight:700; color:#777777; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="margin-top:5px; font-size:12.5px; font-weight:700; color:var(--text-muted, #777777); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span>${progressText}</span>
               <span>•</span>
-              <span style="${stats.isTuitionAlert ? 'color:#B91C1C; font-weight:800;' : ''}">${stats.isTuitionAlert ? '⚠️ ' : ''}${tuitionText}</span>
+              <span style="${stats.isTuitionAlert ? 'color:#FF4B4B; font-weight:800;' : ''}">${stats.isTuitionAlert ? '⚠️ ' : ''}${tuitionText}</span>
             </div>
           </div>
 
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             ${schedule.meetLink ? `
-              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:9px 15px; border-radius:13px; font-weight:800; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+              <a href="${this.escapeHtml(schedule.meetLink)}" target="_blank" rel="noopener" data-keep-color style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:9px 15px; border-radius:13px; font-weight:800; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
                 🎥 Vào Meet
               </a>
             ` : ''}
             ${!active ? `
-              <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:10px 18px; border-radius:13px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;">
+              <button type="button" data-keep-color onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:10px 18px; border-radius:13px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;">
                 ▶ Bắt đầu buổi học
               </button>
             ` : ''}
             <details style="position:relative;">
-              <summary style="list-style:none; background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; padding:8px 12px; border-radius:13px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
-              <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:200px; background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:4px;">
-                <button type="button" onclick="window.toggleStudentCalendar && window.toggleStudentCalendar()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+              <summary style="list-style:none; background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); padding:8px 12px; border-radius:13px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
+              <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:200px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+                <button type="button" onclick="window.toggleStudentCalendar && window.toggleStudentCalendar()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                   📅 Xem lịch & Dời lịch
                 </button>
-                <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+                <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                   ✏️ ${(schedule.weeklySlots || []).length > 0 ? 'Đổi lịch cố định' : 'Điền lịch học cố định'}
                 </button>
               </div>

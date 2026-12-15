@@ -332,40 +332,40 @@ export class UIAdminGateManager {
     }, 150);
 
     return `
-      <div style="background:#F7F7F7; border:2px solid #E5E5E5; border-radius:16px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div style="background:var(--bg-subtle, #F7F7F7); border:2px solid var(--border, #E5E5E5); border-radius:16px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; min-width:220px;">
-          <span style="background:#DDF4FF; color:#1899D6; border:1.5px solid #84D8FF; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; letter-spacing:0.4px;">ADMIN</span>
-          <select id="adminStudentDropdown" onchange="window.curriculumUI.setTargetStudentEmail(this.value)" style="padding:7px 10px; border-radius:10px; border:2px solid #E5E5E5; font-size:12.5px; font-weight:700; max-width:210px; color:#2B2B2B; background:#FFFFFF; cursor:pointer; font-family:inherit;">
+          <span data-keep-color style="background:var(--duo-blue-bg, #DDF4FF); color:#1899D6; border:1.5px solid #84D8FF; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; letter-spacing:0.4px;">ADMIN</span>
+          <select id="adminStudentDropdown" onchange="window.curriculumUI.setTargetStudentEmail(this.value)" style="padding:7px 10px; border-radius:10px; border:2px solid var(--border, #E5E5E5); font-size:12.5px; font-weight:700; max-width:210px; color:var(--text-strong, #2B2B2B); background:var(--bg-card, #FFFFFF); cursor:pointer; font-family:inherit;">
             <option value="">Chọn học viên (${this.knownStudents.length})</option>
             ${this.knownStudents.map(st => `<option value="${st.email}" ${st.email === activeTarget ? 'selected' : ''}>${st.name} (${st.email})</option>`).join('')}
           </select>
-          <input type="email" id="adminTargetEmailInput" list="adminKnownStudentsDatalist" placeholder="Hoặc nhập email..." value="${activeTarget}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.curriculumUI.setTargetStudentEmail(this.value); }" style="padding:7px 10px; border-radius:10px; border:2px solid #E5E5E5; font-size:12.5px; font-weight:600; width:175px; color:#2B2B2B; background:#FFFFFF; font-family:inherit;">
+          <input type="email" id="adminTargetEmailInput" list="adminKnownStudentsDatalist" placeholder="Hoặc nhập email..." value="${activeTarget}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.curriculumUI.setTargetStudentEmail(this.value); }" style="padding:7px 10px; border-radius:10px; border:2px solid var(--border, #E5E5E5); font-size:12.5px; font-weight:600; width:175px; color:var(--text-strong, #2B2B2B); background:var(--bg-card, #FFFFFF); font-family:inherit;">
           <datalist id="adminKnownStudentsDatalist">
             ${this.knownStudents.map(st => `<option value="${st.email}">${st.name}</option>`).join('')}
           </datalist>
-          <button type="button" onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:3px solid #1899D6; padding:7px 13px; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
+          <button type="button" data-keep-color onclick="window.curriculumUI.setTargetStudentEmail(document.getElementById('adminTargetEmailInput').value)" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:3px solid #1899D6; padding:7px 13px; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer; font-family:inherit;">
             Mở
           </button>
         </div>
 
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <button type="button" onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${activeTarget}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:3px solid #46A302; padding:7px 12px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; font-family:inherit;" title="Xem đúng góc nhìn tài khoản học sinh">
+          <button type="button" data-keep-color onclick="window.curriculumUI.startImpersonation(document.getElementById('adminTargetEmailInput').value || '${activeTarget}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:3px solid #46A302; padding:7px 12px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; font-family:inherit;" title="Xem đúng góc nhìn tài khoản học sinh">
             Đóng vai
           </button>
           ${activeTarget ? `
-            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:3px solid #CECECE; padding:6px 10px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">
+            <button type="button" onclick="window.curriculumUI.setTargetStudentEmail('')" style="background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:3px solid var(--border-dark, #CECECE); padding:6px 10px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">
               Thoát
             </button>
           ` : ''}
           <details style="position:relative;">
-            <summary style="list-style:none; background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:3px solid #CECECE; padding:6px 11px; border-radius:10px; font-size:13px; font-weight:900; cursor:pointer; user-select:none;">⋯</summary>
-            <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:190px; background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:4px;">
-              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit;">
+            <summary style="list-style:none; background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:3px solid var(--border-dark, #CECECE); padding:6px 11px; border-radius:10px; font-size:13px; font-weight:900; cursor:pointer; user-select:none;">⋯</summary>
+            <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:190px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+              <button type="button" onclick="window.curriculumUI.triggerEditRoadmap()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                 ✏️ Soạn lại lộ trình
               </button>
-              <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#2B2B2B; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:space-between;">
+              <button type="button" onclick="window.curriculumUI.adminGateMgr.openBugManagerModal()" style="background:transparent; border:none; padding:8px 10px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:space-between;">
                 <span>🐞 Báo cáo lỗi</span>
-                <span id="adminBugBadgeCount" style="background:#FF4B4B; color:white; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900; display:${this.unreadBugsCount > 0 ? 'inline-block' : 'none'};">${this.unreadBugsCount}</span>
+                <span id="adminBugBadgeCount" data-keep-color style="background:#FF4B4B; color:white; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900; display:${this.unreadBugsCount > 0 ? 'inline-block' : 'none'};">${this.unreadBugsCount}</span>
               </button>
             </div>
           </details>

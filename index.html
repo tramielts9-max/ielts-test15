@@ -18,6 +18,7 @@
   <style>
     :root {
       --bg-page: #FFFFFF;
+      --bg-card: #FFFFFF;
       --bg-subtle: #F7F7F7;
       --border: #E5E5E5;
       --border-dark: #CECECE;
@@ -167,7 +168,7 @@
       grid-template-columns: 240px minmax(0, 1fr) 310px;
       min-height: 100vh;
       width: 100%;
-      background: #FFFFFF;
+      background: var(--bg-page);
     }
 
     /* CỘT TRÁI FULL HEIGHT */
@@ -180,7 +181,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background: #FFFFFF;
+      background: var(--bg-page);
     }
     .brand-link {
       display: flex;
@@ -294,7 +295,7 @@
       display: flex;
       flex-direction: column;
       gap: 18px;
-      background: #FFFFFF;
+      background: var(--bg-page);
     }
 
     .top-stats-bar {
@@ -322,7 +323,7 @@
     .stat-chip-red { color: #B91C1C; background: var(--duo-red-bg); }
 
     .rail-card {
-      background: #FFFFFF;
+      background: var(--bg-card);
       border: 2px solid var(--border);
       border-radius: 18px;
       padding: 18px;
@@ -433,7 +434,7 @@
       gap: 16px;
     }
     .duo-section-card {
-      background: #FFFFFF;
+      background: var(--bg-card);
       border: 2px solid var(--border);
       border-bottom: 4px solid var(--border-dark);
       border-radius: 18px;
@@ -459,7 +460,7 @@
       .skill-grid-6 { grid-template-columns: 1fr; }
     }
     .skill-tile {
-      background: #FFFFFF;
+      background: var(--bg-card);
       border: 2px solid var(--border);
       border-bottom: 4px solid var(--border-dark);
       border-radius: 18px;
@@ -738,33 +739,33 @@
                     <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-top:3px;">Cách làm từng dạng bài Reading, Listening, Writing và Speaking</div>
                   </div>
                 </div>
-                <a href="theory-studio.html" class="duo-btn duo-btn-blue">
+                <a href="theory-studio.html" onclick="return window.requireStudentActiveAccess(event, 'Video bài giảng')" class="duo-btn duo-btn-blue">
                   <span id="bannerTheoryCountBtnText">Xem video</span>
                 </a>
               </div>
 
               <div class="duo-section-card">
                 <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:220px;">
-                  <div class="resource-icon-box" style="background:#D7FFB8;">📄</div>
+                  <div class="resource-icon-box" style="background:var(--duo-green-bg);">📄</div>
                   <div>
                     <div style="font-size:16px; font-weight:900; color:var(--text-strong);">Tài liệu học</div>
                     <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-top:3px;">Đọc giáo trình, highlight trực tiếp và lưu bản ghi chú riêng</div>
                   </div>
                 </div>
-                <a href="docs-library.html" class="duo-btn">
+                <a href="docs-library.html" onclick="return window.requireStudentActiveAccess(event, 'Tài liệu học')" class="duo-btn">
                   <span id="bannerDocsCountBtnText">Mở tài liệu</span>
                 </a>
               </div>
 
               <div class="duo-section-card">
                 <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:220px;">
-                  <div class="resource-icon-box" style="background:#FFDFE0;">📓</div>
+                  <div class="resource-icon-box" style="background:var(--duo-red-bg);">📓</div>
                   <div>
                     <div style="font-size:16px; font-weight:900; color:var(--text-strong);">Sổ sửa lỗi</div>
                     <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-top:3px;">Xem lại các lỗi em hay mắc để tránh lặp lại khi thi</div>
                   </div>
                 </div>
-                <a href="error-notebook.html" class="duo-btn">Mở sổ lỗi</a>
+                <a href="error-notebook.html" onclick="return window.requireStudentActiveAccess(event, 'Sổ sửa lỗi')" class="duo-btn">Mở sổ lỗi</a>
               </div>
 
               <div class="duo-section-card">
@@ -775,7 +776,7 @@
                     <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-top:3px;">Gợi ý phim & series Netflix phù hợp trình độ để luyện nghe tự nhiên</div>
                   </div>
                 </div>
-                <a href="netflix-advisor.html" class="duo-btn">Xem gợi ý</a>
+                <a href="netflix-advisor.html" onclick="return window.requireStudentActiveAccess(event, 'Học qua phim')" class="duo-btn">Xem gợi ý</a>
               </div>
             </div>
           </section>
@@ -978,11 +979,20 @@
     import { studyDocsEngine } from './js/docs-engine.js?v=20261214';
 
     let systemSettings = { modules: {} };
+    let currentAccessStatus = localStorage.getItem('tram_access_status') || 'pending';
     let unsubAccess = null;
     let unsubSettings = null;
     let selectedSkillId = null;
     let selectedSkillLevel = 'core';
     let cachedAttempts = [];
+
+    window.requireStudentActiveAccess = (event, featureTitle = 'Bài học') => {
+      const user = stateManager.getUser();
+      if (checkIsAdmin(user.email) || currentAccessStatus === 'active') return true;
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      window.openZaloModal(featureTitle);
+      return false;
+    };
 
     // CẤU HÌNH PHỄU 6 KỸ NĂNG CHUẨN DUOLINGO (GỘP CƠ BẢN + IELTS VÀO CÙNG 1 KỸ NĂNG)
     const SKILLS_CATALOG = [
@@ -1182,9 +1192,13 @@
       const container = document.getElementById('skillDetailCards');
       container.innerHTML = items.map(item => {
         const isLockedByAdmin = !isAdmin && systemSettings.modules && systemSettings.modules[item.key] === false;
+        const needsApproval = !isAdmin && currentAccessStatus !== 'active';
+        const safeTitle = item.title.replace(/'/g, "\\'");
         const actionHtml = isLockedByAdmin
           ? `<span class="module-locked-note">🔒 Đang tạm khóa</span>`
-          : `<a href="${item.url}" class="duo-btn duo-btn-green">${item.cta} →</a>`;
+          : needsApproval
+            ? `<button type="button" onclick="window.openZaloModal('${safeTitle}')" class="duo-btn duo-btn-neutral">🔒 Chờ duyệt</button>`
+            : `<a href="${item.url}" class="duo-btn duo-btn-green">${item.cta} →</a>`;
 
         return `
           <div class="duo-section-card">
@@ -1357,6 +1371,8 @@
     }
 
     function applyAccessBadgeUI(status, isAdmin) {
+      const prevStatus = currentAccessStatus;
+      currentAccessStatus = isAdmin ? 'active' : (status || 'pending');
       const pill = document.getElementById('studentStatusPill');
       const roleBadge = document.getElementById('roleBadge');
       if (isAdmin) {
@@ -1369,6 +1385,9 @@
         if (pill) { pill.className = 'stat-chip stat-chip-green'; pill.innerHTML = `<i class="fa-solid fa-circle-check"></i> Đang học`; }
         if (roleBadge) roleBadge.innerText = `Học viên • ${currentStudentId}`;
         window.closeZaloModal();
+        if (prevStatus && prevStatus !== 'active') {
+          showToast('🎉 Tài khoản của em đã được mở khóa! Bắt đầu học ngay nhé!');
+        }
       } else if (status === 'locked') {
         localStorage.setItem('tram_access_status', 'locked');
         if (pill) { pill.className = 'stat-chip stat-chip-red'; pill.innerHTML = `<i class="fa-solid fa-lock"></i> Tạm khóa`; }
@@ -1378,6 +1397,7 @@
         if (pill) { pill.className = 'stat-chip stat-chip-gem'; pill.innerHTML = `<i class="fa-solid fa-clock"></i> Chờ duyệt`; }
         if (roleBadge) roleBadge.innerText = `Mã: ${currentStudentId}`;
       }
+      if (selectedSkillId) renderSkillDetailCards();
     }
 
     async function syncAndRenderHistory(email) {

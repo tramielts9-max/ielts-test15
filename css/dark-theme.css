@@ -4,23 +4,77 @@
 
 html.dark-theme,
 body.dark-theme {
+  --bg-page: #131F24;
+  --bg-body: #131F24;
+  --bg-card: #1B2A32;
+  --bg-subcard: #202F36;
+  --bg-subtle: #202F36;
+  --border: #37464F;
+  --border-dark: #0D161A;
+  --border-color: #37464F;
+  --duo-border: #37464F;
+  --duo-shadow: #0D161A;
+  --text-strong: #F1F7F9;
+  --text-main: #E2ECF0;
+  --text-muted: #9FB1BD;
+  --primary-blue: #1CB0F6;
+  --primary-dark: #0D161A;
+  --duo-blue-bg: rgba(28, 176, 246, 0.16);
+  --duo-blue-border: #1CB0F6;
+  --duo-green-bg: rgba(88, 204, 2, 0.18);
+  --duo-amber-bg: rgba(255, 200, 0, 0.18);
+  --duo-red-bg: rgba(255, 75, 75, 0.18);
   background-color: #131F24 !important;
   background-image: none !important;
   color: #F1F7F9 !important;
   color-scheme: dark;
 }
 
-body.dark-theme {
-  --bg-body: #131F24;
-  --bg-card: #1B2A32;
-  --bg-subcard: #202F36;
-  --text-main: #F1F7F9;
-  --text-muted: #9FB1BD;
-  --border-color: #37464F;
-  --duo-border: #37464F;
-  --duo-shadow: #0D161A;
-  --primary-blue: #1CB0F6;
-  --primary-dark: #0D161A;
+/* GIỮ NGUYÊN MÀU TƯƠI ĐẶC TRƯNG CỦA CÁC NÚT HÀNH ĐỘNG DUOLINGO TRONG DARK MODE */
+body.dark-theme .duo-btn-blue { background: #1CB0F6 !important; border-color: #1CB0F6 !important; border-bottom-color: #1899D6 !important; color: #FFFFFF !important; }
+body.dark-theme .duo-btn-green { background: #58CC02 !important; border-color: #58CC02 !important; border-bottom-color: #46A302 !important; color: #FFFFFF !important; }
+body.dark-theme .duo-btn-red { background: #FF4B4B !important; border-color: #FF4B4B !important; border-bottom-color: #EA2B2B !important; color: #FFFFFF !important; }
+body.dark-theme .duo-btn-outline-blue,
+body.dark-theme .duo-btn-neutral,
+body.dark-theme .duo-btn:not(.duo-btn-blue):not(.duo-btn-green):not(.duo-btn-red) {
+  background: #202F36 !important;
+  border-color: #37464F !important;
+  border-bottom-color: #0D161A !important;
+  color: #56CCF2 !important;
+}
+body.dark-theme .duo-btn-neutral { color: #F1F7F9 !important; }
+body.dark-theme .status-active { background: rgba(88, 204, 2, 0.2) !important; color: #9BF06A !important; }
+body.dark-theme .status-pending { background: rgba(255, 200, 0, 0.2) !important; color: #FFE066 !important; }
+body.dark-theme .status-locked { background: rgba(255, 75, 75, 0.22) !important; color: #FFA3A3 !important; }
+body.dark-theme .stat-chip-fire { background: rgba(255, 150, 0, 0.18) !important; color: #FFB84D !important; }
+body.dark-theme .stat-chip-gem { background: rgba(28, 176, 246, 0.18) !important; color: #56CCF2 !important; }
+body.dark-theme .stat-chip-green { background: rgba(88, 204, 2, 0.18) !important; color: #9BF06A !important; }
+body.dark-theme .stat-chip-red { background: rgba(255, 75, 75, 0.2) !important; color: #FFA3A3 !important; }
+
+/* RÕ NÉT LƯỚI LỊCH HỌC TRONG DARK MODE */
+body.dark-theme .cal-student-fullscreen-dialog,
+body.dark-theme .cal-app-container,
+body.dark-theme .cal-grid-area,
+body.dark-theme .cal-week-grid-container {
+  background: #131F24 !important;
+  border-color: #37464F !important;
+  color: #F1F7F9 !important;
+}
+body.dark-theme .cal-student-fullscreen-header,
+body.dark-theme .cal-top-toolbar,
+body.dark-theme .cal-sidebar {
+  background: #1B2A32 !important;
+  border-color: #37464F !important;
+  color: #F1F7F9 !important;
+}
+body.dark-theme .cal-day-col,
+body.dark-theme .cal-time-slot,
+body.dark-theme .cal-hour-cell,
+body.dark-theme .cal-month-cell,
+body.dark-theme .cal-agenda-card {
+  border-color: #2B3B44 !important;
+  background: #1B2A32 !important;
+  color: #F1F7F9 !important;
 }
 
 /* Các phần tử có nền sáng được Auto-Normalizer phát hiện */
