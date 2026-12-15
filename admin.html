@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trạm IELTS — Quản trị viên</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/calendar.css">
+
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F7F7F7;
+      --border: #E5E5E5;
+      --border-dark: #CECECE;
+      --text-main: #3C3C3C;
+      --text-strong: #1F2937;
+      --text-muted: #777777;
+      --duo-blue: #1CB0F6;
+      --duo-blue-dark: #1899D6;
+      --duo-blue-bg: #DDF4FF;
+      --duo-blue-border: #84D8FF;
+      --duo-green: #58CC02;
+      --duo-green-dark: #46A302;
+      --duo-green-bg: #D7FFB8;
+      --duo-red: #FF4B4B;
+      --duo-red-dark: #EA2B2B;
+      --duo-red-bg: #FFDFE0;
+      --duo-amber: #FFC800;
+      --duo-amber-dark: #E5A400;
+      --duo-amber-bg: #FFF5D1;
+      --tram-red: #8B1518;
+      --tram-red-dark: #630D10;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page) !important;
+      background-image: none !important;
+      color: var(--text-main);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif !important;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* SHELL 2 CỘT CHUẨN DUOLINGO (SIDEBAR TRÁI FULL HEIGHT + WORKSPACE PHẢI) */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .admin-sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 2px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #FFFFFF;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 10px 22px 10px;
+      text-decoration: none;
+    }
+    .tram-roundel {
+      width: 36px; height: 36px; border-radius: 50%; border: 5.5px solid var(--tram-red);
+      position: relative; display: flex; align-items: center; justify-content: center;
+      background: #FFFFFF; flex-shrink: 0;
+    }
+    .tram-roundel::after {
+      content: ''; position: absolute; width: 42px; height: 7px;
+      background: var(--tram-red); border-radius: 2px;
+    }
+    .brand-title { font-size: 19px; font-weight: 900; color: var(--tram-red); line-height: 1.1; letter-spacing: -0.4px; }
+    .brand-sub { font-size: 11px; font-weight: 800; color: var(--duo-blue-dark); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px; border-radius: 14px;
+      border: 2px solid transparent; background: transparent;
+      color: var(--text-muted); font-family: inherit;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      text-decoration: none; transition: all 0.12s ease; text-align: left; width: 100%;
+    }
+    .nav-btn:hover { background: var(--bg-subtle); color: var(--text-strong); }
+    .nav-btn.active {
+      background: var(--duo-blue-bg);
+      border-color: var(--duo-blue-border);
+      color: var(--duo-blue-dark);
+    }
+    .nav-icon { font-size: 19px; width: 24px; text-align: center; flex-shrink: 0; }
+
+    .admin-main {
+      padding: 28px 36px 64px 36px;
+      max-width: 1280px;
+      width: 100%;
+    }
+
+    .page-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 14px; margin-bottom: 24px;
+      padding-bottom: 18px; border-bottom: 2px solid var(--border);
+    }
+    .page-head h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--text-strong); }
+    .page-head p { margin: 4px 0 0 0; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+
+    /* DUOLINGO 3D BUTTONS */
+    .duo-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 18px; border-radius: 14px; border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-dark);
+      background: #FFFFFF; color: var(--text-strong);
+      font-family: inherit; font-size: 13.5px; font-weight: 800;
+      cursor: pointer; text-decoration: none; transition: all 0.08s ease;
+      white-space: nowrap;
+    }
+    .duo-btn:hover { background: #F9FAFB; }
+    .duo-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+    .duo-btn-blue { background: var(--duo-blue); color: #FFFFFF; border-color: var(--duo-blue); border-bottom-color: var(--duo-blue-dark); }
+    .duo-btn-blue:hover { background: #19A4E8; }
+    .duo-btn-green { background: var(--duo-green); color: #FFFFFF; border-color: var(--duo-green); border-bottom-color: var(--duo-green-dark); }
+    .duo-btn-green:hover { background: #4FBE00; }
+    .duo-btn-red { background: var(--duo-red); color: #FFFFFF; border-color: var(--duo-red); border-bottom-color: var(--duo-red-dark); }
+    .duo-btn-red:hover { background: #F03E3E; }
+    .duo-btn-outline-blue { background: #FFFFFF; color: var(--duo-blue-dark); border-color: var(--border); border-bottom-color: var(--border-dark); }
+    .duo-btn-sm { padding: 7px 13px; font-size: 12.5px; border-radius: 12px; }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .kpi-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .kpi-val { font-size: 22px; font-weight: 900; color: var(--text-strong); line-height: 1.1; }
+    .kpi-lbl { font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-top: 3px; }
+
+    /* TOOLBAR & INPUTS */
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .duo-input {
+      padding: 10px 14px; border-radius: 13px;
+      border: 2px solid var(--border); background: var(--bg-subtle);
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      color: var(--text-strong); outline: none; transition: all 0.12s ease;
+    }
+    .duo-input:focus { background: #FFFFFF; border-color: var(--duo-blue); }
+
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      padding: 8px 14px; border-radius: 12px;
+      border: 2px solid var(--border); background: #FFFFFF;
+      font-family: inherit; font-size: 13px; font-weight: 800;
+      color: var(--text-muted); cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--duo-blue-bg); border-color: var(--duo-blue-border); color: var(--duo-blue-dark);
+    }
+
+    /* TABLE CARD */
+    .card-box {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .student-table {
+      width: 100%; border-collapse: collapse; font-size: 13.5px;
+    }
+    .student-table th {
+      text-align: left; padding: 13px 16px;
+      background: var(--bg-subtle); border-bottom: 2px solid var(--border);
+      font-size: 12px; font-weight: 800; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .student-table td {
+      padding: 14px 16px; border-bottom: 1.5px solid var(--border);
+      vertical-align: middle;
+    }
+    .student-table tr:last-child td { border-bottom: none; }
+    .student-table tr:hover td { background: #FAFAFA; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 800;
+    }
+    .status-active { background: var(--duo-green-bg); color: #2F6F00; }
+    .status-pending { background: var(--duo-amber-bg); color: #9A6700; }
+    .status-locked { background: var(--duo-red-bg); color: #B91C1C; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* TOGGLE SWITCH */
+    .switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #D1D5DB; transition: .18s; border-radius: 999px; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #FFFFFF; transition: .18s; border-radius: 50%; }
+    input:checked + .slider { background: var(--duo-green); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    /* MODAL */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      background: #FFFFFF; border: 2px solid var(--border);
+      border-bottom: 5px solid var(--border-dark);
+      border-radius: 22px; width: 100%; max-width: 720px;
+      max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px; border-bottom: 2px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 18px 20px; overflow-y: auto; }
+
+    /* LOGIN GATE */
+    .admin-gate {
+      max-width: 440px; margin: 72px auto; padding: 32px 28px;
+      background: #FFFFFF; border: 2px solid var(--border);
+      border-bottom: 5px solid var(--border-dark); border-radius: 24px;
+      text-align: center;
+    }
+
+    .mobile-topbar {
+      display: none; padding: 12px 16px; border-bottom: 2px solid var(--border);
+      background: #FFFFFF; align-items: center; justify-content: space-between; gap: 10px;
+      overflow-x: auto;
+    }
+    @media (max-width: 960px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .admin-sidebar { display: none; }
+      .mobile-topbar { display: flex; }
+      .admin-main { padding: 18px 16px 50px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CỔNG ĐĂNG NHẬP ADMIN -->
+  <div id="adminAuthGate" class="admin-gate" style="display:none;">
+    <div class="tram-roundel" style="margin: 0 auto 14px auto; transform: scale(1.15);"></div>
+    <h2 style="margin: 0 0 6px 0; font-size: 21px; font-weight: 900; color: var(--text-strong);">Đăng nhập Quản trị</h2>
+    <p style="margin: 0 0 18px 0; font-size: 13.5px; font-weight: 600; color: var(--text-muted);">
+      Nhập email quản trị viên Trạm IELTS để mở bảng điều khiển.
+    </p>
+    <input type="email" id="adminLoginEmail" class="duo-input" placeholder="Email quản trị..." style="width: 100%; margin-bottom: 12px;">
+    <button type="button" class="duo-btn duo-btn-blue" onclick="window.handleAdminLogin()" style="width: 100%; padding: 12px;">
+      Mở bảng quản trị →
+    </button>
+    <div style="margin-top: 14px;">
+      <a href="index.html" style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-decoration: none;">← Quay lại trang học viên</a>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN QUẢN TRỊ CHÍNH -->
+  <div id="adminAppRoot" style="display:none;">
+    <div class="mobile-topbar">
+      <button type="button" class="nav-btn active" data-admin-tab="students" onclick="window.switchAdminTab('students')" style="width:auto; padding:8px 12px;">👥 Học viên</button>
+      <button type="button" class="nav-btn" data-admin-tab="calendar" onclick="window.switchAdminTab('calendar')" style="width:auto; padding:8px 12px;">📅 Lịch</button>
+      <button type="button" class="nav-btn" data-admin-tab="videos" onclick="window.switchAdminTab('videos')" style="width:auto; padding:8px 12px;">🎬 Video</button>
+      <button type="button" class="nav-btn" data-admin-tab="modules" onclick="window.switchAdminTab('modules')" style="width:auto; padding:8px 12px;">⚙️ Kỹ năng</button>
+      <a href="index.html" class="nav-btn" style="width:auto; padding:8px 12px;">🏠 HS</a>
+    </div>
+
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <div>
+          <a href="index.html" class="brand-header">
+            <div class="tram-roundel"></div>
+            <div>
+              <div class="brand-title">Trạm IELTS</div>
+              <div class="brand-sub">Quản trị viên</div>
+            </div>
+          </a>
+
+          <nav class="nav-list">
+            <button type="button" class="nav-btn active" data-admin-tab="students" onclick="window.switchAdminTab('students')">
+              <span class="nav-icon">👥</span> <span>Học viên & Mở khóa</span>
+            </button>
+            <button type="button" class="nav-btn" data-admin-tab="calendar" onclick="window.switchAdminTab('calendar')">
+              <span class="nav-icon">📅</span> <span>Lịch dạy & Học phí</span>
+            </button>
+            <button type="button" class="nav-btn" data-admin-tab="videos" onclick="window.switchAdminTab('videos')">
+              <span class="nav-icon">🎬</span> <span>Video bài giảng</span>
+            </button>
+            <button type="button" class="nav-btn" data-admin-tab="modules" onclick="window.switchAdminTab('modules')">
+              <span class="nav-icon">⚙️</span> <span>Bật / Tắt kỹ năng</span>
+            </button>
+          </nav>
+        </div>
+
+        <div style="border-top: 2px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="padding: 4px 10px; font-size: 12px; font-weight: 700; color: var(--text-muted);" id="adminEmailLabel">admin@tramielts</div>
+          <a href="index.html" class="nav-btn">
+            <span class="nav-icon">🎓</span> <span>Xem trang học viên</span>
+          </a>
+          <button type="button" class="nav-btn" onclick="window.handleAdminLogout()" style="color: var(--duo-red-dark);">
+            <span class="nav-icon">🚪</span> <span>Đăng xuất</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="admin-main">
+        <!-- ==================== TAB 1: HỌC VIÊN & MỞ KHÓA ==================== -->
+        <section id="panelStudents" class="tab-panel active">
+          <div class="page-head">
+            <div>
+              <h1>Học viên & Mở khóa</h1>
+              <p>Đồng bộ thời gian thực qua Firebase Firestore — bấm Duyệt hoặc Khóa là máy học viên cập nhật ngay lập tức.</p>
+            </div>
+            <button type="button" class="duo-btn duo-btn-green" onclick="window.openQuickAddModal()">
+              <i class="fa-solid fa-user-plus"></i> Thêm / Mở khóa nhanh
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background: var(--duo-blue-bg); color: var(--duo-blue-dark);"><i class="fa-solid fa-users"></i></div>
+              <div>
+                <div class="kpi-val" id="kpiTotal">0</div>
+                <div class="kpi-lbl">Tổng học viên</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background: var(--duo-green-bg); color: #2F6F00;"><i class="fa-solid fa-circle-check"></i></div>
+              <div>
+                <div class="kpi-val" id="kpiActive">0</div>
+                <div class="kpi-lbl">Đang hoạt động</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background: var(--duo-amber-bg); color: #9A6700;"><i class="fa-solid fa-clock"></i></div>
+              <div>
+                <div class="kpi-val" id="kpiPending">0</div>
+                <div class="kpi-lbl">Chờ duyệt</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background: var(--duo-red-bg); color: #B91C1C;"><i class="fa-solid fa-lock"></i></div>
+              <div>
+                <div class="kpi-val" id="kpiLocked">0</div>
+                <div class="kpi-lbl">Đang khóa</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-pills">
+              <button type="button" class="filter-pill active" data-filter="all" onclick="window.setStudentFilter('all')">Tất cả</button>
+              <button type="button" class="filter-pill" data-filter="pending" onclick="window.setStudentFilter('pending')">Chờ duyệt</button>
+              <button type="button" class="filter-pill" data-filter="active" onclick="window.setStudentFilter('active')">Đang học</button>
+              <button type="button" class="filter-pill" data-filter="locked" onclick="window.setStudentFilter('locked')">Đã khóa</button>
+            </div>
+            <input type="text" id="studentSearchInput" class="duo-input" placeholder="🔍 Tìm tên, email hoặc mã TR-..." oninput="window.renderStudentsTable()" style="width: 280px;">
+          </div>
+
+          <div class="card-box" style="overflow-x: auto;">
+            <table class="student-table">
+              <thead>
+                <tr>
+                  <th>Học viên</th>
+                  <th>Mã HV</th>
+                  <th>Trạng thái</th>
+                  <th>Hoạt động gần nhất</th>
+                  <th style="text-align:right;">Thao tác nhanh</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody">
+                <tr>
+                  <td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted); font-weight:700;">
+                    ⏳ Đang kết nối Firebase Firestore...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: LỊCH DẠY & HỌC PHÍ ==================== -->
+        <section id="panelCalendar" class="tab-panel">
+          <div class="page-head">
+            <div>
+              <h1>Lịch dạy & Học phí</h1>
+              <p>Xếp lịch học, theo dõi buổi học phí và đồng bộ Google Calendar.</p>
+            </div>
+          </div>
+          <div id="adminCalendarMountPoint"></div>
+        </section>
+
+        <!-- ==================== TAB 3: VIDEO BÀI GIẢNG ==================== -->
+        <section id="panelVideos" class="tab-panel">
+          <div class="page-head">
+            <div>
+              <h1>Video bài giảng</h1>
+              <p>Thêm hoặc chỉnh sửa link YouTube — tự động hiển thị trên Thư viện của học viên.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="theory-studio.html?admin=1" target="_blank" class="duo-btn">👁️ Mở phòng Video</a>
+              <button type="button" class="duo-btn duo-btn-outline-blue" onclick="window.adminExportVideosJSON()">📥 Xuất JSON</button>
+            </div>
+          </div>
+
+          <div class="card-box" style="padding: 20px; margin-bottom: 20px;">
+            <input type="hidden" id="adminVideoEditId" value="">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Kỹ năng</label>
+                <select id="adminVideoSkillSelect" class="duo-input" style="width:100%;">
+                  <option value="writing_t1">Writing Task 1</option>
+                  <option value="writing_t2">Writing Task 2</option>
+                  <option value="grammar">Ngữ pháp</option>
+                  <option value="reading">Reading</option>
+                  <option value="listening">Listening</option>
+                  <option value="speaking">Speaking</option>
+                  <option value="vocab">Từ vựng</option>
+                  <option value="pre_writing_t1">Viết Task 1 cơ bản</option>
+                  <option value="pre_writing_t2">Viết Task 2 cơ bản</option>
+                  <option value="pre_listening">Nghe cơ bản</option>
+                  <option value="pre_reading">Đọc cơ bản</option>
+                  <option value="pre_speaking">Phát âm & Nói cơ bản</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Dạng bài / Chủ đề</label>
+                <input type="text" id="adminVideoCategory" class="duo-input" placeholder="VD: Line Graph, Opinion..." style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Thứ tự</label>
+                <input type="number" id="adminVideoOrder" class="duo-input" value="1" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Thời lượng</label>
+                <input type="text" id="adminVideoDuration" class="duo-input" placeholder="VD: 15:30" style="width:100%;">
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Tiêu đề bài giảng</label>
+                <input type="text" id="adminVideoTitle" class="duo-input" placeholder="Nhập tiêu đề bài giảng..." style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Link YouTube</label>
+                <input type="text" id="adminVideoUrl" class="duo-input" placeholder="https://youtu.be/..." style="width:100%;">
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label style="font-size:12px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Ghi chú ngắn (tùy chọn)</label>
+              <textarea id="adminVideoDescription" class="duo-input" style="width:100%; height:64px; resize:vertical;" placeholder="Điểm cần lưu ý trong video..."></textarea>
+            </div>
+
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="duo-btn duo-btn-green" onclick="window.adminSaveVideo()">💾 Lưu video</button>
+              <button type="button" class="duo-btn" onclick="window.adminResetVideoForm()">Làm mới</button>
+              <span id="adminVideoSaveFeedback" style="font-size:13px; font-weight:800; color:#2F6F00; display:none;"></span>
+            </div>
+          </div>
+
+          <div class="card-box" style="overflow-x:auto;" id="adminVideoTableContainer"></div>
+        </section>
+
+        <!-- ==================== TAB 4: BẬT / TẮT KỸ NĂNG ==================== -->
+        <section id="panelModules" class="tab-panel">
+          <div class="page-head">
+            <div>
+              <h1>Bật / Tắt kỹ năng</h1>
+              <p>Trạng thái lưu trực tiếp lên Firestore — bật hoặc tạm khóa kỹ năng cho toàn bộ học viên.</p>
+            </div>
+          </div>
+          <div id="adminModuleToggleList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:12px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: XEM BÀI LÀM CỦA 1 HỌC VIÊN -->
+  <div id="studentDetailModal" class="modal-backdrop" onclick="if(event.target===this) window.closeStudentDetailModal()">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailModalTitle" style="margin:0; font-size:17px; font-weight:900; color:var(--text-strong);">Bài làm học viên</h3>
+          <div id="detailModalSub" style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-top:2px;"></div>
+        </div>
+        <button type="button" class="duo-btn duo-btn-sm" onclick="window.closeStudentDetailModal()">✕ Đóng</button>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: THÊM / MỞ KHÓA NHANH HỌC VIÊN -->
+  <div id="quickAddModal" class="modal-backdrop" onclick="if(event.target===this) window.closeQuickAddModal()">
+    <div class="modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 style="margin:0; font-size:17px; font-weight:900; color:var(--text-strong);">Thêm / Mở khóa nhanh</h3>
+        <button type="button" class="duo-btn duo-btn-sm" onclick="window.closeQuickAddModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12.5px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Email học viên</label>
+          <input type="email" id="quickAddEmail" class="duo-input" placeholder="hocvien@gmail.com" style="width:100%;">
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12.5px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Tên học viên</label>
+          <input type="text" id="quickAddName" class="duo-input" placeholder="VD: Minh Anh" style="width:100%;">
+        </div>
+        <div style="margin-bottom:18px;">
+          <label style="font-size:12.5px; font-weight:800; color:var(--text-muted); display:block; margin-bottom:5px;">Trạng thái</label>
+          <select id="quickAddStatus" class="duo-input" style="width:100%;">
+            <option value="active">Đang học (Mở khóa ngay)</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="locked">Tạm khóa</option>
+          </select>
+        </div>
+        <button type="button" class="duo-btn duo-btn-green" onclick="window.submitQuickAddStudent()" style="width:100%; padding:12px;">
+          Lưu lên Firestore ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CONFIG } from './js/config.js';
+    import { stateManager } from './js/state.js';
+    import { showToast } from './js/shared/ui-toast.js';
+    import { FirebaseSync } from './js/firebase-sync.js';
+    import { adminCalendar } from './js/calendar-system.js';
+    import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
+
+    let allStudents = [];
+    let currentFilter = 'all';
+    let moduleSettings = {};
+    let unsubStudents = null;
+    let unsubSettings = null;
+
+    function isAdminEmail(email) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('admin')) return true;
+      if (!email) return false;
+      const clean = email.toLowerCase().trim();
+      const admins = (CONFIG.ADMIN_EMAILS || []).map(e => e.toLowerCase().trim());
+      return admins.includes(clean) || clean.includes('admin') || clean === 'tramielts9@gmail.com' || clean === 'dinhnguyenphuc019.2@gmail.com';
+    }
+
+    function formatShortTime(iso) {
+      if (!iso) return '—';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return '—'; }
+    }
+
+    function resolveReviewPageUrl(pageUrl, attemptId = '', email = '') {
+      if (!pageUrl) return `reading/runner-reading.html?attemptId=${attemptId}&email=${encodeURIComponent(email)}`;
+      let target = pageUrl;
+      if (target.startsWith('runner-reading.html')) target = 'reading/' + target;
+      if (target.startsWith('runner-listening.html')) target = 'listening/' + target;
+      if (target.startsWith('runner-diag.html')) target = 'diagnostic/' + target;
+      const sep = target.includes('?') ? '&' : '?';
+      let url = target;
+      if (attemptId && !url.includes('attemptId=')) url += `${sep}attemptId=${attemptId}`;
+      if (email && !url.includes('email=')) url += `${url.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
+      return url;
+    }
+
+    window.handleAdminLogin = () => {
+      const email = (document.getElementById('adminLoginEmail')?.value || '').trim().toLowerCase();
+      if (!isAdminEmail(email)) {
+        showToast('⚠️ Email này không nằm trong danh sách Quản trị viên.');
+        return;
+      }
+      stateManager.saveUser('Quản trị viên', email);
+      bootAdmin();
+    };
+
+    window.handleAdminLogout = () => {
+      if (confirm('Đăng xuất tài khoản quản trị?')) {
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_NAME);
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL);
+        location.reload();
+      }
+    };
+
+    window.switchAdminTab = (tab) => {
+      const map = {
+        students: 'panelStudents',
+        calendar: 'panelCalendar',
+        videos: 'panelVideos',
+        modules: 'panelModules'
+      };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', k === tab);
+      });
+      document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === tab);
+      });
+
+      if (tab === 'calendar') {
+        adminCalendar.init('adminCalendarMountPoint');
+      } else if (tab === 'videos') {
+        renderAdminVideoTable();
+      } else if (tab === 'modules') {
+        renderModuleToggles();
+      }
+    };
+
+    window.setStudentFilter = (filter) => {
+      currentFilter = filter;
+      document.querySelectorAll('[data-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === filter);
+      });
+      window.renderStudentsTable();
+    };
+
+    window.renderStudentsTable = () => {
+      const tbody = document.getElementById('studentsTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('studentSearchInput')?.value || '').toLowerCase().trim();
+
+      const total = allStudents.length;
+      const activeCount = allStudents.filter(s => s.accessStatus === 'active').length;
+      const pendingCount = allStudents.filter(s => !s.accessStatus || s.accessStatus === 'pending').length;
+      const lockedCount = allStudents.filter(s => s.accessStatus === 'locked').length;
+
+      document.getElementById('kpiTotal').innerText = total;
+      document.getElementById('kpiActive').innerText = activeCount;
+      document.getElementById('kpiPending').innerText = pendingCount;
+      document.getElementById('kpiLocked').innerText = lockedCount;
+
+      const filtered = allStudents.filter(st => {
+        const status = st.accessStatus || 'pending';
+        if (currentFilter !== 'all' && status !== currentFilter) return false;
+        if (!q) return true;
+        return (st.name || '').toLowerCase().includes(q)
+          || (st.email || '').toLowerCase().includes(q)
+          || (st.studentCode || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted); font-weight:700;">Chưa có học viên nào khớp bộ lọc.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(st => {
+        const status = st.accessStatus || 'pending';
+        const badgeHtml = status === 'active'
+          ? `<span class="status-badge status-active">● Đang học</span>`
+          : status === 'locked'
+            ? `<span class="status-badge status-locked">🔒 Đã khóa</span>`
+            : `<span class="status-badge status-pending">⏳ Chờ duyệt</span>`;
+
+        const toggleBtn = status === 'active'
+          ? `<button type="button" class="duo-btn duo-btn-sm duo-btn-red" onclick="window.adminToggleAccess('${st.email}', 'locked')">Khóa</button>`
+          : `<button type="button" class="duo-btn duo-btn-sm duo-btn-green" onclick="window.adminToggleAccess('${st.email}', 'active')">✓ Duyệt</button>`;
+
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:800; color:var(--text-strong); font-size:14.5px;">${st.name || 'Học viên'}</div>
+              <div style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-top:2px;">${st.email}</div>
+            </td>
+            <td><code style="background:var(--bg-subtle); padding:4px 8px; border-radius:8px; font-weight:800; font-size:12px;">${st.studentCode || '—'}</code></td>
+            <td>${badgeHtml}</td>
+            <td style="font-size:12.5px; font-weight:600; color:var(--text-muted);">${formatShortTime(st.lastSeenAt)}</td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                ${toggleBtn}
+                <button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.openStudentDetailModal('${st.email}', '${(st.name || '').replace(/'/g, '')}')">Bài làm</button>
+                <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(st.email)}" target="_blank" class="duo-btn duo-btn-sm">Lộ trình</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.adminToggleAccess = async (email, nextStatus) => {
+      const res = await FirebaseSync.setStudentAccess(email, nextStatus);
+      if (res.ok) {
+        showToast(nextStatus === 'active' ? `✅ Đã mở khóa cho ${email}` : `🔒 Đã khóa tài khoản ${email}`);
+      } else {
+        showToast('⚠️ Lỗi cập nhật Firestore: ' + (res.error || 'Không xác định'));
+      }
+    };
+
+    window.openQuickAddModal = () => {
+      document.getElementById('quickAddEmail').value = '';
+      document.getElementById('quickAddName').value = '';
+      document.getElementById('quickAddStatus').value = 'active';
+      document.getElementById('quickAddModal').classList.add('open');
+    };
+    window.closeQuickAddModal = () => {
+      document.getElementById('quickAddModal').classList.remove('open');
+    };
+    window.submitQuickAddStudent = async () => {
+      const email = (document.getElementById('quickAddEmail').value || '').trim().toLowerCase();
+      const name = (document.getElementById('quickAddName').value || '').trim();
+      const status = document.getElementById('quickAddStatus').value;
+      if (!email) { showToast('⚠️ Vui lòng nhập email học viên.'); return; }
+      const code = 'TR-' + Math.floor(1000 + Math.random() * 9000);
+      await FirebaseSync.upsertStudentProfile(email, { name: name || email.split('@')[0], studentCode: code, defaultStatus: status });
+      const res = await FirebaseSync.setStudentAccess(email, status, { name: name || email.split('@')[0] });
+      if (res.ok) {
+        showToast(`✅ Đã lưu học viên ${email} (${status})`);
+        window.closeQuickAddModal();
+      } else {
+        showToast('⚠️ Lỗi lưu lên Firestore.');
+      }
+    };
+
+    window.openStudentDetailModal = async (email, name) => {
+      document.getElementById('detailModalTitle').innerText = name || email;
+      document.getElementById('detailModalSub').innerText = email;
+      const body = document.getElementById('detailModalBody');
+      body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">⏳ Đang tải bài làm từ Firestore...</div>`;
+      document.getElementById('studentDetailModal').classList.add('open');
+
+      const attempts = await FirebaseSync.getStudentAttemptsForAdmin(email, 100);
+      if (!attempts.length) {
+        body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">Học viên này chưa có bài nộp nào trên Firestore.</div>`;
+        return;
+      }
+
+      body.innerHTML = attempts.map(att => {
+        const url = resolveReviewPageUrl(att.pageUrl, att.id, email);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1.5px solid var(--border); flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:800; color:var(--text-strong); font-size:14px;">${att.testTitle || 'Bài luyện tập'}</div>
+              <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-top:2px;">
+                ${att.timestamp || ''} ${att.timeSpent ? '• ' + att.timeSpent : ''}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="status-badge status-active">${att.score ?? 'Đã nộp'}</span>
+              <a href="${url}" target="_blank" class="duo-btn duo-btn-sm duo-btn-outline-blue">Xem bài →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.closeStudentDetailModal = () => {
+      document.getElementById('studentDetailModal').classList.remove('open');
+    };
+
+    // VIDEO CRUD
+    function renderAdminVideoTable() {
+      const container = document.getElementById('adminVideoTableContainer');
+      if (!container) return;
+      const list = theoryVideoEngine.getVideos('all');
+      if (!list.length) {
+        container.innerHTML = `<div style="text-align:center; padding:24px; font-weight:700; color:var(--text-muted);">Chưa có video nào.</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <table class="student-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Kỹ năng</th><th>Chủ đề</th><th>Tiêu đề</th><th>YouTube</th><th style="text-align:right;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(v => `
+              <tr>
+                <td style="font-weight:900; color:var(--tram-red);">${v.order || 1}</td>
+                <td><code style="background:var(--bg-subtle); padding:3px 7px; border-radius:6px; font-weight:700; font-size:12px;">${v.skillKey}</code></td>
+                <td style="font-weight:700;">${v.category || '—'}</td>
+                <td style="font-weight:800; color:var(--text-strong);">${v.title}</td>
+                <td><a href="https://youtu.be/${v.youtubeId}" target="_blank" style="color:var(--duo-blue-dark); font-weight:700;">${v.youtubeId}</a></td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.adminEditVideo('${v.id}')">Sửa</button>
+                  <button type="button" class="duo-btn duo-btn-sm duo-btn-red" onclick="window.adminDeleteVideo('${v.id}')">Xóa</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.adminSaveVideo = async () => {
+      const payload = {
+        id: document.getElementById('adminVideoEditId')?.value || undefined,
+        skillKey: document.getElementById('adminVideoSkillSelect')?.value,
+        category: document.getElementById('adminVideoCategory')?.value,
+        order: document.getElementById('adminVideoOrder')?.value,
+        duration: document.getElementById('adminVideoDuration')?.value,
+        title: document.getElementById('adminVideoTitle')?.value,
+        youtubeUrl: document.getElementById('adminVideoUrl')?.value,
+        description: document.getElementById('adminVideoDescription')?.value
+      };
+      if (!payload.title || !payload.youtubeUrl) {
+        showToast('⚠️ Nhập tiêu đề và link YouTube nhé!');
+        return;
+      }
+      try {
+        await theoryVideoEngine.saveVideo(payload);
+        const fb = document.getElementById('adminVideoSaveFeedback');
+        if (fb) { fb.style.display = 'inline'; fb.innerText = '✅ Đã lưu video!'; setTimeout(() => fb.style.display = 'none', 2500); }
+        window.adminResetVideoForm();
+        renderAdminVideoTable();
+      } catch (err) { showToast('❌ ' + err.message); }
+    };
+
+    window.adminEditVideo = (id) => {
+      const v = theoryVideoEngine.videos.find(item => item.id === id);
+      if (!v) return;
+      document.getElementById('adminVideoEditId').value = v.id;
+      document.getElementById('adminVideoSkillSelect').value = v.skillKey;
+      document.getElementById('adminVideoCategory').value = v.category || '';
+      document.getElementById('adminVideoOrder').value = v.order || 1;
+      document.getElementById('adminVideoDuration').value = v.duration || '';
+      document.getElementById('adminVideoTitle').value = v.title;
+      document.getElementById('adminVideoUrl').value = v.youtubeUrl;
+      document.getElementById('adminVideoDescription').value = v.description || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.adminDeleteVideo = async (id) => {
+      if (confirm('Xóa bài giảng này?')) {
+        await theoryVideoEngine.deleteVideo(id);
+        renderAdminVideoTable();
+      }
+    };
+
+    window.adminResetVideoForm = () => {
+      document.getElementById('adminVideoEditId').value = '';
+      document.getElementById('adminVideoCategory').value = '';
+      const sk = document.getElementById('adminVideoSkillSelect')?.value || 'reading';
+      document.getElementById('adminVideoOrder').value = theoryVideoEngine.getNextOrderForSkill(sk);
+      document.getElementById('adminVideoDuration').value = '';
+      document.getElementById('adminVideoTitle').value = '';
+      document.getElementById('adminVideoUrl').value = '';
+      document.getElementById('adminVideoDescription').value = '';
+    };
+
+    window.adminExportVideosJSON = () => theoryVideoEngine.exportJSON();
+
+    // MODULE TOGGLES (FIRESTORE REAL-TIME)
+    function renderModuleToggles() {
+      const container = document.getElementById('adminModuleToggleList');
+      if (!container) return;
+      container.innerHTML = Object.entries(CONFIG.MODULES).map(([key, info]) => {
+        const isEnabled = moduleSettings[key] !== false;
+        return `
+          <div class="kpi-card" style="justify-content:space-between;">
+            <div>
+              <div style="font-weight:800; color:var(--text-strong); font-size:14.5px;">${info.theme?.label || info.name}</div>
+              <div style="font-size:12px; font-weight:700; color:${isEnabled ? '#2F6F00' : '#B91C1C'}; margin-top:3px;">
+                ${isEnabled ? '● Đang mở cho học viên' : '🔒 Đang tạm khóa'}
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="window.toggleModuleFirestore('${key}', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleModuleFirestore = async (key, isChecked) => {
+      moduleSettings[key] = isChecked;
+      renderModuleToggles();
+      const res = await FirebaseSync.saveModuleSettings(moduleSettings);
+      if (res.ok) showToast(isChecked ? '✅ Đã mở kỹ năng' : '🔒 Đã tạm khóa kỹ năng');
+    };
+
+    function bootAdmin() {
+      const user = stateManager.getUser();
+      if (!isAdminEmail(user.email)) {
+        document.getElementById('adminAuthGate').style.display = 'block';
+        document.getElementById('adminAppRoot').style.display = 'none';
+        return;
+      }
+      document.getElementById('adminAuthGate').style.display = 'none';
+      document.getElementById('adminAppRoot').style.display = 'block';
+      document.getElementById('adminEmailLabel').innerText = user.email || 'Admin';
+
+      if (unsubStudents) unsubStudents();
+      unsubStudents = FirebaseSync.subscribeAllStudents((list) => {
+        allStudents = list;
+        window.renderStudentsTable();
+      });
+
+      if (unsubSettings) unsubSettings();
+      unsubSettings = FirebaseSync.subscribeModuleSettings((data) => {
+        moduleSettings = data.modules || {};
+        renderModuleToggles();
+      });
+
+      theoryVideoEngine.subscribe(() => renderAdminVideoTable());
+    }
+
+    bootAdmin();
+  </script>
+</body>
+</html>

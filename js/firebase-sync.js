@@ -680,6 +680,186 @@ export const FirebaseSync = {
     } catch (e) {
       return false;
     }
+  },
+
+  // =========================================================================
+  // 8. QUẢN LÝ HỒ SƠ HỌC VIÊN, MỞ KHÓA REAL-TIME & CẤU HÌNH HỆ THỐNG (FIRESTORE)
+  // =========================================================================
+  async upsertStudentProfile(email, profile = {}) {
+    const clean = cleanStudentEmail(email);
+    const db = getDb();
+    if (!db || !clean || clean === "guest") return { ok: false, localOnly: true };
+    try {
+      const ref = doc(db, "students", clean);
+      const snap = await getDoc(ref);
+      const existing = snap.exists() ? snap.data() : {};
+      const nowIso = new Date().toISOString();
+      const payload = sanitizeForFirestore({
+        email: clean,
+        name: profile.name || existing.name || clean.split("@")[0] || "Học viên",
+        studentCode: profile.studentCode || existing.studentCode || "",
+        accessStatus: existing.accessStatus || profile.defaultStatus || "pending",
+        lastSeenAt: nowIso,
+        createdAt: existing.createdAt || nowIso
+      });
+      await setDoc(ref, payload, { merge: true });
+      return { ok: true, profile: { ...existing, ...payload } };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi upsertStudentProfile:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  subscribeStudentAccess(email, callback) {
+    const clean = cleanStudentEmail(email);
+    const db = getDb();
+    if (!db || !clean || clean === "guest" || typeof callback !== "function") return () => {};
+    try {
+      return onSnapshot(
+        doc(db, "students", clean),
+        (snap) => {
+          if (!snap.exists()) {
+            callback({ exists: false, accessStatus: "pending" });
+            return;
+          }
+          const data = snap.data() || {};
+          callback({
+            exists: true,
+            email: clean,
+            name: data.name || "",
+            studentCode: data.studentCode || "",
+            accessStatus: data.accessStatus || "pending",
+            lockedModules: data.lockedModules || {},
+            updatedAt: data.updatedAt || ""
+          });
+        },
+        (err) => console.warn("[FirebaseSync] Lỗi subscribeStudentAccess:", err)
+      );
+    } catch (e) {
+      return () => {};
+    }
+  },
+
+  async setStudentAccess(email, status, extra = {}) {
+    const clean = cleanStudentEmail(email);
+    const db = getDb();
+    if (!db || !clean) return { ok: false, error: "Invalid email or DB" };
+    try {
+      const nowIso = new Date().toISOString();
+      await setDoc(
+        doc(db, "students", clean),
+        sanitizeForFirestore({
+          email: clean,
+          accessStatus: status,
+          accessUpdatedAt: nowIso,
+          ...extra
+        }),
+        { merge: true }
+      );
+      return { ok: true, email: clean, accessStatus: status, updatedAt: nowIso };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi setStudentAccess:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  subscribeAllStudents(callback) {
+    const db = getDb();
+    if (!db || typeof callback !== "function") return () => {};
+    try {
+      return onSnapshot(
+        collection(db, "students"),
+        (snap) => {
+          const list = [];
+          snap.forEach((d) => {
+            const data = d.data() || {};
+            list.push({
+              email: cleanStudentEmail(data.email || d.id),
+              name: data.name || data.studentName || d.id.split("@")[0] || "Học viên",
+              studentCode: data.studentCode || "",
+              accessStatus: data.accessStatus || "pending",
+              lastSeenAt: data.lastSeenAt || data.updatedAt || "",
+              createdAt: data.createdAt || "",
+              attemptCount: Number(data.attemptCount || 0),
+              startBand: data.startBand ?? null,
+              targetBand: data.targetBand ?? null,
+              completedCount: Array.isArray(data.completedNodeIds) ? data.completedNodeIds.length : Number(data.completedCount || 0),
+              totalNodes: Number(data.totalNodes || data.totals?.nodeCount || 0)
+            });
+          });
+          list.sort((a, b) => (b.lastSeenAt || "").localeCompare(a.lastSeenAt || ""));
+          callback(list);
+        },
+        (err) => console.warn("[FirebaseSync] Lỗi subscribeAllStudents:", err)
+      );
+    } catch (e) {
+      return () => {};
+    }
+  },
+
+  async getStudentAttemptsForAdmin(email, maxItems = 150) {
+    const clean = cleanStudentEmail(email);
+    const db = getDb();
+    if (!db || !clean) return [];
+    try {
+      const q = query(collection(db, "students", clean, "attempts"), limit(maxItems));
+      const snap = await getDocs(q);
+      const rows = [];
+      snap.forEach((d) => {
+        const data = d.data() || {};
+        rows.push({ id: d.id, ...data });
+      });
+      rows.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+      return rows;
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi getStudentAttemptsForAdmin:", e);
+      return [];
+    }
+  },
+
+  async saveModuleSettings(modules = {}) {
+    const db = getDb();
+    const updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem("ielts_system_settings", JSON.stringify({ modules, updatedAt }));
+    } catch (e) {}
+    if (!db) return { ok: false, localOnly: true };
+    try {
+      await setDoc(
+        doc(db, "app_data", "system_settings"),
+        sanitizeForFirestore({ modules, updatedAt }),
+        { merge: true }
+      );
+      return { ok: true, updatedAt };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi saveModuleSettings:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  subscribeModuleSettings(callback) {
+    const db = getDb();
+    if (!db || typeof callback !== "function") return () => {};
+    try {
+      return onSnapshot(
+        doc(db, "app_data", "system_settings"),
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() || {};
+            const modules = data.modules || {};
+            try {
+              localStorage.setItem("ielts_system_settings", JSON.stringify({ modules, updatedAt: data.updatedAt || "" }));
+            } catch (e) {}
+            callback({ modules, updatedAt: data.updatedAt || "" });
+          } else {
+            callback({ modules: {} });
+          }
+        },
+        (err) => console.warn("[FirebaseSync] Lỗi subscribeModuleSettings:", err)
+      );
+    } catch (e) {
+      return () => {};
+    }
   }
 };
 
