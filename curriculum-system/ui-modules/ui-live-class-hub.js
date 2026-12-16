@@ -9,6 +9,7 @@
  */
 
 import { LiveSessionStore } from '../engine-core/live-session-store.js';
+import { SkillTrackEngine } from '../engine-core/skill-track-engine.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 
 export const HOMEWORK_FORM_CATEGORIES = [
@@ -36,6 +37,7 @@ export class UILiveClassHub {
   constructor(contextUI) {
     this.context = contextUI;
     this.scheduleEditorOpen = false;
+    this.mapExpanded = true;
     this.draftSlots = [];
     this.draftEffectiveFrom = LiveSessionStore.getTodayDateKey();
     this.latestReceiptCycle = null;
@@ -250,7 +252,9 @@ export class UILiveClassHub {
           nodeId: pickedNode.id || '',
           title: pickedNode.title || pickedNode.id || 'Bài tập trên web',
           url: pickedNode.url || '',
-          detail: ''
+          detail: '',
+          routeType: 'forward',
+          routeReason: ''
         });
         this.context.updateActiveLiveSessionDraft(email, {
           hwDraft: { ...(active.hwDraft || {}), noHomework: false, items }
@@ -274,7 +278,9 @@ export class UILiveClassHub {
       nodeId: '',
       title: '',
       url: '',
-      detail: ''
+      detail: '',
+      routeType: 'forward',
+      routeReason: ''
     });
     this.context.updateActiveLiveSessionDraft(email, {
       hwDraft: { ...(active.hwDraft || {}), noHomework: false, items }
@@ -292,6 +298,9 @@ export class UILiveClassHub {
     this.context.updateActiveLiveSessionDraft(email, {
       hwDraft: { ...(active.hwDraft || {}), items }
     });
+    if (field === 'routeType') {
+      this.context.render();
+    }
   }
 
   removeHomeworkItem(email, itemId) {
@@ -368,6 +377,8 @@ export class UILiveClassHub {
     const tasks = validItems.map((it, idx) => {
       const cat = HOMEWORK_FORM_CATEGORIES.find(c => c.key === it.category);
       const skill = it.category === 'other' ? 'other' : (cat?.key || 'vocab');
+      const routeType = ['forward', 'boost', 'loop'].includes(it.routeType) ? it.routeType : 'forward';
+      const routeReason = String(it.routeReason || '').trim();
       if (it.mode === 'web') {
         return {
           taskId: `T_LIVE_${Date.now()}_${idx}`,
@@ -375,7 +386,9 @@ export class UILiveClassHub {
           skill,
           label: it.detail ? `${it.title} — ${it.detail}` : it.title,
           nodeId: it.nodeId || '',
-          url: it.url || ''
+          url: it.url || '',
+          routeType,
+          routeReason
         };
       }
       return {
@@ -384,7 +397,9 @@ export class UILiveClassHub {
         skill,
         label: `${cat ? `[${cat.label}] ` : ''}${String(it.title || '').trim()}${it.detail ? ` — ${String(it.detail).trim()}` : ''}`,
         url: String(it.url || '').trim(),
-        completed: false
+        completed: false,
+        routeType,
+        routeReason
       };
     });
 
@@ -449,17 +464,65 @@ export class UILiveClassHub {
   // =========================================================================
   // 3. PHIẾU TÓM TẮT BUỔI HỌC (1-CLICK TẢI ẢNH PNG & COPY TEXT GỬI ZALO)
   // =========================================================================
+  buildParentReportUrl(email, cycleId = '') {
+    try {
+      const url = new URL('parent-report.html', window.location.href);
+      // Nếu đang ở trong thư mục con (vd /curriculum-system/), lùi ra gốc
+      if (url.pathname.includes('/curriculum-system/')) {
+        url.pathname = url.pathname.replace('/curriculum-system/', '/');
+      }
+      url.searchParams.set('email', email);
+      if (cycleId) url.searchParams.set('cycle', cycleId);
+      return url.toString();
+    } catch (e) {
+      return `parent-report.html?email=${encodeURIComponent(email)}${cycleId ? `&cycle=${encodeURIComponent(cycleId)}` : ''}`;
+    }
+  }
+
+  getReceiptSnapshot(email, cycle) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const attempts = this.context.smartPicker?.getStudentAttemptsList?.(email) || [];
+    const cloudTuition = this.context?.scheduleTuitionMgr?.cachedTuition || null;
+    return SkillTrackEngine.computeSnapshot(roadmap || {}, attempts, {
+      email,
+      cycleId: cycle?.cycleId,
+      cloudTuition
+    });
+  }
+
   buildReceiptPlainText(email, cycle) {
     const startStr = cycle.startedAt ? LiveSessionStore.formatDateTimeVN(cycle.startedAt) : LiveSessionStore.formatDateTimeVN(cycle.createdAt);
     const endStr = cycle.endedAt ? LiveSessionStore.formatDateTimeVN(cycle.endedAt) : '';
+    const snap = this.getReceiptSnapshot(email, cycle);
+    const studentName = this.context.getStudentDisplayName?.(email) || email;
+    const reportUrl = this.buildParentReportUrl(email, cycle.cycleId);
+
     const lines = [
-      `📋 PHIẾU TỔNG KẾT BUỔI HỌC — TRẠM IELTS`,
-      `👤 Học viên: ${email}`,
+      `📊 BÁO CÁO SAU BUỔI HỌC — TRẠM IELTS`,
+      `👤 Học viên: ${studentName}`,
       `📚 ${cycle.sessionTitle}`,
       `🕒 Thời gian: ${startStr}${endStr ? ` ➔ ${endStr}` : ''}`,
       ``
     ];
 
+    // 1. Bản đồ tiến độ kiểu Grab (hệ thống tự khóa số liệu)
+    const mapLines = SkillTrackEngine.buildZaloMapSummaryLines(snap);
+    if (mapLines.length > 0) {
+      lines.push(...mapLines, ``);
+    }
+
+    // 2. Kết quả BTVN buổi trước (nếu có)
+    if (snap?.prevCycleHomework && snap.prevCycleHomework.totalCount > 0) {
+      const prev = snap.prevCycleHomework;
+      const accStr = prev.avgAccuracy !== null ? ` • Độ chính xác TB: ${prev.avgAccuracy}%` : '';
+      lines.push(`📌 BTVN BUỔI TRƯỚC: Hoàn thành ${prev.doneCount}/${prev.totalCount} bài (${prev.completionPercent}%)${accStr}`);
+      if (prev.pendingList.length > 0) {
+        lines.push(`   ⏳ Chưa xong: ${prev.pendingList.slice(0, 3).map(x => x.label).join('; ')}`);
+      }
+      lines.push(``);
+    }
+
+    // 3. Nội dung & bài làm trong buổi
     if (cycle.inClassLearnedNotes) {
       lines.push(`📝 ĐÃ HỌC TRONG BUỔI:`);
       lines.push(cycle.inClassLearnedNotes);
@@ -474,21 +537,42 @@ export class UILiveClassHub {
       lines.push(``);
     }
 
+    // 4. BTVN giao cho buổi tiếp theo (tách rõ Đi tiếp / Tăng cường / Vòng lại)
     const allTasks = [];
     (cycle.homework_schedule || []).forEach(day => {
       if (!day?.isHidden) (day.tasks || []).forEach(t => allTasks.push(t));
     });
 
-    lines.push(`🎯 BÀI TẬP VỀ NHÀ (${allTasks.length} mục):`);
+    const forwardTasks = allTasks.filter(t => (t.routeType || 'forward') === 'forward');
+    const boostTasks = allTasks.filter(t => t.routeType === 'boost');
+    const loopTasks = allTasks.filter(t => t.routeType === 'loop');
+
+    lines.push(`🎯 BÀI TẬP VỀ NHÀ BUỔI TỚI (${allTasks.length} mục):`);
     lines.push(`⏰ Hạn cuối (Buổi học kế tiếp): ${cycle.nextSessionLabel || 'Buổi kế tiếp'}`);
     if (allTasks.length === 0) {
       lines.push(`- Không có BTVN trong buổi này.`);
     } else {
-      allTasks.forEach((t, idx) => {
+      const renderTaskLine = (t, idx) => {
         const tag = t.taskType === 'custom_task' ? '[Ngoài web]' : `[Web • ${t.nodeId || t.skill}]`;
-        lines.push(`${idx + 1}. ${tag} ${t.pickedTitle || t.label}`);
-      });
+        const reason = t.routeReason ? ` — Lý do: ${t.routeReason}` : '';
+        return `${idx + 1}. ${tag} ${t.pickedTitle || t.label}${reason}`;
+      };
+      if (forwardTasks.length > 0) {
+        if (boostTasks.length > 0 || loopTasks.length > 0) lines.push(`🟢 PHẦN ĐI TIẾP LỘ TRÌNH:`);
+        forwardTasks.forEach((t, i) => lines.push(renderTaskLine(t, i)));
+      }
+      if (boostTasks.length > 0) {
+        lines.push(`🟡 PHẦN TĂNG CƯỜNG / HỌC THÊM:`);
+        boostTasks.forEach((t, i) => lines.push(renderTaskLine(t, i)));
+      }
+      if (loopTasks.length > 0) {
+        lines.push(`🔄 PHẦN VÒNG LẠI CỦNG CỐ:`);
+        loopTasks.forEach((t, i) => lines.push(renderTaskLine(t, i)));
+      }
     }
+
+    lines.push(``);
+    lines.push(`🔗 Xem Bản đồ lộ trình & chi tiết bài làm: ${reportUrl}`);
     return lines.join('\n');
   }
 
@@ -497,12 +581,14 @@ export class UILiveClassHub {
     const cycle = (roadmap?.live_session_log || []).find(c => c.cycleId === cycleId);
     if (!cycle) return;
     this.latestReceiptCycle = { email, cycle };
+    const snap = this.getReceiptSnapshot(email, cycle);
+    const reportUrl = this.buildParentReportUrl(email, cycle.cycleId);
 
     let modal = document.getElementById('liveSessionReceiptModal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'liveSessionReceiptModal';
-      modal.style.cssText = "display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.78); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:14px; font-family:'Plus Jakarta Sans', system-ui, sans-serif;";
+      modal.style.cssText = "display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.78); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:14px; font-family:'Be Vietnam Pro', system-ui, sans-serif;";
       document.body.appendChild(modal);
     }
 
@@ -513,22 +599,50 @@ export class UILiveClassHub {
       if (!day?.isHidden) (day.tasks || []).forEach(t => allTasks.push(t));
     });
     const autoList = cycle.inClassAutoCaptured || [];
+    const ov = snap.overall;
+
+    const routeBadge = (rt) => {
+      if (rt === 'boost') return '<span style="font-size:10.5px; background:#FFF5D1; color:#9A6700; padding:1px 6px; border-radius:6px; margin-right:4px; font-weight:900;">🟡 Tăng cường</span>';
+      if (rt === 'loop') return '<span style="font-size:10.5px; background:#FFDFE0; color:#B91C1C; padding:1px 6px; border-radius:6px; margin-right:4px; font-weight:900;">🔄 Vòng lại</span>';
+      return '<span style="font-size:10.5px; background:#D7FFB8; color:#2F6F00; padding:1px 6px; border-radius:6px; margin-right:4px; font-weight:900;">🟢 Đi tiếp</span>';
+    };
 
     modal.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #E8E2D8; border-radius:24px; width:100%; max-width:620px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 48px rgba(0,0,0,0.35);">
+      <div style="background:#FFFFFF; border:3px solid #E8E2D8; border-radius:24px; width:100%; max-width:650px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 48px rgba(0,0,0,0.35);">
         <div style="padding:14px 18px; background:linear-gradient(135deg, #8B1518 0%, #B91C1C 100%); color:white; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <div style="font-size:11px; font-weight:900; opacity:0.9; letter-spacing:0.6px;">TRẠM IELTS • PHIẾU TỔNG KẾT BUỔI HỌC</div>
+            <div style="font-size:11px; font-weight:900; opacity:0.9; letter-spacing:0.6px;">TRẠM IELTS • BÁO CÁO SAU BUỔI HỌC</div>
             <div style="font-size:16px; font-weight:900; margin-top:2px;">${this.escapeHtml(cycle.sessionTitle)}</div>
           </div>
           <button type="button" onclick="document.getElementById('liveSessionReceiptModal').style.display='none'" style="background:rgba(255,255,255,0.2); border:none; color:white; width:34px; height:34px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
         </div>
 
         <div style="padding:16px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+          <!-- Dải Bản đồ Grab mini -->
+          <div style="background:#F7F7F7; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; border-radius:16px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div style="font-size:13px; font-weight:900; color:#2B2B2B;">🗺️ TIẾN ĐỘ TỔNG: <span style="color:#1899D6;">${ov.percent}%</span> ${ov.sessionsTotal > 0 ? `<span style="color:#777;">(${ov.sessionsCompleted}/${ov.sessionsTotal} buổi)</span>` : ''}</div>
+              <span style="background:${ov.paceBg}; color:${ov.paceColor}; font-size:11.5px; font-weight:900; padding:3px 10px; border-radius:999px;">${this.escapeHtml(ov.paceBadgeText)}</span>
+            </div>
+            <div style="height:10px; background:#E5E5E5; border-radius:999px; overflow:hidden; margin-bottom:8px;">
+              <div style="height:100%; width:${ov.percent}%; background:linear-gradient(90deg, #58CC02, #1CB0F6); border-radius:999px;"></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${snap.tracks.map(tr => `
+                <span style="background:#FFFFFF; border:1.5px solid #E5E5E5; border-radius:10px; padding:4px 8px; font-size:11.5px; font-weight:800; color:#2B2B2B;">
+                  ${tr.icon} ${tr.label}: <b>${tr.percent}%</b> <span style="color:#777;">(${tr.done}/${tr.total})</span>${tr.deltaUnits > 0 ? ` <b style="color:#46A302;">+${tr.deltaUnits}</b>` : ''}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
           <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; border-radius:12px; padding:10px 12px; font-size:12.5px; color:#334155; font-weight:700; display:flex; flex-direction:column; gap:4px;">
             <div>👤 <b>Học viên:</b> ${this.escapeHtml(email)}</div>
             <div>🕒 <b>Thời gian:</b> ${this.escapeHtml(startStr)}${endStr ? ` ➔ ${this.escapeHtml(endStr)}` : ''}</div>
             <div style="color:#B91C1C;">⏰ <b>Hạn cuối BTVN (Buổi tới):</b> ${this.escapeHtml(cycle.nextSessionLabel || 'Buổi kế tiếp')}</div>
+            ${snap.prevCycleHomework && snap.prevCycleHomework.totalCount > 0 ? `
+              <div style="color:#0369A1;">📌 <b>BTVN buổi trước:</b> Hoàn thành ${snap.prevCycleHomework.doneCount}/${snap.prevCycleHomework.totalCount} bài (${snap.prevCycleHomework.completionPercent}%)${snap.prevCycleHomework.avgAccuracy !== null ? ` • TB ${snap.prevCycleHomework.avgAccuracy}%` : ''}</div>
+            ` : ''}
           </div>
 
           ${(cycle.inClassLearnedNotes || autoList.length > 0 || cycle.inClassManualWork) ? `
@@ -547,25 +661,401 @@ export class UILiveClassHub {
               : allTasks.map((t, i) => `
                 <div style="background:#FFFFFF; border:1px solid #BFDBFE; border-radius:8px; padding:7px 10px; margin-bottom:5px; font-size:13px; font-weight:800; color:#1E293B;">
                   <span style="color:#0369A1;">${i + 1}.</span>
+                  ${routeBadge(t.routeType)}
                   <span style="font-size:10.5px; background:${t.taskType === 'custom_task' ? '#F3E8FF' : '#DCFCE7'}; color:${t.taskType === 'custom_task' ? '#7E22CE' : '#15803D'}; padding:1px 6px; border-radius:5px; margin-right:4px;">${t.taskType === 'custom_task' ? 'Ngoài web' : (t.nodeId || 'Web')}</span>
                   ${this.escapeHtml(t.pickedTitle || t.label)}
+                  ${t.routeReason ? `<div style="font-size:11.5px; color:#9A6700; font-weight:700; margin-top:3px;">↳ Lý do: ${this.escapeHtml(t.routeReason)}</div>` : ''}
                 </div>
               `).join('')
             }
           </div>
         </div>
 
-        <div style="padding:12px 18px; background:#F8FAFC; border-top:1.5px solid #E2E8F0; display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" onclick="window.curriculumUI.liveClassHub.copyLatestReceiptText()" style="background:#FFFFFF; color:#0F172A; border:2px solid #CBD5E1; border-bottom:4px solid #94A3B8; padding:9px 14px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer;">
-            📋 Copy gửi Zalo
-          </button>
-          <button type="button" onclick="window.curriculumUI.liveClassHub.downloadLatestReceiptImage()" style="background:#0284C7; color:#FFFFFF; border:none; border-bottom:4px solid #0369A1; padding:9px 16px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer;">
-            📸 Tải ảnh phiếu gửi Zalo
-          </button>
+        <div style="padding:12px 18px; background:#F8FAFC; border-top:1.5px solid #E2E8F0; display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+          <a href="${this.escapeHtml(reportUrl)}" target="_blank" rel="noopener" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:9px 14px; border-radius:12px; font-weight:900; font-size:12.5px; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+            🗺️ Xem Bản đồ Phụ huynh
+          </a>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="window.curriculumUI.liveClassHub.copyLatestReceiptText()" style="background:#FFFFFF; color:#0F172A; border:2px solid #CBD5E1; border-bottom:4px solid #94A3B8; padding:9px 14px; border-radius:12px; font-weight:900; font-size:12.5px; cursor:pointer;">
+              📋 Copy gửi Zalo
+            </button>
+            <button type="button" onclick="window.curriculumUI.liveClassHub.downloadLatestReceiptImage()" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:9px 14px; border-radius:12px; font-weight:900; font-size:12.5px; cursor:pointer;">
+              📸 Tải ảnh PNG
+            </button>
+          </div>
         </div>
       </div>
     `;
     modal.style.display = 'flex';
+  }
+
+  // =========================================================================
+  // 3B. CÀI ĐẶT MỤC TIÊU CÁ NHÂN HÓA TỪNG KỸ NĂNG (ADMIN)
+  // =========================================================================
+  openSkillTargetsModal(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    const cur = SkillTrackEngine.resolveSkillTargets(normalized);
+
+    let modal = document.getElementById('skillTargetsConfigModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'skillTargetsConfigModal';
+      modal.style.cssText = "display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.75); backdrop-filter:blur(5px); align-items:center; justify-content:center; padding:14px; font-family:'Be Vietnam Pro', system-ui, sans-serif;";
+      document.body.appendChild(modal);
+    }
+
+    const bandOpts = [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5];
+    const renderSelect = (id, val) => `
+      <select id="${id}" style="padding:7px 10px; border:2px solid #E5E5E5; border-radius:10px; font-weight:800; font-size:13.5px; font-family:inherit; background:#FFFFFF; color:#2B2B2B;">
+        ${bandOpts.map(b => `<option value="${b}" ${Number(val) === b ? 'selected' : ''}>Band ${b.toFixed(1)}</option>`).join('')}
+      </select>
+    `;
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:5px solid #CECECE; border-radius:22px; width:100%; max-width:520px; overflow:hidden; box-shadow:0 20px 44px rgba(0,0,0,0.3);">
+        <div style="padding:15px 20px; background:#8B1518; color:#FFFFFF; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; font-weight:800; opacity:0.88;">CÁ NHÂN HÓA BẢN ĐỒ LỘ TRÌNH</div>
+            <div style="font-size:16px; font-weight:900; margin-top:2px;">🎯 Mục tiêu từng kỹ năng (Max thanh)</div>
+          </div>
+          <button type="button" onclick="document.getElementById('skillTargetsConfigModal').style.display='none'" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+          <div style="font-size:12.5px; color:#4B4B4B; font-weight:600; background:#DDF4FF; padding:10px 12px; border-radius:12px;">
+            💡 Mục tiêu của mỗi kỹ năng sẽ là <b>đích cuối (100%)</b> trên thanh lộ trình gửi phụ huynh.
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:800; color:#2B2B2B;">
+              📖 Đích Reading ${renderSelect('stTargetReading', cur.reading)}
+            </label>
+            <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:800; color:#2B2B2B;">
+              🎧 Đích Listening ${renderSelect('stTargetListening', cur.listening)}
+            </label>
+            <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:800; color:#2B2B2B;">
+              ✍️ Đích Writing ${renderSelect('stTargetWriting', cur.writing)}
+            </label>
+            <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:800; color:#2B2B2B;">
+              🗣️ Đích Speaking ${renderSelect('stTargetSpeaking', cur.speaking)}
+            </label>
+          </div>
+
+          <div style="border-top:2px solid #F1F5F9; padding-top:12px;">
+            <div style="font-size:12px; font-weight:900; color:#777; text-transform:uppercase; margin-bottom:8px;">Bật / Tắt các nấc nền tảng</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12.5px; font-weight:700; color:#2B2B2B;">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncCore3000" ${cur.includeCore3000 ? 'checked' : ''}> 📘 3000 từ (60 unit)</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncVocab300" ${cur.includeVocab300 ? 'checked' : ''}> 📘 300 từ cốt lõi</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncVocab540" ${cur.includeVocab540 ? 'checked' : ''}> 📘 540 từ chuyên sâu</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncGrammar" ${cur.includeGrammar ? 'checked' : ''}> 📐 Ngữ pháp (18 bài)</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncPreRead" ${cur.includePreReading ? 'checked' : ''}> 📗 Pre-Reading</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncPreLis" ${cur.includePreListening ? 'checked' : ''}> 🎧 Pre-Listening</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncPreWrite" ${cur.includePreWriting ? 'checked' : ''}> ✏️ Pre-Writing</label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="stIncPreSpeak" ${cur.includePreSpeaking ? 'checked' : ''}> 🎙️ Pre-Speaking</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:12px 20px; background:#F7F7F7; border-top:2px solid #E5E5E5; display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" onclick="document.getElementById('skillTargetsConfigModal').style.display='none'" style="background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; padding:8px 16px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;">Đóng</button>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.saveSkillTargetsModal('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:8px 18px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer;">💾 Lưu mục tiêu</button>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+  }
+
+  saveSkillTargetsModal(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    normalized.skill_targets = {
+      reading: Number(document.getElementById('stTargetReading')?.value || 7.5),
+      listening: Number(document.getElementById('stTargetListening')?.value || 7.5),
+      writing: Number(document.getElementById('stTargetWriting')?.value || 6.5),
+      speaking: Number(document.getElementById('stTargetSpeaking')?.value || 6.5),
+      includeCore3000: !!document.getElementById('stIncCore3000')?.checked,
+      includeVocab300: !!document.getElementById('stIncVocab300')?.checked,
+      includeVocab540: !!document.getElementById('stIncVocab540')?.checked,
+      includeGrammar: !!document.getElementById('stIncGrammar')?.checked,
+      includePreReading: !!document.getElementById('stIncPreRead')?.checked,
+      includePreListening: !!document.getElementById('stIncPreLis')?.checked,
+      includePreWriting: !!document.getElementById('stIncPreWrite')?.checked,
+      includePreSpeaking: !!document.getElementById('stIncPreSpeak')?.checked,
+      updatedAt: new Date().toISOString()
+    };
+    this.context.saveRoadmap(email, normalized);
+    const modal = document.getElementById('skillTargetsConfigModal');
+    if (modal) modal.style.display = 'none';
+    showToast('✅ Đã lưu mục tiêu cá nhân hóa từng kỹ năng lên bản đồ phụ huynh!');
+    this.context.render();
+  }
+
+  toggleProgressMap() {
+    this.mapExpanded = !this.mapExpanded;
+    this.context.render();
+  }
+
+  // =========================================================================
+  // 3C. ADMIN TINH CHỈNH SỐ LIỆU BẢN ĐỒ (PHÒNG KHI CẦN HIỆU CHỈNH TAY)
+  // =========================================================================
+  openTrackOverridesModal(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    const attempts = this.context.smartPicker?.getStudentAttemptsList?.(email) || [];
+    const cloudTuition = this.context?.scheduleTuitionMgr?.cachedTuition || null;
+    const snap = SkillTrackEngine.computeSnapshot(normalized, attempts, { email, cloudTuition });
+    const ov = normalized.skill_track_overrides || {};
+    const trOv = ov.tracks || {};
+
+    let modal = document.getElementById('trackOverridesConfigModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'trackOverridesConfigModal';
+      modal.style.cssText = "display:none; position:fixed; inset:0; z-index:999999; background:rgba(15,23,42,0.75); backdrop-filter:blur(5px); align-items:center; justify-content:center; padding:14px; font-family:'Be Vietnam Pro', system-ui, sans-serif;";
+      document.body.appendChild(modal);
+    }
+
+    const rowsHtml = snap.tracks.map(tr => {
+      const cur = trOv[tr.id] || {};
+      return `
+        <div style="background:#F8FAFC; border:1.5px solid #E2E8F0; border-radius:12px; padding:10px 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
+            <span style="font-size:13px; font-weight:900; color:#1E293B;">${tr.icon} ${this.escapeHtml(tr.label)} <span style="color:#64748B; font-weight:700;">(${this.escapeHtml(tr.targetLabel)})</span></span>
+            <span style="font-size:11.5px; font-weight:800; color:#0369A1;">Tự động: ${tr.autoDone}/${tr.autoTotal} ${tr.unitName}</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <label style="font-size:11px; font-weight:800; color:#475569; display:flex; flex-direction:column; gap:3px;">
+              Đã xong
+              <input type="number" min="0" id="ovDone_${tr.id}" value="${cur.done ?? ''}" placeholder="Auto: ${tr.autoDone}" style="padding:6px 8px; border:1.5px solid #CBD5E1; border-radius:8px; font-size:12.5px; font-weight:800; font-family:inherit; background:#FFFFFF;">
+            </label>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:flex; flex-direction:column; gap:3px;">
+              Tổng đích
+              <input type="number" min="1" id="ovTotal_${tr.id}" value="${cur.total ?? ''}" placeholder="Auto: ${tr.autoTotal}" style="padding:6px 8px; border:1.5px solid #CBD5E1; border-radius:8px; font-size:12.5px; font-weight:800; font-family:inherit; background:#FFFFFF;">
+            </label>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:flex; flex-direction:column; gap:3px;">
+              +Buổi này
+              <input type="number" min="0" id="ovDelta_${tr.id}" value="${cur.delta ?? ''}" placeholder="Auto: ${tr.deltaUnits}" style="padding:6px 8px; border:1.5px solid #CBD5E1; border-radius:8px; font-size:12.5px; font-weight:800; font-family:inherit; background:#FFFFFF;">
+            </label>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF; border:2px solid #E5E5E5; border-bottom:5px solid #CECECE; border-radius:22px; width:100%; max-width:600px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 44px rgba(0,0,0,0.3);">
+        <div style="padding:15px 20px; background:#8B1518; color:#FFFFFF; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; font-weight:800; opacity:0.88;">ADMIN HIỆU CHỈNH BẢN ĐỒ</div>
+            <div style="font-size:16px; font-weight:900; margin-top:2px;">🛠️ Tinh chỉnh số liệu lộ trình</div>
+          </div>
+          <button type="button" onclick="document.getElementById('trackOverridesConfigModal').style.display='none'" style="background:rgba(255,255,255,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="padding:16px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+          <div style="font-size:12px; color:#4B4B4B; font-weight:700; background:#FFF5D1; border:1.5px solid #FCD34D; padding:9px 12px; border-radius:12px;">
+            💡 <b>Để trống ô nào = hệ thống tự tính 100% ô đó.</b> Chỉ điền tay vào ô cần hiệu chỉnh (vd: học sinh làm bài trên giấy ngoài web hoặc cần chỉnh lại nhịp độ). Số liệu đồng bộ ngay lên web, phiếu Zalo và báo cáo phụ huynh.
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:12px; padding:10px 12px;">
+            <label style="font-size:11.5px; font-weight:800; color:#1E40AF; display:flex; flex-direction:column; gap:3px;">
+              Tổng % (tùy chọn)
+              <input type="number" min="0" max="100" id="ovOverallPct" value="${ov.overallPercent ?? ''}" placeholder="Auto: ${snap.overall.autoOverallPercent}%" style="padding:6px 8px; border:1.5px solid #93C5FD; border-radius:8px; font-size:13px; font-weight:800; font-family:inherit; background:#FFFFFF;">
+            </label>
+            <label style="font-size:11.5px; font-weight:800; color:#1E40AF; display:flex; flex-direction:column; gap:3px;">
+              Nhãn nhịp độ (tùy chọn)
+              <input type="text" id="ovPaceText" value="${this.escapeHtml(ov.paceText || '')}" placeholder="Để trống = tự tính (vd: 🟢 Nhanh hơn ~2 buổi)" style="padding:6px 9px; border:1.5px solid #93C5FD; border-radius:8px; font-size:12.5px; font-weight:700; font-family:inherit; background:#FFFFFF;">
+            </label>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            ${rowsHtml}
+          </div>
+        </div>
+
+        <div style="padding:12px 20px; background:#F7F7F7; border-top:2px solid #E5E5E5; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <button type="button" onclick="window.curriculumUI.liveClassHub.resetTrackOverrides('${email}')" style="background:#FFDFE0; color:#B91C1C; border:1.5px solid #FCA5A5; padding:8px 13px; border-radius:12px; font-weight:800; font-size:12.5px; cursor:pointer;">🔄 Đặt lại tự động 100%</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="document.getElementById('trackOverridesConfigModal').style.display='none'" style="background:#FFFFFF; color:#4B4B4B; border:2px solid #E5E5E5; border-bottom:4px solid #CECECE; padding:8px 14px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;">Đóng</button>
+            <button type="button" onclick="window.curriculumUI.liveClassHub.saveTrackOverridesModal('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:8px 18px; border-radius:12px; font-weight:900; font-size:13px; cursor:pointer;">💾 Lưu hiệu chỉnh</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+  }
+
+  saveTrackOverridesModal(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    const trackIds = ['vocab', 'grammar', 'reading', 'listening', 'writing', 'speaking'];
+    const tracks = {};
+
+    const parseOptNum = (id) => {
+      const raw = document.getElementById(id)?.value;
+      if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+      const n = Number(raw);
+      return Number.isNaN(n) ? null : n;
+    };
+
+    trackIds.forEach(tid => {
+      const done = parseOptNum(`ovDone_${tid}`);
+      const total = parseOptNum(`ovTotal_${tid}`);
+      const delta = parseOptNum(`ovDelta_${tid}`);
+      if (done !== null || total !== null || delta !== null) {
+        tracks[tid] = { done, total, delta };
+      }
+    });
+
+    const overallPercent = parseOptNum('ovOverallPct');
+    const paceText = String(document.getElementById('ovPaceText')?.value || '').trim();
+    const hasAny = overallPercent !== null || !!paceText || Object.keys(tracks).length > 0;
+
+    normalized.skill_track_overrides = hasAny ? {
+      overallPercent,
+      paceText,
+      tracks,
+      updatedAt: new Date().toISOString()
+    } : null;
+
+    const actorEmail = (localStorage.getItem('ielts_student_email') || 'admin').toLowerCase().trim();
+    LiveSessionStore.appendAuditLog(normalized, {
+      action: 'TRACK_MAP_CALIBRATED',
+      actorEmail,
+      isAdmin: true,
+      summary: hasAny ? 'Admin đã tinh chỉnh tay số liệu Bản đồ lộ trình' : 'Admin đặt lại Bản đồ lộ trình về tự động 100%'
+    });
+
+    this.context.saveRoadmap(email, normalized);
+    const modal = document.getElementById('trackOverridesConfigModal');
+    if (modal) modal.style.display = 'none';
+    showToast('✅ Đã lưu hiệu chỉnh bản đồ và đồng bộ sang báo cáo phụ huynh!');
+    this.context.render();
+  }
+
+  resetTrackOverrides(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    normalized.skill_track_overrides = null;
+    this.context.saveRoadmap(email, normalized);
+    const modal = document.getElementById('trackOverridesConfigModal');
+    if (modal) modal.style.display = 'none';
+    showToast('🔄 Đã khôi phục bản đồ về chế độ tính tự động 100%!');
+    this.context.render();
+  }
+
+  // =========================================================================
+  // 3D. RENDER BẢN ĐỒ TIẾN TRÌNH KIỂU GRAB NGAY TRÊN WEB CHÍNH (HS + ADMIN)
+  // =========================================================================
+  renderGrabProgressMapCard(email, normalized, isAdmin, cloudTuition) {
+    const attempts = this.context.smartPicker?.getStudentAttemptsList?.(email) || [];
+    const snap = SkillTrackEngine.computeSnapshot(normalized, attempts, { email, cloudTuition });
+    const ov = snap.overall;
+    const pinLeft = Math.min(97, Math.max(3, ov.percent));
+    const reportUrl = this.buildParentReportUrl(email, snap.currentCycle?.cycleId || '');
+
+    const tracksHtml = snap.tracks.map(tr => {
+      const tPinLeft = Math.min(97, Math.max(3, tr.percent));
+      let acc = 0;
+      const ticks = [];
+      for (let i = 0; i < tr.milestones.length - 1; i++) {
+        acc += tr.milestones[i].total;
+        const pct = tr.total > 0 ? Math.round((acc / tr.total) * 100) : 0;
+        if (pct > 2 && pct < 98) {
+          ticks.push(`<div style="position:absolute; top:0; bottom:0; left:${pct}%; width:2px; background:rgba(255,255,255,0.85); z-index:2;"></div>`);
+        }
+      }
+
+      const deltaPill = tr.deltaUnits > 0
+        ? `<span data-keep-color style="background:#D7FFB8; color:#2F6F00; font-size:10.5px; font-weight:900; padding:2px 7px; border-radius:999px;">+${tr.deltaPercent > 0 ? `${tr.deltaPercent}% • ` : ''}+${tr.deltaUnits} ${tr.unitName}</span>`
+        : '';
+
+      const msHtml = tr.milestones.map(ms => {
+        const icon = ms.status === 'done' ? '✅' : (ms.status === 'loop' ? '🔄' : (ms.status === 'active' ? '📍' : '○'));
+        const bg = ms.status === 'done' ? '#D7FFB8' : (ms.status === 'loop' ? '#FFDFE0' : (ms.status === 'active' ? '#DDF4FF' : 'var(--bg-subtle, #F7F7F7)'));
+        const col = ms.status === 'done' ? '#2F6F00' : (ms.status === 'loop' ? '#B91C1C' : (ms.status === 'active' ? '#0369A1' : 'var(--text-muted, #777777)'));
+        return `<span ${ms.status !== 'pending' ? 'data-keep-color' : ''} style="background:${bg}; color:${col}; border:1px solid var(--border, #E5E5E5); font-size:11px; font-weight:800; padding:2px 7px; border-radius:8px;">${icon} ${this.escapeHtml(ms.label)}: ${ms.done}/${ms.total}</span>`;
+      }).join('');
+
+      const boostHtml = tr.activeBoost ? `
+        <div data-keep-color style="margin-top:7px; background:#FFF5D1; border:1.5px solid #FCD34D; color:#78350F; border-radius:10px; padding:6px 10px; font-size:11.5px; font-weight:700;">
+          <b>🟡 Tăng cường:</b> ${tr.activeBoost.done}/${tr.activeBoost.total} bài${tr.activeBoost.reasons.length ? ` • ${this.escapeHtml(tr.activeBoost.reasons.join('; '))}` : ''}
+        </div>
+      ` : '';
+
+      const loopHtml = tr.activeLoop ? `
+        <div data-keep-color style="margin-top:7px; background:#FFDFE0; border:1.5px solid #FCA5A5; color:#991B1B; border-radius:10px; padding:6px 10px; font-size:11.5px; font-weight:700;">
+          <b>🔄 Vòng lại củng cố:</b> ${tr.activeLoop.done}/${tr.activeLoop.total} bài${tr.activeLoop.reasons.length ? ` • ${this.escapeHtml(tr.activeLoop.reasons.join('; '))}` : ''}
+        </div>
+      ` : '';
+
+      return `
+        <div style="background:var(--bg-subtle, #F7F7F7); border:2px solid var(--border, #E5E5E5); border-bottom:3px solid var(--border-dark, #CECECE); border-radius:15px; padding:11px 13px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:15px;">${tr.icon}</span>
+              <span style="font-size:13.5px; font-weight:900; color:var(--text-strong, #2B2B2B);">${this.escapeHtml(tr.label)}</span>
+              <span data-keep-color style="background:${tr.bgColor}; color:${tr.accentDark}; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px;">${this.escapeHtml(tr.targetLabel)}</span>
+              ${tr.isManualCalibrated && isAdmin ? `<span data-keep-color style="background:#FFF5D1; color:#9A6700; font-size:10px; font-weight:900; padding:1px 6px; border-radius:6px;">🛠️ Đã chỉnh</span>` : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:14px; font-weight:900; color:var(--text-strong, #2B2B2B);">${tr.percent}%</span>
+              <span style="font-size:11.5px; font-weight:700; color:var(--text-muted, #777777);">(${tr.done}/${tr.total})</span>
+              ${deltaPill}
+            </div>
+          </div>
+
+          <div style="position:relative; padding:14px 0 4px 0;">
+            <div style="position:absolute; top:-2px; left:${tPinLeft}%; transform:translateX(-50%); font-size:14px; line-height:1; z-index:3;">📍</div>
+            <div style="position:relative; height:10px; background:var(--border, #E5E5E5); border-radius:999px; overflow:hidden;">
+              <div style="height:100%; width:${tr.percent}%; background:${tr.accentColor}; border-radius:999px; transition:width 0.35s ease;"></div>
+              ${ticks.join('')}
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">${msHtml}</div>
+          ${boostHtml}
+          ${loopHtml}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div style="background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:18px; padding:15px 18px; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:15px; font-weight:900; color:var(--text-strong, #2B2B2B);">🗺️ Bản đồ lộ trình: <span style="color:#1899D6;">${ov.percent}%</span></span>
+            <span data-keep-color style="background:${ov.paceBg}; color:${ov.paceColor}; font-size:11.5px; font-weight:900; padding:3px 10px; border-radius:999px;">${this.escapeHtml(ov.paceBadgeText)}</span>
+            ${snap.hasAnyOverride && isAdmin ? `<span data-keep-color style="background:#FFF5D1; color:#9A6700; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">🛠️ Có chỉnh tay</span>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            ${isAdmin ? `
+              <button type="button" onclick="window.curriculumUI.liveClassHub.openTrackOverridesModal('${email}')" style="background:#FFF5D1; color:#9A6700; border:1.5px solid #F59E0B; padding:4px 10px; border-radius:9px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">🛠️ Tinh chỉnh</button>
+            ` : ''}
+            <a href="${this.escapeHtml(reportUrl)}" target="_blank" rel="noopener" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #2B2B2B); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:9px; font-size:11.5px; font-weight:800; text-decoration:none;">📄 Báo cáo PH</a>
+            <button type="button" onclick="window.curriculumUI.liveClassHub.toggleProgressMap()" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-muted, #777777); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:9px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">${this.mapExpanded ? '▲ Thu gọn' : '▼ Xem chi tiết'}</button>
+          </div>
+        </div>
+
+        <!-- Thanh tổng kiểu Grab -->
+        <div style="position:relative; padding:18px 0 6px 0;">
+          <div style="position:absolute; top:0; left:${pinLeft}%; transform:translateX(-50%); font-size:16px; line-height:1;">📍</div>
+          <div style="height:12px; background:var(--border, #E5E5E5); border-radius:999px; overflow:hidden;">
+            <div style="height:100%; width:${ov.percent}%; background:linear-gradient(90deg, #58CC02 0%, #1CB0F6 100%); border-radius:999px; transition:width 0.35s ease;"></div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; font-weight:700; color:var(--text-muted, #777777); margin-top:4px;">
+          <span>${ov.sessionsTotal > 0 ? `Đã học <b style="color:var(--text-strong, #2B2B2B);">${ov.sessionsCompleted}/${ov.sessionsTotal} buổi</b> (${ov.sessionPercent}%)` : `Đã học <b style="color:var(--text-strong, #2B2B2B);">${ov.sessionsCompleted} buổi</b>`}</span>
+          <span>Mục tiêu: <b style="color:var(--text-strong, #2B2B2B);">R ${snap.targets.reading.toFixed(1)} · L ${snap.targets.listening.toFixed(1)} · W ${snap.targets.writing.toFixed(1)} · S ${snap.targets.speaking.toFixed(1)}</b></span>
+        </div>
+
+        ${this.mapExpanded ? `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:10px; margin-top:12px; padding-top:12px; border-top:1.5px solid var(--border, #E5E5E5);">
+            ${tracksHtml}
+          </div>
+        ` : ''}
+      </div>
+    `;
   }
 
   async copyLatestReceiptText() {
@@ -899,12 +1389,14 @@ export class UILiveClassHub {
           <button type="button" data-keep-color onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', 1)" style="background:#58CC02; color:#FFFFFF; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">+1 buổi</button>
           <button type="button" data-keep-color onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" style="background:#FF4B4B; color:#FFFFFF; border:none; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">-1 buổi</button>
           <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #4B4B4B); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">Nhật ký (${auditLogs.length})</button>
+          <button type="button" onclick="window.curriculumUI.liveClassHub.openSkillTargetsModal('${email}')" style="background:#DDF4FF; color:#1899D6; border:1.5px solid #1CB0F6; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">🎯 Mục tiêu kỹ năng</button>
           <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" style="background:var(--bg-subtle, #F7F7F7); color:var(--text-strong, #4B4B4B); border:1.5px solid var(--border, #E5E5E5); padding:4px 10px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit;">🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}</button>
         </div>
       </div>
     ` : '';
 
     const hasWeeklySchedule = (schedule.weeklySlots || []).length > 0;
+    const grabMapHtml = this.renderGrabProgressMapCard(email, normalized, isAdmin, cloudTuition);
 
     return `
       <div style="background:${active ? 'var(--duo-red-bg, #FFF5F5)' : 'var(--bg-card, #FFFFFF)'}; border:2px solid ${active ? '#FF4B4B' : 'var(--border, #E5E5E5)'}; border-bottom:4px solid ${active ? '#EA2B2B' : 'var(--border-dark, #CECECE)'}; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
@@ -969,6 +1461,7 @@ export class UILiveClassHub {
         ${scheduleEditorHtml}
         ${activeWorkspaceHtml}
       </div>
+      ${grabMapHtml}
     `;
   }
 
@@ -983,22 +1476,40 @@ export class UILiveClassHub {
     const categoriesHtml = HOMEWORK_FORM_CATEGORIES.map(cat => {
       const catItems = items.filter(it => it.category === cat.key);
       const rowsHtml = catItems.map(it => {
+        const rt = ['forward', 'boost', 'loop'].includes(it.routeType) ? it.routeType : 'forward';
+        const routeSelectHtml = `
+          <select onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'routeType', this.value)" style="padding:5px 8px; border-radius:8px; border:1.5px solid ${rt === 'loop' ? '#FF4B4B' : (rt === 'boost' ? '#F59E0B' : '#58CC02')}; background:${rt === 'loop' ? '#FFDFE0' : (rt === 'boost' ? '#FFF5D1' : '#D7FFB8')}; color:${rt === 'loop' ? '#B91C1C' : (rt === 'boost' ? '#9A6700' : '#2F6F00')}; font-weight:800; font-size:11.5px; font-family:inherit; cursor:pointer;">
+            <option value="forward" ${rt === 'forward' ? 'selected' : ''}>🟢 Đi tiếp</option>
+            <option value="boost" ${rt === 'boost' ? 'selected' : ''}>🟡 Tăng cường</option>
+            <option value="loop" ${rt === 'loop' ? 'selected' : ''}>🔄 Vòng lại</option>
+          </select>
+        `;
+        const reasonInputHtml = (rt === 'boost' || rt === 'loop') ? `
+          <div style="width:100%; margin-top:4px;">
+            <input type="text" value="${this.escapeHtml(it.routeReason || '')}" placeholder="${rt === 'loop' ? '🔄 Lý do cần vòng lại củng cố (hiển thị cho phụ huynh)...' : '🟡 Lý do học thêm / tăng cường (hiển thị cho phụ huynh)...'}" onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'routeReason', this.value)" style="width:100%; box-sizing:border-box; padding:5px 10px; border:1.5px dashed ${rt === 'loop' ? '#F87171' : '#F59E0B'}; border-radius:8px; font-size:12px; font-weight:700; background:#FFFFFF; color:#2B2B2B;">
+          </div>
+        ` : '';
+
         if (it.mode === 'web') {
           return `
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:7px 10px;">
+              ${routeSelectHtml}
               <span style="font-family:monospace; font-size:11px; font-weight:900; background:#15803D; color:white; padding:2px 6px; border-radius:5px;">${this.escapeHtml(it.nodeId || 'WEB')}</span>
-              <span style="font-size:13px; font-weight:800; color:#166534; flex:1; min-width:160px;">${this.escapeHtml(it.title)}</span>
-              <input type="text" value="${this.escapeHtml(it.detail || '')}" placeholder="Ghi chú thêm (nếu có)..." onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'detail', this.value)" style="flex:1; min-width:140px; padding:5px 9px; border:1.5px solid #BBF7D0; border-radius:8px; font-size:12px; font-weight:700;">
+              <span style="font-size:13px; font-weight:800; color:#166534; flex:1; min-width:150px;">${this.escapeHtml(it.title)}</span>
+              <input type="text" value="${this.escapeHtml(it.detail || '')}" placeholder="Ghi chú thêm (nếu có)..." onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'detail', this.value)" style="flex:1; min-width:130px; padding:5px 9px; border:1.5px solid #BBF7D0; border-radius:8px; font-size:12px; font-weight:700;">
               <button type="button" onclick="window.curriculumUI.liveClassHub.removeHomeworkItem('${email}', '${it.id}')" style="background:#FEE2E2; color:#DC2626; border:none; padding:4px 8px; border-radius:6px; font-weight:900; cursor:pointer;">✕</button>
+              ${reasonInputHtml}
             </div>
           `;
         }
         return `
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#FAF5FF; border:1.5px solid #D8B4FE; border-radius:10px; padding:7px 10px;">
+            ${routeSelectHtml}
             <span style="font-size:11px; font-weight:900; background:#7E22CE; color:white; padding:2px 6px; border-radius:5px;">NGOÀI WEB</span>
-            <input type="text" value="${this.escapeHtml(it.title || '')}" placeholder="${this.escapeHtml(cat.placeholder)}" onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'title', this.value)" style="flex:2; min-width:200px; padding:6px 10px; border:1.5px solid #E9D5FF; border-radius:8px; font-size:12.5px; font-weight:700;">
-            <input type="text" value="${this.escapeHtml(it.url || '')}" placeholder="Link ngoài (nếu có)..." onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'url', this.value)" style="flex:1; min-width:140px; padding:6px 10px; border:1.5px solid #E9D5FF; border-radius:8px; font-size:12px; font-weight:700;">
+            <input type="text" value="${this.escapeHtml(it.title || '')}" placeholder="${this.escapeHtml(cat.placeholder)}" onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'title', this.value)" style="flex:2; min-width:190px; padding:6px 10px; border:1.5px solid #E9D5FF; border-radius:8px; font-size:12.5px; font-weight:700;">
+            <input type="text" value="${this.escapeHtml(it.url || '')}" placeholder="Link ngoài (nếu có)..." onchange="window.curriculumUI.liveClassHub.updateHomeworkItemField('${email}', '${it.id}', 'url', this.value)" style="flex:1; min-width:130px; padding:6px 10px; border:1.5px solid #E9D5FF; border-radius:8px; font-size:12px; font-weight:700;">
             <button type="button" onclick="window.curriculumUI.liveClassHub.removeHomeworkItem('${email}', '${it.id}')" style="background:#FEE2E2; color:#DC2626; border:none; padding:4px 8px; border-radius:6px; font-weight:900; cursor:pointer;">✕</button>
+            ${reasonInputHtml}
           </div>
         `;
       }).join('');

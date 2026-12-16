@@ -579,5 +579,38 @@ export const STAGE_2_NODES = [
     duration: { fast: 20, normal: 30, slow: 45 },
     coachHours: 0.5,
     tags: ["PWT2_DISCUSSION"]
-  }
+  },
+
+  // =========================================================================
+  // TỪ VỰNG 3000 TỪ THÔNG DỤNG (60 CHỦ ĐỀ - CORE 3000)
+  // =========================================================================
+  ...[
+    "Đồ dùng học tập", "Hành động", "Hoạt động thường ngày", "Chủ đề biển", "Số và phép tính",
+    "Mua sắm", "Phòng ngủ", "Tình bạn", "Nhà bếp", "Đồ trang sức",
+    "Môi trường", "Phòng khách", "Bệnh viện", "Máy tính", "Công việc nhà",
+    "Cửa hàng", "Giải trí", "Du lịch", "Tết Trung thu", "Thể thao",
+    "Quê hương", "Đám cưới", "Sân bay", "Sức khỏe & Bệnh lý", "Rau, củ, quả",
+    "Thời gian", "Giao thông & Phương tiện", "Cảm xúc, cảm giác", "Tính cách", "Đồ uống",
+    "Các loài hoa", "Phim ảnh", "Bóng đá", "Giáng sinh", "Đồ ăn & Món ngon",
+    "Âm nhạc & Nhạc cụ", "Tình yêu", "Nhà hàng & Khách sạn", "Trường học", "Màu sắc",
+    "Thời tiết", "Quần áo", "Bộ phận cơ thể", "Giáo dục & Đào tạo", "Gia đình",
+    "Trái cây", "Động vật", "Côn trùng", "Học tập", "Thực vật",
+    "Quốc gia", "Hải sản", "Năng lượng", "Nghề nghiệp", "Chế độ ăn uống",
+    "Thảm họa thiên nhiên", "Chỉ đường & Vị trí", "Phòng khách sạn", "Bưu điện", "Ngân hàng & Tài chính"
+  ].map((topic, i) => {
+    const u = i + 1;
+    const pad = String(u).padStart(2, '0');
+    return {
+      id: `S1_VOCAB3000_U${pad}`,
+      stage: "S1",
+      title: `3000 Từ Thông Dụng Unit ${u}: ${topic}`,
+      domain: "VOCABULARY",
+      vocabPack: "core_3000",
+      type: "PRACTICE",
+      url: `vocab/index-v.html?course=course_core_3000&unit=${u}`,
+      duration: { fast: 15, normal: 25, slow: 40 },
+      coachHours: 0,
+      tags: ["VOCAB_3000", `CORE3000_U${pad}`]
+    };
+  })
 ];

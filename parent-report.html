@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Báo cáo học tập hằng ngày — Trạm IELTS</title>
+  <title>Báo cáo & Bản đồ Lộ trình — Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/dark-theme.css">
   <style>
     :root {
       --bg-page: #F7F7F7;
@@ -23,8 +25,11 @@
       --duo-green: #58CC02;
       --duo-green-dark: #46A302;
       --duo-green-bg: #D7FFB8;
+      --duo-amber: #F59E0B;
+      --duo-amber-dark: #B45309;
       --duo-amber-bg: #FFF5D1;
       --duo-red: #FF4B4B;
+      --duo-red-dark: #B91C1C;
       --duo-red-bg: #FFDFE0;
       --tram-red: #8B1518;
     }
@@ -35,11 +40,11 @@
       background: var(--bg-page);
       color: var(--text-main);
       line-height: 1.55;
-      padding: 18px 14px 48px 14px;
+      padding: 16px 12px 56px 12px;
     }
 
     .report-container {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
       background: var(--bg-card);
       border-radius: 24px;
@@ -51,7 +56,7 @@
     .header-banner {
       background: var(--tram-red);
       color: #FFFFFF;
-      padding: 22px 24px;
+      padding: 20px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -61,87 +66,370 @@
     .header-banner h1 { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
     .header-banner p { font-size: 13.5px; opacity: 0.92; font-weight: 600; margin-top: 3px; }
 
-    .summary-strip {
-      padding: 16px 22px;
-      background: var(--duo-blue-bg);
+    /* Thanh chuyển chế độ xem & chọn buổi */
+    .mode-bar {
+      padding: 12px 20px;
+      background: var(--bg-subtle);
       border-bottom: 2px solid var(--border);
-      font-size: 14px;
-      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-tab-btn.active {
+      background: var(--duo-blue);
+      color: #FFFFFF;
+    }
+    .cycle-select {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
       color: var(--text-strong);
-      line-height: 1.55;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-bottom: 3px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 6px 11px;
+      max-width: 100%;
     }
 
+    .content-body { padding: 18px 20px 26px 20px; }
+
+    /* BẢN ĐỒ TỔNG KIỂU GRAB */
+    .grab-master-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-bottom: 5px solid var(--border-dark);
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .grab-master-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .grab-master-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text-strong);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .pace-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .master-road-wrap {
+      position: relative;
+      padding: 22px 0 8px 0;
+    }
+    .master-road-bg {
+      height: 14px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .master-road-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #58CC02 0%, #1CB0F6 100%);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .master-pin {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      font-size: 18px;
+      line-height: 1;
+      transition: left 0.4s ease;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.18));
+    }
+    .master-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .master-meta-row b { color: var(--text-strong); }
+
+    /* 4 CHỈ SỐ CHÍNH */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      padding: 18px 22px 6px 22px;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
     }
     .stat-box {
       background: var(--bg-subtle);
-      padding: 14px 12px;
+      padding: 12px 10px;
       border-radius: 16px;
       border: 2px solid var(--border);
       text-align: center;
     }
     .stat-label {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
     .stat-value {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 900;
       color: var(--text-strong);
-      margin-top: 4px;
-    }
-    .stat-sub {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
       margin-top: 3px;
     }
+    .stat-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
 
-    .content-body { padding: 18px 22px 24px 22px; }
-
-    .insight-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .insight-card {
-      border-radius: 16px;
-      padding: 14px 16px;
-      border: 2px solid var(--border);
-      background: var(--bg-card);
-    }
-    .insight-title {
-      font-size: 13px;
-      font-weight: 900;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .insight-list {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-      padding-left: 16px;
-    }
-    .insight-list li { margin-bottom: 4px; }
-
+    /* TỪNG ĐƯỜNG RAY KỸ NĂNG (SKILL TRACKS) */
     .section-title {
       font-size: 15px;
       font-weight: 900;
       color: var(--text-strong);
-      margin-bottom: 12px;
+      margin: 18px 0 11px 0;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
+    }
+    .section-title-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .skill-tracks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .track-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-dark);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+    .track-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .track-name-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .track-name {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--text-strong);
+    }
+    .track-target-pill {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+    }
+    .track-numbers {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .track-pct {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text-strong);
+    }
+    .track-ratio {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .delta-pill {
+      background: var(--duo-green-bg);
+      color: #2F6F00;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Thanh có nấc & ghim vị trí */
+    .track-bar-wrap {
+      position: relative;
+      padding: 16px 0 6px 0;
+    }
+    .track-bar-bg {
+      position: relative;
+      height: 12px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .track-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .track-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      z-index: 2;
+    }
+    .track-pin {
+      position: absolute;
+      top: -2px;
+      transform: translateX(-50%);
+      font-size: 15px;
+      line-height: 1;
+      z-index: 3;
+    }
+
+    /* Hàng nấc nhỏ (Sub-milestones) */
+    .milestones-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ms-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ms-chip.done {
+      background: var(--duo-green-bg);
+      border-color: #86EFAC;
+      color: #2F6F00;
+    }
+    .ms-chip.active {
+      background: var(--duo-blue-bg);
+      border-color: #7DD3FC;
+      color: #0369A1;
+    }
+    .ms-chip.loop {
+      background: var(--duo-red-bg);
+      border-color: #FCA5A5;
+      color: #B91C1C;
+    }
+
+    /* Callout Nhánh tăng cường 🟡 & Vòng lại 🔄 */
+    .route-callout {
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .route-callout.boost {
+      background: var(--duo-amber-bg);
+      border: 1.5px solid #FCD34D;
+      color: #78350F;
+    }
+    .route-callout.loop {
+      background: var(--duo-red-bg);
+      border: 1.5px solid #FCA5A5;
+      color: #991B1B;
+    }
+
+    /* KHỐI BUỔI HỌC & BTVN */
+    .info-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-dark);
+      border-radius: 18px;
+      padding: 15px 17px;
+      margin-bottom: 14px;
+    }
+    .info-card-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--text-strong);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hw-group-label {
+      font-size: 11.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin: 10px 0 6px 0;
+    }
+    .hw-item-row {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 11px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-strong);
     }
 
     .attempt-card {
@@ -149,22 +437,21 @@
       border: 2px solid var(--border);
       border-bottom: 4px solid var(--border-dark);
       border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
-    .attempt-info { flex: 1; min-width: 210px; }
-    .attempt-title { font-size: 14.5px; font-weight: 800; color: var(--text-strong); margin-top: 3px; }
-    .attempt-meta { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 3px; }
-
+    .attempt-info { flex: 1; min-width: 200px; }
+    .attempt-title { font-size: 14px; font-weight: 800; color: var(--text-strong); margin-top: 3px; }
+    .attempt-meta { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
     .score-pill {
       padding: 6px 12px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 900;
       text-align: center;
     }
@@ -173,7 +460,7 @@
       color: #FFFFFF !important;
       border-bottom: 3px solid var(--duo-blue-dark);
       text-decoration: none;
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 12px;
       font-weight: 800;
       font-size: 12.5px;
@@ -195,66 +482,83 @@
   <div class="report-container">
     <div class="header-banner" data-keep-color>
       <div>
-        <h1>Báo cáo học tập hằng ngày</h1>
+        <h1 id="reportHeading">Báo cáo sau buổi học & Bản đồ Lộ trình</h1>
         <p>Học sinh: <b id="displayStudentName">Đang tải...</b></p>
-        <p id="displayDate" style="font-size:12px; opacity:0.85;"></p>
+        <p id="displaySubHeader" style="font-size:12px; opacity:0.88;"></p>
       </div>
       <div id="headerBadge" data-keep-color style="background:rgba(255,255,255,0.18); padding:8px 14px; border-radius:14px; font-size:12.5px; font-weight:800;">
         Trạm IELTS • Real-time
       </div>
     </div>
 
-    <!-- TÓM TẮT DỄ HIỂU CHO PHỤ HUYNH -->
-    <div id="executiveSummaryBox" class="summary-strip" style="display:none;"></div>
-
-    <!-- 4 CHỈ SỐ CHÍNH -->
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-label">Bài hoàn thành</div>
-        <div class="stat-value" id="statCount">0</div>
-        <div class="stat-sub" id="statStatus">Đang kiểm tra</div>
+    <!-- THANH CHUYỂN CHẾ ĐỘ: SAU BUỔI HỌC vs THEO NGÀY -->
+    <div class="mode-bar">
+      <div class="mode-tabs">
+        <button type="button" id="tabBtnSession" class="mode-tab-btn active">🗺️ Báo cáo sau buổi học</button>
+        <button type="button" id="tabBtnDaily" class="mode-tab-btn">📅 Chi tiết theo ngày</button>
       </div>
-
-      <div class="stat-box">
-        <div class="stat-label">Thời gian học</div>
-        <div class="stat-value" id="statTotalTime">0 phút</div>
-        <div class="stat-sub" id="statPaceLabel">—</div>
-      </div>
-
-      <div class="stat-box">
-        <div class="stat-label">Hiệu quả TB</div>
-        <div class="stat-value" id="statAvgAccuracy" style="color:var(--duo-green-dark);">—</div>
-        <div class="stat-sub" id="statAccuracyNote">Độ chính xác</div>
-      </div>
-
-      <div class="stat-box">
-        <div class="stat-label">Gói học phí</div>
-        <div class="stat-value" id="statTuitionRemaining" style="color:var(--duo-blue-dark);">--/--</div>
-        <div class="stat-sub" id="statTuitionNote">Số buổi còn lại</div>
-      </div>
+      <select id="cycleSelector" class="cycle-select" style="display:none;"></select>
     </div>
 
     <div class="content-body">
-      <!-- PHÂN TÍCH ĐIỂM TỐT & CẦN LƯU Ý -->
-      <div id="insightSection" class="insight-grid" style="display:none;"></div>
-
-      <div class="section-title">
-        <span>📝</span>
-        <span>Chi tiết bài tập đã nộp hôm nay</span>
-      </div>
-
       <div id="loadingBox" class="loading-spinner">
-        ⏳ Đang tải báo cáo học tập...
+        ⏳ Đang tải bản đồ lộ trình & báo cáo học tập...
       </div>
 
-      <div id="attemptsList" style="display:none;"></div>
+      <!-- CHẾ ĐỘ 1: BÁO CÁO SAU BUỔI HỌC + BẢN ĐỒ GRAB -->
+      <div id="sessionModeView" style="display:none;">
+        <!-- Bản đồ Tổng kiểu Grab -->
+        <div id="grabMasterMount"></div>
 
-      <div id="homeworkMatchBox" style="display:none; margin-top:18px;"></div>
+        <!-- 4 chỉ số tổng quan nhanh -->
+        <div class="stats-grid" id="sessionStatsGrid">
+          <div class="stat-box">
+            <div class="stat-label">Tổng tiến độ</div>
+            <div class="stat-value" id="statOverallPct" style="color:var(--duo-blue-dark);">0%</div>
+            <div class="stat-sub" id="statOverallDelta">Tự động cập nhật</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Số buổi lộ trình</div>
+            <div class="stat-value" id="statRoadmapSessions">0</div>
+            <div class="stat-sub" id="statRoadmapSub">Cam kết đầu vào</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">BTVN buổi trước</div>
+            <div class="stat-value" id="statPrevHwPct" style="color:var(--duo-green-dark);">—</div>
+            <div class="stat-sub" id="statPrevHwSub">Tỷ lệ hoàn thành</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Gói học phí</div>
+            <div class="stat-value" id="statTuitionRemaining" style="color:var(--duo-blue-dark);">--/--</div>
+            <div class="stat-sub" id="statTuitionNote">Số buổi còn lại</div>
+          </div>
+        </div>
+
+        <!-- Bản đồ từng kỹ năng (Skill Tracks) -->
+        <div class="section-title">
+          <div class="section-title-left"><span>📍</span><span>Bản đồ từng kỹ năng (Theo mục tiêu cá nhân)</span></div>
+          <span id="overallTargetBadge" data-keep-color style="background:var(--duo-blue-bg); color:#1899D6; font-size:11.5px; font-weight:900; padding:4px 10px; border-radius:999px;"></span>
+        </div>
+        <div id="skillTracksMount" class="skill-tracks-list"></div>
+
+        <!-- Chi tiết buổi học đã chọn -->
+        <div id="sessionDetailsMount"></div>
+      </div>
+
+      <!-- CHẾ ĐỘ 2: CHI TIẾT BÀI NỘP THEO NGÀY (GIỮ NGUYÊN TƯƠNG THÍCH LINK CŨ) -->
+      <div id="dailyModeView" style="display:none;">
+        <div id="dailySummaryBox" style="padding:14px 16px; background:var(--duo-blue-bg); border:2px solid var(--border); border-radius:16px; font-size:13.5px; font-weight:700; color:var(--text-strong); margin-bottom:14px; display:none;"></div>
+        <div class="section-title">
+          <div class="section-title-left"><span>📝</span><span id="dailyListHeading">Chi tiết bài tập đã nộp</span></div>
+          <input type="date" id="dailyDatePicker" class="cycle-select">
+        </div>
+        <div id="dailyAttemptsList"></div>
+      </div>
 
       <div id="emptyBox" class="empty-state" style="display:none;">
         <div style="font-size:36px; margin-bottom:8px;">📭</div>
-        <p style="font-weight:800; color:var(--text-strong); font-size:15px;">Chưa ghi nhận bài nộp nào trong ngày này.</p>
-        <p style="font-size:13px; margin-top:4px;">Nếu con vừa nộp bài, Ba/Mẹ vui lòng tải lại trang sau ít phút nhé!</p>
+        <p style="font-weight:800; color:var(--text-strong); font-size:15px;">Chưa ghi nhận dữ liệu học tập nào.</p>
+        <p style="font-size:13px; margin-top:4px;">Nếu con vừa kết thúc buổi học hoặc nộp bài, Ba/Mẹ vui lòng tải lại trang sau ít phút nhé!</p>
       </div>
     </div>
   </div>
@@ -263,117 +567,22 @@
     import { CONFIG } from './js/config.js';
     import { FirebaseSync } from './js/firebase-sync.js';
     import { LiveSessionStore } from './curriculum-system/engine-core/live-session-store.js';
+    import { SkillTrackEngine } from './curriculum-system/engine-core/skill-track-engine.js';
 
     let latestAttempts = [];
     let latestRoadmap = null;
+    let latestTuition = null;
+    let currentEmail = '';
+    let selectedCycleId = '';
+    let selectedDate = '';
+    let activeTab = 'session'; // 'session' | 'daily'
 
-    function parseMinutesFromTimeSpent(raw) {
-      const s = String(raw || '').trim().toLowerCase();
-      if (!s || s === 'n/a') return 0;
-      let totalMins = 0;
-      const hMatch = s.match(/(\d+)\s*(h|giờ|g)/);
-      const mMatch = s.match(/(\d+)\s*(m|phút|p)/);
-      const secMatch = s.match(/(\d+)\s*(s|giây)/);
-      if (hMatch) totalMins += Number(hMatch[1]) * 60;
-      if (mMatch) totalMins += Number(mMatch[1]);
-      if (secMatch) totalMins += Number(secMatch[1]) / 60;
-      if (!hMatch && !mMatch && !secMatch) {
-        const mmss = s.match(/^(\d{1,2}):(\d{2})$/);
-        if (mmss) totalMins = Number(mmss[1]) + Number(mmss[2]) / 60;
-      }
-      return totalMins;
-    }
-
-    function parseAccuracyPercent(scoreVal) {
-      const s = String(scoreVal || '').trim();
-      if (!s) return null;
-      const pctMatch = s.match(/(\d+(?:\.\d+)?)\s*%/);
-      if (pctMatch) return Math.min(100, Math.round(Number(pctMatch[1])));
-      const fracMatch = s.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
-      if (fracMatch) {
-        const num = Number(fracMatch[1]);
-        const den = Number(fracMatch[2]);
-        if (den > 0) return Math.min(100, Math.round((num / den) * 100));
-      }
-      const bandMatch = s.match(/band\s*(\d+(?:\.\d+)?)/i);
-      if (bandMatch) {
-        const b = Number(bandMatch[1]);
-        if (b >= 0 && b <= 9) return Math.round((b / 9) * 100);
-      }
-      return null;
-    }
-
-    function detectSkillLabel(att) {
-      const t = `${att.testTitle || ''} ${att.pageUrl || ''}`.toLowerCase();
-      if (t.includes('vocab') || t.includes('từ vựng')) return 'Từ vựng';
-      if (t.includes('grammar') || t.includes('ngữ pháp')) return 'Ngữ pháp';
-      if (t.includes('listening') || t.includes('nghe')) return 'Listening';
-      if (t.includes('reading') || t.includes('đọc')) return 'Reading';
-      if (t.includes('writing') || t.includes('task 1') || t.includes('task 2')) return 'Writing';
-      if (t.includes('speaking') || t.includes('nói')) return 'Speaking';
-      return 'Luyện tập';
-    }
-
-    async function loadDailyReport() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const email = (urlParams.get('email') || '').toLowerCase().trim();
-      const now = new Date();
-      const localToday = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      const targetDate = urlParams.get('date') || localToday;
-
-      document.getElementById('displayDate').innerText = `Ngày báo cáo: ${targetDate}`;
-
-      if (!email) {
-        document.getElementById('loadingBox').style.display = 'none';
-        document.getElementById('emptyBox').style.display = 'block';
-        document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:800;">⚠️ Đường dẫn thiếu thông tin học sinh.</p>';
-        return;
-      }
-
-      loadTuitionInfo(email);
-
-      const filterByTargetDate = (list) => (list || []).filter(item => {
-        const dk = FirebaseSync.extractDateKeyFromAttempt(item);
-        if (dk === targetDate) return true;
-        return String(item.timestamp || item.date || '').includes(targetDate);
-      });
-
-      try {
-        await FirebaseSync.migrateFromDriveIfNeeded(email, CONFIG.DRIVE_STORAGE_URL);
-
-        FirebaseSync.subscribeAttempts(email, (allAttempts) => {
-          latestAttempts = allAttempts || [];
-          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
-        });
-
-        FirebaseSync.subscribeRoadmap(email, (roadmap) => {
-          latestRoadmap = roadmap ? LiveSessionStore.normalizeStudentRoadmap(roadmap, email) : null;
-          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
-        });
-
-        const [initAttempts, initRoadmap] = await Promise.all([
-          FirebaseSync.getAttempts(email),
-          FirebaseSync.getRoadmap(email)
-        ]);
-        latestAttempts = initAttempts || [];
-        latestRoadmap = initRoadmap ? LiveSessionStore.normalizeStudentRoadmap(initRoadmap, email) : null;
-        renderReport(filterByTargetDate(latestAttempts), email, targetDate);
-      } catch (err) {
-        try {
-          const response = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'get_student_history', email })
-          });
-          const data = await response.json();
-          latestAttempts = data.attempts || [];
-          renderReport(filterByTargetDate(latestAttempts), email, targetDate);
-        } catch (e2) {
-          document.getElementById('loadingBox').style.display = 'none';
-          document.getElementById('emptyBox').style.display = 'block';
-          document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:700;">⚠️ Không thể kết nối máy chủ. Vui lòng thử lại sau.</p>';
-        }
-      }
+    function escapeHtml(str = '') {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     async function loadTuitionInfo(email) {
@@ -385,234 +594,420 @@
         });
         const data = await res.json();
         if (data && data.success && data.tuition) {
-          const t = data.tuition;
+          latestTuition = data.tuition;
           const remEl = document.getElementById('statTuitionRemaining');
           const noteEl = document.getElementById('statTuitionNote');
           if (remEl) {
-            remEl.innerText = `${t.remainingSessions}/${t.paidSessions} buổi`;
-            remEl.style.color = t.isExpired ? '#FF4B4B' : '#46A302';
+            remEl.innerText = `${latestTuition.remainingSessions}/${latestTuition.paidSessions} buổi`;
+            remEl.style.color = latestTuition.isExpired ? '#FF4B4B' : '#46A302';
           }
-          if (noteEl) noteEl.innerText = t.isExpired ? '⚠️ Tới hạn học phí' : (t.packageName || 'Đang theo học');
+          if (noteEl) {
+            noteEl.innerText = latestTuition.isExpired ? '⚠️ Tới hạn học phí' : (latestTuition.packageName || 'Đang theo học');
+          }
+          renderAll();
         }
       } catch (e) {}
     }
 
-    function getAssignedTasksSnapshot(roadmap) {
-      const cycle = LiveSessionStore.getLatestLiveCycle(roadmap);
-      if (!cycle) return { cycle: null, assignedUrls: new Set(), pendingTasks: [] };
-      const assignedUrls = new Set();
-      const pendingTasks = [];
-      const doneUrls = new Set(
-        (latestAttempts || [])
-          .filter(a => LiveSessionStore.isAttemptInCycle(a, cycle))
-          .map(a => LiveSessionStore.normalizeUrlForMatch(a.pageUrl || ''))
-          .filter(Boolean)
-      );
-
-      (cycle.homework_schedule || []).forEach((day, dIdx) => {
-        if (day?.isHidden) return;
-        const isOverdue = LiveSessionStore.isDayOverdue(day, cycle.createdAt, dIdx, LiveSessionStore.getTodayDateKey());
-        (day.tasks || []).forEach(task => {
-          if (task.taskType === 'range_group' && Array.isArray(task.items)) {
-            task.items.forEach(sub => {
-              const nu = LiveSessionStore.normalizeUrlForMatch(sub.url || '');
-              if (nu) assignedUrls.add(nu);
-              const isDone = nu && [...doneUrls].some(u => u === nu || u.endsWith(nu) || nu.endsWith(u));
-              if (!isDone) pendingTasks.push({ dayLabel: day.dayLabel, title: sub.title || task.label, isOverdue });
-            });
-          } else if (task.taskType === 'custom_task') {
-            if (!task.completed) pendingTasks.push({ dayLabel: day.dayLabel, title: task.label, isOverdue });
-          } else {
-            const targetUrl = task.taskType === 'assigned' ? task.url : task.pickedUrl;
-            const nu = LiveSessionStore.normalizeUrlForMatch(targetUrl || '');
-            if (nu) assignedUrls.add(nu);
-            const isDone = (nu && [...doneUrls].some(u => u === nu || u.endsWith(nu) || nu.endsWith(u))) || !!task.autoMatched;
-            if (!isDone) pendingTasks.push({ dayLabel: day.dayLabel, title: task.pickedTitle || task.label, isOverdue });
-          }
-        });
-      });
-      return { cycle, assignedUrls, pendingTasks };
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.getElementById('tabBtnSession')?.classList.toggle('active', tab === 'session');
+      document.getElementById('tabBtnDaily')?.classList.toggle('active', tab === 'daily');
+      document.getElementById('sessionModeView').style.display = tab === 'session' ? 'block' : 'none';
+      document.getElementById('dailyModeView').style.display = tab === 'daily' ? 'block' : 'none';
+      const sel = document.getElementById('cycleSelector');
+      if (sel) sel.style.display = (tab === 'session' && (latestRoadmap?.live_session_log?.length || 0) > 0) ? 'inline-block' : 'none';
+      renderAll();
     }
 
-    function renderReport(attempts, email, targetDate) {
-      document.getElementById('loadingBox').style.display = 'none';
-      const listContainer = document.getElementById('attemptsList');
-      const emptyBox = document.getElementById('emptyBox');
-      const matchBox = document.getElementById('homeworkMatchBox');
-      const summaryBox = document.getElementById('executiveSummaryBox');
-      const insightSection = document.getElementById('insightSection');
+    function renderGrabMaster(snap) {
+      const ov = snap.overall;
+      const pinLeft = Math.min(97, Math.max(3, ov.percent));
+      const sesInfo = ov.sessionsTotal > 0
+        ? `Đã học <b>${ov.sessionsCompleted}/${ov.sessionsTotal} buổi</b> (${ov.sessionPercent}%) • Còn <b>${ov.sessionsRemaining} buổi</b>`
+        : `Đã học <b>${ov.sessionsCompleted} buổi</b>`;
 
-      const { cycle, assignedUrls, pendingTasks } = getAssignedTasksSnapshot(latestRoadmap);
-      const studentName = (attempts?.[0]?.studentName) || (latestAttempts?.[0]?.studentName) || email;
-      document.getElementById('displayStudentName').innerText = studentName;
+      document.getElementById('grabMasterMount').innerHTML = `
+        <div class="grab-master-card">
+          <div class="grab-master-top">
+            <div class="grab-master-title">
+              <span>🗺️</span>
+              <span>Tiến độ tổng lộ trình: <span style="color:var(--duo-blue-dark); font-size:18px;">${ov.percent}%</span></span>
+            </div>
+            <span class="pace-pill" data-keep-color style="background:${ov.paceBg}; color:${ov.paceColor};">
+              ${escapeHtml(ov.paceBadgeText)}
+            </span>
+          </div>
 
-      if (!attempts || attempts.length === 0) {
-        listContainer.style.display = 'none';
-        summaryBox.style.display = 'none';
-        insightSection.style.display = 'none';
-        emptyBox.style.display = 'block';
-        document.getElementById('statCount').innerText = '0';
-        document.getElementById('statStatus').innerText = 'Chưa nộp bài';
-        document.getElementById('statTotalTime').innerText = '0 phút';
-        document.getElementById('statPaceLabel').innerText = '—';
-        document.getElementById('statAvgAccuracy').innerText = '—';
-        document.getElementById('statAccuracyNote').innerText = 'Chưa có dữ liệu';
+          <div class="master-road-wrap">
+            <div class="master-pin" style="left:${pinLeft}%;" title="Vị trí hiện tại: ${ov.percent}%">📍</div>
+            <div class="master-road-bg">
+              <div class="master-road-fill" style="width:${ov.percent}%;"></div>
+            </div>
+          </div>
+
+          <div class="master-meta-row">
+            <span>${sesInfo}</span>
+            <span>${ov.totalDeltaUnits > 0 ? `<b style="color:#46A302;">🟢 +${ov.totalDeltaUnits} bài/unit tăng thêm buổi này</b>` : `Mục tiêu tổng: <b>Band ${snap.targets.overall.toFixed(1)}</b>`}</span>
+          </div>
+        </div>
+      `;
+
+      // Cập nhật 4 chỉ số nhanh
+      document.getElementById('statOverallPct').innerText = `${ov.percent}%`;
+      document.getElementById('statOverallDelta').innerText = ov.totalDeltaUnits > 0
+        ? `+${ov.totalDeltaUnits} bài/unit buổi này`
+        : `${ov.totalDoneAll}/${ov.totalTargetAll} mục tiêu`;
+
+      document.getElementById('statRoadmapSessions').innerText = ov.sessionsTotal > 0
+        ? `${ov.sessionsCompleted}/${ov.sessionsTotal}`
+        : `${ov.sessionsCompleted} buổi`;
+      document.getElementById('statRoadmapSub').innerText = ov.sessionsTotal > 0
+        ? `Còn ${ov.sessionsRemaining} buổi`
+        : 'Đang tích lũy';
+
+      const prevHw = snap.prevCycleHomework;
+      if (prevHw && prevHw.totalCount > 0) {
+        const el = document.getElementById('statPrevHwPct');
+        el.innerText = `${prevHw.completionPercent}%`;
+        el.style.color = prevHw.completionPercent >= 80 ? '#46A302' : (prevHw.completionPercent >= 50 ? '#D97706' : '#FF4B4B');
+        document.getElementById('statPrevHwSub').innerText = `Xong ${prevHw.doneCount}/${prevHw.totalCount} bài${prevHw.avgAccuracy !== null ? ` • TB ${prevHw.avgAccuracy}%` : ''}`;
       } else {
-        emptyBox.style.display = 'none';
-        document.getElementById('statCount').innerText = attempts.length;
-        document.getElementById('statStatus').innerText = '✓ Có học hôm nay';
-        document.getElementById('statStatus').style.color = '#46A302';
-
-        // TÍNH THỜI GIAN HỌC, ĐỘ CHÍNH XÁC & TỐC ĐỘ
-        let totalMins = 0;
-        const pctScores = [];
-        const strengths = [];
-        const focusAreas = [];
-
-        attempts.forEach(att => {
-          const mins = parseMinutesFromTimeSpent(att.timeSpent);
-          totalMins += mins;
-          const pct = parseAccuracyPercent(att.score || att.scoreStr);
-          const skill = detectSkillLabel(att);
-          const title = att.testTitle || att.testId || 'Bài tập';
-          if (pct !== null) {
-            pctScores.push(pct);
-            if (pct >= 75) strengths.push(`${skill}: ${title} (${pct}%)`);
-            else focusAreas.push(`${skill}: ${title} (${pct}%) — nên xem lại câu sai`);
-          }
-        });
-
-        const roundedMins = Math.round(totalMins);
-        const avgPct = pctScores.length > 0 ? Math.round(pctScores.reduce((a, b) => a + b, 0) / pctScores.length) : null;
-        const avgMinsPerTask = attempts.length > 0 && roundedMins > 0 ? Math.round(roundedMins / attempts.length) : 0;
-
-        document.getElementById('statTotalTime').innerText = roundedMins > 0 ? `${roundedMins} phút` : `${attempts.length} phiên`;
-        let paceText = 'Ổn định';
-        if (avgMinsPerTask > 0) {
-          if (avgMinsPerTask <= 15 && (avgPct === null || avgPct >= 75)) paceText = 'Nhanh & chắc';
-          else if (avgMinsPerTask <= 25) paceText = `Đều (${avgMinsPerTask}p/bài)`;
-          else paceText = `Cần tăng tốc (${avgMinsPerTask}p/bài)`;
-        }
-        document.getElementById('statPaceLabel').innerText = paceText;
-
-        const accEl = document.getElementById('statAvgAccuracy');
-        const accNote = document.getElementById('statAccuracyNote');
-        if (avgPct !== null) {
-          accEl.innerText = `${avgPct}%`;
-          accEl.style.color = avgPct >= 75 ? '#46A302' : (avgPct >= 55 ? '#D97706' : '#FF4B4B');
-          accNote.innerText = avgPct >= 80 ? 'Rất tốt' : (avgPct >= 65 ? 'Khá tốt' : 'Cần củng cố thêm');
-        } else {
-          accEl.innerText = 'Đã nộp';
-          accNote.innerText = 'Bài tự luận / thực hành';
-        }
-
-        // NHẬN XÉT TỔNG QUAN 1 CÂU DỄ HIỂU CHO BA MẸ
-        summaryBox.style.display = 'block';
-        const timePhrase = roundedMins > 0 ? ` trong khoảng <b>${roundedMins} phút</b>` : '';
-        const accPhrase = avgPct !== null ? `, độ chính xác trung bình đạt <b>${avgPct}%</b>` : '';
-        const evalPhrase = avgPct !== null
-          ? (avgPct >= 75 ? 'Hiệu quả buổi học hôm nay <b>rất tích cực</b>.' : 'Con đã hoàn thành bài, cần ôn kỹ lại các câu sai để tăng độ chắc chắn.')
-          : 'Con duy trì đều đặn tinh thần tự học hôm nay.';
-        summaryBox.innerHTML = `💡 <b>Tóm tắt hôm nay:</b> Con hoàn thành <b>${attempts.length} bài tập</b>${timePhrase}${accPhrase}. ${evalPhrase}`;
-
-        // KHỐI ĐIỂM TỐT & CẦN CẢI THIỆN
-        if (strengths.length > 0 || focusAreas.length > 0) {
-          insightSection.style.display = 'grid';
-          insightSection.innerHTML = `
-            <div class="insight-card">
-              <div class="insight-title" style="color:#46A302;">✅ Điểm làm tốt hôm nay</div>
-              ${strengths.length > 0
-                ? `<ul class="insight-list">${strengths.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>`
-                : `<div style="font-size:13px; color:var(--text-muted); font-weight:600;">Con duy trì nộp bài đều đặn hôm nay.</div>`}
-            </div>
-            <div class="insight-card">
-              <div class="insight-title" style="color:#D97706;">📌 Cần lưu ý / Ôn thêm</div>
-              ${focusAreas.length > 0
-                ? `<ul class="insight-list">${focusAreas.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>`
-                : `<div style="font-size:13px; color:var(--text-muted); font-weight:600;">Không có bài nào dưới 75% — tiếp tục giữ phong độ!</div>`}
-            </div>
-          `;
-        } else {
-          insightSection.style.display = 'none';
-        }
-
-        // DANH SÁCH CHI TIẾT BÀI LÀM
-        listContainer.innerHTML = '';
-        attempts.forEach(att => {
-          const title = att.testTitle || att.testId || att.title || 'Bài luyện tập';
-          const score = att.score || att.scoreStr || 'Đã nộp';
-          const pct = parseAccuracyPercent(score);
-          const time = att.timestamp || '';
-          const spent = att.timeSpent ? ` • Làm trong: ${att.timeSpent}` : '';
-          const normUrl = LiveSessionStore.normalizeUrlForMatch(att.pageUrl || att.testUrl || '');
-          const isMatchedHomework = normUrl && [...assignedUrls].some(u => u && (normUrl === u || normUrl.endsWith(u) || u.endsWith(normUrl)));
-
-          let detailUrl = '#';
-          if (att.testUrl || att.pageUrl) {
-            const base = att.testUrl || att.pageUrl;
-            const sep = base.includes('?') ? '&' : '?';
-            detailUrl = `${base}${sep}mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
-          } else {
-            const isListening = (title.toLowerCase().includes('lis') || title.toLowerCase().includes('nghe'));
-            const folder = isListening ? 'listening/listening.html' : 'reading/reading.html';
-            detailUrl = `${folder}?mode=parent&email=${encodeURIComponent(email)}&attemptId=${encodeURIComponent(att.id)}`;
-          }
-
-          const pillBg = pct === null ? 'var(--duo-blue-bg)' : (pct >= 75 ? 'var(--duo-green-bg)' : (pct >= 55 ? 'var(--duo-amber-bg)' : 'var(--duo-red-bg)'));
-          const pillColor = pct === null ? '#1899D6' : (pct >= 75 ? '#2F6F00' : (pct >= 55 ? '#9A6700' : '#B91C1C'));
-
-          const matchBadge = cycle
-            ? (isMatchedHomework
-                ? '<span data-keep-color style="display:inline-block; background:var(--duo-green-bg); color:#2F6F00; font-size:11px; font-weight:800; padding:2px 8px; border-radius:8px;">✅ Đúng BTVN thầy giao</span>'
-                : '<span data-keep-color style="display:inline-block; background:var(--duo-amber-bg); color:#9A6700; font-size:11px; font-weight:800; padding:2px 8px; border-radius:8px;">⭐ Tự luyện thêm</span>')
-            : '';
-
-          const card = document.createElement('div');
-          card.className = 'attempt-card';
-          card.innerHTML = `
-            <div class="attempt-info">
-              ${matchBadge}
-              <div class="attempt-title">${title}</div>
-              <div class="attempt-meta">🕒 ${time}${spent}</div>
-            </div>
-            <div style="display:flex; align-items:center; gap:10px;">
-              <div class="score-pill" data-keep-color style="background:${pillBg}; color:${pillColor};">${score}</div>
-              <a href="${detailUrl}" class="btn-view-detail" target="_blank">Xem bài →</a>
-            </div>
-          `;
-          listContainer.appendChild(card);
-        });
-        listContainer.style.display = 'block';
+        document.getElementById('statPrevHwPct').innerText = '—';
+        document.getElementById('statPrevHwSub').innerText = 'Buổi đầu / chưa có';
       }
 
-      if (matchBox && cycle) {
-        const overduePending = pendingTasks.filter(x => x.isOverdue);
-        matchBox.style.display = 'block';
-        matchBox.innerHTML = `
-          <div style="background:var(--bg-subtle); border:2px solid var(--border); border-radius:16px; padding:16px;">
-            <div style="font-size:14px; font-weight:900; color:var(--text-strong); margin-bottom:8px;">
-              📋 Tiến độ bài tập về nhà (${cycle.sessionTitle || 'Tuần này'})
+      document.getElementById('overallTargetBadge').innerText = `Mục tiêu: R ${snap.targets.reading.toFixed(1)} • L ${snap.targets.listening.toFixed(1)} • W ${snap.targets.writing.toFixed(1)} • S ${snap.targets.speaking.toFixed(1)}`;
+    }
+
+    function renderSkillTracks(snap) {
+      const mount = document.getElementById('skillTracksMount');
+      mount.innerHTML = (snap.tracks || []).map(tr => {
+        const pinLeft = Math.min(97, Math.max(3, tr.percent));
+
+        // Tính vị trí các vạch chia nấc (ticks) trên thanh theo tỷ trọng total của từng nấc
+        let accTotal = 0;
+        const ticksHtml = [];
+        for (let i = 0; i < tr.milestones.length - 1; i++) {
+          accTotal += tr.milestones[i].total;
+          const leftPct = tr.total > 0 ? Math.round((accTotal / tr.total) * 100) : 0;
+          if (leftPct > 2 && leftPct < 98) {
+            ticksHtml.push(`<div class="track-tick" style="left:${leftPct}%;"></div>`);
+          }
+        }
+
+        const deltaBadge = tr.deltaUnits > 0
+          ? `<span class="delta-pill" data-keep-color>+${tr.deltaPercent > 0 ? `${tr.deltaPercent}% • ` : ''}+${tr.deltaUnits} ${tr.unitName}</span>`
+          : (tr.activeLoop
+              ? `<span data-keep-color style="background:var(--duo-red-bg); color:#B91C1C; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">🔄 Đang củng cố</span>`
+              : '');
+
+        const milestonesHtml = tr.milestones.map(ms => {
+          const icon = ms.status === 'done' ? '✅' : (ms.status === 'loop' ? '🔄' : (ms.status === 'active' ? '📍' : '○'));
+          return `<span class="ms-chip ${ms.status}">${icon} ${escapeHtml(ms.label)}: ${ms.done}/${ms.total}</span>`;
+        }).join('');
+
+        // Callout nhánh tăng cường 🟡 (học thêm ngoài lộ trình chính)
+        const boostCallout = tr.activeBoost ? `
+          <div class="route-callout boost" data-keep-color>
+            <div><b>🟡 Nhánh tăng cường (học thêm):</b> Đã xong <b>${tr.activeBoost.done}/${tr.activeBoost.total}</b> bài bổ trợ</div>
+            ${tr.activeBoost.reasons.length > 0 ? `<div style="margin-top:2px;">↳ <b>Lý do:</b> ${escapeHtml(tr.activeBoost.reasons.join('; '))}</div>` : ''}
+          </div>
+        ` : '';
+
+        // Callout vòng lại củng cố 🔄 (vòng lại nấc cũ khi chưa đạt kỳ vọng)
+        const loopCallout = tr.activeLoop ? `
+          <div class="route-callout loop" data-keep-color>
+            <div><b>🔄 Vòng lại củng cố:</b> Đang xử lý <b>${tr.activeLoop.done}/${tr.activeLoop.total}</b> bài củng cố để giữ chắc nền trước khi lên tiếp</div>
+            ${tr.activeLoop.reasons.length > 0 ? `<div style="margin-top:2px;">↳ <b>Nguyên nhân & Phương án:</b> ${escapeHtml(tr.activeLoop.reasons.join('; '))}</div>` : ''}
+          </div>
+        ` : '';
+
+        return `
+          <div class="track-card">
+            <div class="track-header">
+              <div class="track-name-group">
+                <span style="font-size:17px;">${tr.icon}</span>
+                <span class="track-name">${escapeHtml(tr.label)}</span>
+                <span class="track-target-pill" data-keep-color style="background:${tr.bgColor}; color:${tr.accentDark}; border-color:${tr.accentColor}40;">
+                  ${escapeHtml(tr.targetLabel)}
+                </span>
+              </div>
+              <div class="track-numbers">
+                <span class="track-pct">${tr.percent}%</span>
+                <span class="track-ratio">(${tr.done}/${tr.total} ${tr.unitName})</span>
+                ${deltaBadge}
+              </div>
             </div>
-            ${pendingTasks.length === 0 ? `
-              <div style="font-size:13px; color:#46A302; font-weight:800;">✅ Con đã hoàn thành toàn bộ bài tập về nhà được giao trong buổi này.</div>
-            ` : `
-              <div style="font-size:13px; color:${overduePending.length > 0 ? '#FF4B4B' : '#9A6700'}; font-weight:800; margin-bottom:8px;">
-                ⏳ Còn <b>${pendingTasks.length}</b> bài chưa làm${overduePending.length > 0 ? ` (${overduePending.length} bài quá hạn cần làm bù)` : ''}:
+
+            <div class="track-bar-wrap">
+              <div class="track-pin" style="left:${pinLeft}%;">📍</div>
+              <div class="track-bar-bg">
+                <div class="track-bar-fill" style="width:${tr.percent}%; background:${tr.accentColor};"></div>
+                ${ticksHtml.join('')}
               </div>
-              <div style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
-                ${pendingTasks.map(p => `
-                  <div style="background:var(--bg-card); border:1.5px solid ${p.isOverdue ? '#FF4B4B' : 'var(--border)'}; padding:8px 11px; border-radius:10px; font-size:12.5px; font-weight:700; color:var(--text-strong);">
-                    ${p.isOverdue ? '🔴 [Làm bù]' : '⏳ [Chưa làm]'} <b>${p.dayLabel}:</b> ${p.title}
-                  </div>
-                `).join('')}
-              </div>
-            `}
+            </div>
+
+            <div class="milestones-row">${milestonesHtml}</div>
+            ${boostCallout}
+            ${loopCallout}
           </div>
         `;
+      }).join('');
+    }
+
+    function renderSessionDetails(snap) {
+      const mount = document.getElementById('sessionDetailsMount');
+      const cycle = snap.currentCycle;
+      if (!cycle) {
+        mount.innerHTML = `
+          <div class="info-card" style="text-align:center; color:var(--text-muted); font-weight:700;">
+            Chưa có phiếu tổng kết buổi học nào được lưu. Khi kết thúc buổi học trên lớp, chi tiết nội dung & BTVN sẽ hiển thị tại đây.
+          </div>
+        `;
+        return;
+      }
+
+      const startStr = cycle.startedAt ? LiveSessionStore.formatDateTimeVN(cycle.startedAt) : LiveSessionStore.formatDateTimeVN(cycle.createdAt);
+      const autoList = cycle.inClassAutoCaptured || [];
+      const allTasks = [];
+      (cycle.homework_schedule || []).forEach(day => {
+        if (!day?.isHidden) (day.tasks || []).forEach(t => allTasks.push(t));
+      });
+      const forwardTasks = allTasks.filter(t => (t.routeType || 'forward') === 'forward');
+      const boostTasks = allTasks.filter(t => t.routeType === 'boost');
+      const loopTasks = allTasks.filter(t => t.routeType === 'loop');
+
+      const renderHwRows = (list) => list.map((t, i) => `
+        <div class="hw-item-row">
+          <div><b>${i + 1}.</b> ${escapeHtml(t.pickedTitle || t.label)}</div>
+          ${t.routeReason ? `<div style="font-size:12px; color:#9A6700; margin-top:3px;">↳ Lý do: ${escapeHtml(t.routeReason)}</div>` : ''}
+        </div>
+      `).join('');
+
+      const prevHw = snap.prevCycleHomework;
+      const prevHwHtml = (prevHw && prevHw.totalCount > 0) ? `
+        <div class="info-card">
+          <div class="info-card-title">
+            <span>📌 Kết quả BTVN buổi trước (${escapeHtml(prevHw.sessionTitle)})</span>
+            <span data-keep-color style="background:${prevHw.completionPercent >= 80 ? 'var(--duo-green-bg)' : 'var(--duo-amber-bg)'}; color:${prevHw.completionPercent >= 80 ? '#2F6F00' : '#9A6700'}; font-size:12px; padding:3px 10px; border-radius:999px;">
+              Hoàn thành ${prevHw.doneCount}/${prevHw.totalCount} (${prevHw.completionPercent}%)${prevHw.avgAccuracy !== null ? ` • TB ${prevHw.avgAccuracy}%` : ''}
+            </span>
+          </div>
+          ${prevHw.pendingList.length === 0
+            ? `<div style="font-size:13px; color:#46A302; font-weight:800;">✅ Con đã hoàn thành toàn bộ bài tập về nhà buổi trước.</div>`
+            : `<div style="font-size:12.5px; color:#B91C1C; font-weight:800; margin-bottom:6px;">⏳ Còn ${prevHw.pendingList.length} bài chưa hoàn thành:</div>
+               ${prevHw.pendingList.map(p => `<div class="hw-item-row" style="border-color:#FCA5A5;">• ${escapeHtml(p.label)}</div>`).join('')}`
+          }
+        </div>
+      ` : '';
+
+      mount.innerHTML = `
+        <div class="section-title">
+          <div class="section-title-left"><span>📚</span><span>Chi tiết ${escapeHtml(cycle.sessionTitle)}</span></div>
+          <span style="font-size:12px; color:var(--text-muted); font-weight:700;">🕒 ${escapeHtml(startStr)}</span>
+        </div>
+
+        ${prevHwHtml}
+
+        <div class="info-card">
+          <div class="info-card-title"><span>✅ Đã học & thực hành trên lớp</span></div>
+          ${cycle.inClassLearnedNotes ? `<div style="font-size:13.5px; font-weight:700; color:var(--text-strong); white-space:pre-line; margin-bottom:8px;">${escapeHtml(cycle.inClassLearnedNotes)}</div>` : ''}
+          ${autoList.map(a => `<div class="hw-item-row">✓ ${escapeHtml(a.title)} — <b style="color:var(--duo-blue-dark);">${escapeHtml(a.score)}</b></div>`).join('')}
+          ${cycle.inClassManualWork ? `<div class="hw-item-row">📂 ${escapeHtml(cycle.inClassManualWork)}</div>` : ''}
+          ${(!cycle.inClassLearnedNotes && autoList.length === 0 && !cycle.inClassManualWork) ? `<div style="font-size:13px; color:var(--text-muted); font-weight:600;">Đã ghi nhận tham gia buổi học đầy đủ.</div>` : ''}
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">
+            <span>🎯 Bài tập về nhà cho buổi tiếp theo (${allTasks.length} mục)</span>
+            <span style="font-size:12px; color:#B91C1C; font-weight:800;">⏰ Hạn: ${escapeHtml(cycle.nextSessionLabel || 'Buổi kế tiếp')}</span>
+          </div>
+          ${allTasks.length === 0 ? `<div style="font-size:13px; color:var(--text-muted); font-weight:700;">Buổi này không có bài tập về nhà.</div>` : `
+            ${forwardTasks.length > 0 ? `<div class="hw-group-label" style="color:#46A302;">🟢 Phần đi tiếp lộ trình (${forwardTasks.length})</div>${renderHwRows(forwardTasks)}` : ''}
+            ${boostTasks.length > 0 ? `<div class="hw-group-label" style="color:#B45309;">🟡 Phần tăng cường / học thêm (${boostTasks.length})</div>${renderHwRows(boostTasks)}` : ''}
+            ${loopTasks.length > 0 ? `<div class="hw-group-label" style="color:#B91C1C;">🔄 Phần vòng lại củng cố (${loopTasks.length})</div>${renderHwRows(loopTasks)}` : ''}
+          `}
+        </div>
+      `;
+    }
+
+    function renderDailyView() {
+      const targetDate = selectedDate;
+      const list = (latestAttempts || []).filter(item => {
+        const dk = FirebaseSync.extractDateKeyFromAttempt(item);
+        if (dk === targetDate) return true;
+        return String(item.timestamp || item.date || '').includes(targetDate);
+      });
+
+      document.getElementById('dailyListHeading').innerText = `Bài nộp ngày ${targetDate} (${list.length} bài)`;
+      const container = document.getElementById('dailyAttemptsList');
+      const sumBox = document.getElementById('dailySummaryBox');
+
+      if (list.length === 0) {
+        sumBox.style.display = 'none';
+        container.innerHTML = `<div class="empty-state">📭 Chưa ghi nhận bài nộp nào trong ngày ${escapeHtml(targetDate)}.</div>`;
+        return;
+      }
+
+      const pcts = list.map(a => SkillTrackEngine.parseAccuracyPercent(a.score || a.scoreStr)).filter(v => v !== null);
+      const avg = pcts.length > 0 ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+      sumBox.style.display = 'block';
+      sumBox.innerHTML = `💡 Ngày <b>${escapeHtml(targetDate)}</b>: Con đã nộp <b>${list.length} bài tập</b>${avg !== null ? `, độ chính xác trung bình đạt <b>${avg}%</b>` : ''}.`;
+
+      container.innerHTML = list.map(att => {
+        const title = att.testTitle || att.testId || att.title || 'Bài luyện tập';
+        const score = att.score || att.scoreStr || 'Đã nộp';
+        const pct = SkillTrackEngine.parseAccuracyPercent(score);
+        const spent = att.timeSpent ? ` • Làm trong: ${att.timeSpent}` : '';
+        const pillBg = pct === null ? 'var(--duo-blue-bg)' : (pct >= 75 ? 'var(--duo-green-bg)' : (pct >= 55 ? 'var(--duo-amber-bg)' : 'var(--duo-red-bg)'));
+        const pillColor = pct === null ? '#1899D6' : (pct >= 75 ? '#2F6F00' : (pct >= 55 ? '#9A6700' : '#B91C1C'));
+
+        let detailUrl = '#';
+        if (att.testUrl || att.pageUrl) {
+          const base = att.testUrl || att.pageUrl;
+          const sep = base.includes('?') ? '&' : '?';
+          detailUrl = `${base}${sep}mode=parent&email=${encodeURIComponent(currentEmail)}&attemptId=${encodeURIComponent(att.id)}`;
+        }
+        return `
+          <div class="attempt-card">
+            <div class="attempt-info">
+              <div class="attempt-title">${escapeHtml(title)}</div>
+              <div class="attempt-meta">🕒 ${escapeHtml(att.timestamp || '')}${escapeHtml(spent)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="score-pill" data-keep-color style="background:${pillBg}; color:${pillColor};">${escapeHtml(score)}</div>
+              <a href="${escapeHtml(detailUrl)}" class="btn-view-detail" target="_blank">Xem bài →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('loadingBox').style.display = 'none';
+      const studentName = (latestAttempts?.[0]?.studentName) || latestRoadmap?.studentName || currentEmail;
+      document.getElementById('displayStudentName').innerText = studentName;
+
+      const logs = Array.isArray(latestRoadmap?.live_session_log) ? latestRoadmap.live_session_log : [];
+      const sel = document.getElementById('cycleSelector');
+      if (sel && logs.length > 0) {
+        if (!selectedCycleId || !logs.some(c => c.cycleId === selectedCycleId)) {
+          selectedCycleId = logs[logs.length - 1].cycleId;
+        }
+        sel.innerHTML = [...logs].reverse().map(c =>
+          `<option value="${escapeHtml(c.cycleId)}" ${c.cycleId === selectedCycleId ? 'selected' : ''}>${escapeHtml(c.sessionTitle || `Buổi #${c.cycleNumber}`)}</option>`
+        ).join('');
+        sel.style.display = activeTab === 'session' ? 'inline-block' : 'none';
+      } else if (sel) {
+        sel.style.display = 'none';
+      }
+
+      if (!latestRoadmap && latestAttempts.length === 0) {
+        document.getElementById('sessionModeView').style.display = 'none';
+        document.getElementById('dailyModeView').style.display = 'none';
+        document.getElementById('emptyBox').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('emptyBox').style.display = 'none';
+      const snap = SkillTrackEngine.computeSnapshot(latestRoadmap || {}, latestAttempts, {
+        email: currentEmail,
+        cycleId: selectedCycleId,
+        cloudTuition: latestTuition
+      });
+
+      document.getElementById('displaySubHeader').innerText = snap.currentCycle
+        ? `${snap.currentCycle.sessionTitle} • Bản đồ cập nhật tự động`
+        : `Cập nhật ngày ${selectedDate}`;
+
+      if (activeTab === 'session') {
+        document.getElementById('sessionModeView').style.display = 'block';
+        document.getElementById('dailyModeView').style.display = 'none';
+        renderGrabMaster(snap);
+        renderSkillTracks(snap);
+        renderSessionDetails(snap);
+      } else {
+        document.getElementById('sessionModeView').style.display = 'none';
+        document.getElementById('dailyModeView').style.display = 'block';
+        renderDailyView();
       }
     }
 
-    loadDailyReport();
+    async function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      currentEmail = (urlParams.get('email') || '').toLowerCase().trim();
+      selectedCycleId = urlParams.get('cycle') || '';
+      const now = new Date();
+      const localToday = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      selectedDate = urlParams.get('date') || localToday;
+      if (urlParams.get('date') && !selectedCycleId) {
+        activeTab = 'daily';
+      }
+
+      const dp = document.getElementById('dailyDatePicker');
+      if (dp) {
+        dp.value = selectedDate;
+        dp.addEventListener('change', (e) => {
+          selectedDate = e.target.value || localToday;
+          renderAll();
+        });
+      }
+      document.getElementById('tabBtnSession')?.addEventListener('click', () => setActiveTab('session'));
+      document.getElementById('tabBtnDaily')?.addEventListener('click', () => setActiveTab('daily'));
+      document.getElementById('cycleSelector')?.addEventListener('change', (e) => {
+        selectedCycleId = e.target.value;
+        renderAll();
+      });
+
+      if (!currentEmail) {
+        document.getElementById('loadingBox').style.display = 'none';
+        document.getElementById('emptyBox').style.display = 'block';
+        document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:800;">⚠️ Đường dẫn thiếu thông tin học sinh.</p>';
+        return;
+      }
+
+      loadTuitionInfo(currentEmail);
+
+      try {
+        await FirebaseSync.migrateFromDriveIfNeeded(currentEmail, CONFIG.DRIVE_STORAGE_URL);
+
+        FirebaseSync.subscribeAttempts(currentEmail, (allAttempts) => {
+          latestAttempts = allAttempts || [];
+          renderAll();
+        });
+
+        FirebaseSync.subscribeRoadmap(currentEmail, (roadmap) => {
+          latestRoadmap = roadmap ? LiveSessionStore.normalizeStudentRoadmap(roadmap, currentEmail) : null;
+          renderAll();
+        });
+
+        const [initAttempts, initRoadmap] = await Promise.all([
+          FirebaseSync.getAttempts(currentEmail),
+          FirebaseSync.getRoadmap(currentEmail)
+        ]);
+        latestAttempts = initAttempts || [];
+        latestRoadmap = initRoadmap ? LiveSessionStore.normalizeStudentRoadmap(initRoadmap, currentEmail) : null;
+        setActiveTab(activeTab);
+      } catch (err) {
+        try {
+          const response = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'get_student_history', email: currentEmail })
+          });
+          const data = await response.json();
+          latestAttempts = data.attempts || [];
+          setActiveTab(activeTab);
+        } catch (e2) {
+          document.getElementById('loadingBox').style.display = 'none';
+          document.getElementById('emptyBox').style.display = 'block';
+          document.getElementById('emptyBox').innerHTML = '<p style="color:#FF4B4B; font-weight:700;">⚠️ Không thể kết nối máy chủ. Vui lòng thử lại sau.</p>';
+        }
+      }
+    }
+
+    init();
   </script>
   <script type="module" src="js/shared/theme-manager.js"></script>
 </body>

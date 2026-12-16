@@ -46,7 +46,7 @@ export class EngineSessionMatrix {
    */
   static calculateSessionsByBands(startBand, targetBand) {
     const s = Math.round((parseFloat(startBand) || 0.0) * 2) / 2;
-    const t = Math.round((Math.min(7.0, parseFloat(targetBand) || 7.0)) * 2) / 2;
+    const t = Math.round((Math.min(8.5, parseFloat(targetBand) || 7.0)) * 2) / 2;
 
     if (s >= t) return { sessions: 12, months: 1.0, days: 26, hours: 39, weeks: 4 };
 
@@ -57,7 +57,10 @@ export class EngineSessionMatrix {
       '5.0-5.5': 12, // Chuẩn 12 buổi
       '5.5-6.0': 13, // +1 buổi = 13
       '6.0-6.5': 14, // +1 buổi = 14
-      '6.5-7.0': 15  // +1 buổi = 15
+      '6.5-7.0': 15, // +1 buổi = 15
+      '7.0-7.5': 16, // +1 buổi = 16
+      '7.5-8.0': 17, // +1 buổi = 17
+      '8.0-8.5': 18  // +1 buổi = 18
     };
 
     let totalSessions = 0;

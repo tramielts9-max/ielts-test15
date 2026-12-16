@@ -69,6 +69,14 @@ export class LiveSessionStore {
       base.session_audit_log = [];
     }
 
+    if (!base.skill_targets || typeof base.skill_targets !== 'object') {
+      base.skill_targets = null;
+    }
+
+    if (!base.skill_track_overrides || typeof base.skill_track_overrides !== 'object') {
+      base.skill_track_overrides = null;
+    }
+
     return base;
   }
 
@@ -155,6 +163,9 @@ export class LiveSessionStore {
       completed: !!task.completed,
       completedAt: task.completedAt || null,
       studentNote: task.studentNote ? String(task.studentNote) : '',
+      // Phân luồng lộ trình: 'forward' (🟢 Đi tiếp) | 'boost' (🟡 Tăng cường) | 'loop' (🔄 Vòng lại)
+      routeType: ['forward', 'boost', 'loop'].includes(task.routeType) ? task.routeType : 'forward',
+      routeReason: task.routeReason ? String(task.routeReason).trim() : '',
       // Cho loại D (range_group - tự động bung khoảng bài tập):
       items: Array.isArray(task.items)
         ? task.items.map(it => ({
