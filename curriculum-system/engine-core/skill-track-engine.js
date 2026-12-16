@@ -163,32 +163,47 @@ export class SkillTrackEngine {
   }
 
   /**
-   * Xây dựng định mức nấc nhỏ (milestones) cá nhân hóa cho từng Track dựa vào Target Band
+   * Xây dựng định mức nấc nhỏ (milestones) cá nhân hóa cho từng Track:
+   * - Ưu tiên 1: Mẫu số do AI Diagnostic kê đơn (aiQuotas)
+   * - Ưu tiên 2: Công thức theo Start/Target Band (dự phòng khi chưa chạy AI Diagnostic)
+   * - AUTO-REBALANCE: Khi tắt phần Pre-*, tự động dồn khối lượng Pre sang các nấc luyện đề phía sau
+   *   để giữ nguyên tổng mẫu số, KHÔNG gây nhảy cóc % và bảo toàn 100% tổng số buổi cam kết.
    */
-  static buildTrackBlueprints(targets) {
-    // Quy đổi số bài thực chiến IELTS theo Target Band (đích càng cao định mức càng sâu, max thanh = đúng Target đó)
-    const readingIeltsQuota = targets.reading >= 8.0 ? 36 : (targets.reading >= 7.5 ? 30 : (targets.reading >= 7.0 ? 24 : (targets.reading >= 6.5 ? 18 : 12)));
-    const readingSkillQuota = targets.reading >= 7.0 ? 12 : 8;
-    const preReadQuota = targets.startBand < 4.5 ? 40 : 25;
+  static buildTrackBlueprints(targets, aiQuotas = null) {
+    const q = (aiQuotas && typeof aiQuotas === 'object') ? aiQuotas : {};
+    const numOr = (val, fb) => {
+      const n = parseInt(val, 10);
+      return (!Number.isNaN(n) && n >= 0) ? n : fb;
+    };
 
-    const listeningIeltsQuota = targets.listening >= 8.0 ? 20 : (targets.listening >= 7.5 ? 18 : (targets.listening >= 7.0 ? 15 : (targets.listening >= 6.5 ? 12 : 8)));
-    const preLisQuota = targets.startBand < 4.5 ? 40 : 25;
+    // Định mức gốc cho từng nấc (ưu tiên đơn thuốc AI Diagnostic -> công thức Band)
+    const baseVocab3000 = numOr(q.vocab_3000, 60) || 60;
+    const baseVocab300 = numOr(q.vocab_300, 10) || 10;
+    const baseVocab540 = numOr(q.vocab_540, 18) || 18;
+    const baseGrammarTotal = numOr(q.grammar, 18) || 18;
 
-    const writingT1Quota = targets.writing >= 7.0 ? 14 : (targets.writing >= 6.5 ? 10 : 8);
-    const writingT2Quota = targets.writing >= 7.0 ? 18 : (targets.writing >= 6.5 ? 14 : 10);
-    const preWriteQuota = targets.startBand < 5.0 ? 20 : 12;
+    const basePreRead = numOr(q.pre_reading, targets.startBand < 4.5 ? 35 : 20);
+    const baseReadSkill = numOr(q.reading_skill, targets.reading >= 7.0 ? 12 : 8);
+    const baseReadIelts = numOr(q.reading_ielts, targets.reading >= 8.0 ? 36 : (targets.reading >= 7.5 ? 30 : (targets.reading >= 7.0 ? 24 : (targets.reading >= 6.5 ? 18 : 12))));
 
-    const speakingP12Quota = targets.speaking >= 7.0 ? 20 : 14;
-    const speakingP3Quota = targets.speaking >= 7.0 ? 14 : 10;
-    const preSpeakQuota = 6;
+    const basePreLis = numOr(q.pre_listening, targets.startBand < 4.5 ? 35 : 20);
+    const baseLisIelts = numOr(q.listening_ielts, targets.listening >= 8.0 ? 20 : (targets.listening >= 7.5 ? 18 : (targets.listening >= 7.0 ? 15 : (targets.listening >= 6.5 ? 12 : 8))));
+
+    const basePreWrite = numOr(q.pre_writing, targets.startBand < 5.0 ? 18 : 12);
+    const baseWriteT1 = numOr(q.writing_t1, targets.writing >= 7.0 ? 14 : (targets.writing >= 6.5 ? 10 : 8));
+    const baseWriteT2 = numOr(q.writing_t2, targets.writing >= 7.0 ? 18 : (targets.writing >= 6.5 ? 14 : 10));
+
+    const basePreSpeak = numOr(q.pre_speaking, 6);
+    const baseSpeakP12 = numOr(q.speaking_p12, targets.speaking >= 7.0 ? 20 : 14);
+    const baseSpeakP3 = numOr(q.speaking_p3, targets.speaking >= 7.0 ? 14 : 10);
 
     const tracks = [];
 
     // 1. TỪ VỰNG
     const vocabMilestones = [];
-    if (targets.includeCore3000) vocabMilestones.push({ id: 'v_3000', label: '3000 từ', total: 60 });
-    if (targets.includeVocab300) vocabMilestones.push({ id: 'v_300', label: '300 cốt lõi', total: 10 });
-    if (targets.includeVocab540) vocabMilestones.push({ id: 'v_540', label: '540 chuyên sâu', total: 18 });
+    if (targets.includeCore3000) vocabMilestones.push({ id: 'v_3000', label: '3000 từ', total: baseVocab3000 });
+    if (targets.includeVocab300) vocabMilestones.push({ id: 'v_300', label: '300 cốt lõi', total: baseVocab300 });
+    if (targets.includeVocab540) vocabMilestones.push({ id: 'v_540', label: '540 chuyên sâu', total: baseVocab540 });
     if (vocabMilestones.length > 0) {
       const totalU = vocabMilestones.reduce((s, m) => s + m.total, 0);
       tracks.push({
@@ -207,29 +222,39 @@ export class SkillTrackEngine {
 
     // 2. NGỮ PHÁP
     if (targets.includeGrammar) {
+      const g1 = Math.max(1, Math.round(baseGrammarTotal * 0.5));
+      const g2 = Math.max(1, Math.round(baseGrammarTotal * 0.28));
+      const g3 = Math.max(1, baseGrammarTotal - g1 - g2);
       tracks.push({
         id: 'grammar',
         icon: '📐',
         label: 'Ngữ pháp',
         unitName: 'chuyên đề',
         targetBand: null,
-        targetLabel: 'Đích: 18 chuyên đề',
+        targetLabel: `Đích: ${g1 + g2 + g3} chuyên đề`,
         accentColor: '#A855F7',
         accentDark: '#7E22CE',
         bgColor: '#F3E8FF',
         milestones: [
-          { id: 'g_tenses', label: 'Thì cơ bản', total: 9 },
-          { id: 'g_complex', label: 'Câu phức', total: 5 },
-          { id: 'g_academic', label: 'Học thuật', total: 4 }
+          { id: 'g_tenses', label: 'Thì cơ bản', total: g1 },
+          { id: 'g_complex', label: 'Câu phức', total: g2 },
+          { id: 'g_academic', label: 'Học thuật', total: g3 }
         ]
       });
     }
 
-    // 3. READING (Max = targets.reading)
+    // 3. READING (Auto-Rebalance khi tắt Pre-Reading -> dồn vào Dạng bài & Luyện đề)
     const rMilestones = [];
-    if (targets.includePreReading) rMilestones.push({ id: 'r_pre', label: 'Pre-Reading', total: preReadQuota });
-    rMilestones.push({ id: 'r_skill', label: 'Dạng bài', total: readingSkillQuota });
-    rMilestones.push({ id: 'r_ielts', label: `Luyện đề ${targets.reading.toFixed(1)}`, total: readingIeltsQuota });
+    if (targets.includePreReading && basePreRead > 0) {
+      rMilestones.push({ id: 'r_pre', label: 'Pre-Reading', total: basePreRead });
+      rMilestones.push({ id: 'r_skill', label: 'Dạng bài', total: baseReadSkill });
+      rMilestones.push({ id: 'r_ielts', label: `Luyện đề ${targets.reading.toFixed(1)}`, total: baseReadIelts });
+    } else {
+      const addSkill = Math.round(basePreRead * 0.35);
+      const addIelts = basePreRead - addSkill;
+      rMilestones.push({ id: 'r_skill', label: 'Dạng bài', total: baseReadSkill + addSkill });
+      rMilestones.push({ id: 'r_ielts', label: `Luyện đề ${targets.reading.toFixed(1)}`, total: baseReadIelts + addIelts });
+    }
     tracks.push({
       id: 'reading',
       icon: '📖',
@@ -243,10 +268,14 @@ export class SkillTrackEngine {
       milestones: rMilestones
     });
 
-    // 4. LISTENING (Max = targets.listening)
+    // 4. LISTENING (Auto-Rebalance khi tắt Pre-Listening -> dồn sang Luyện đề)
     const lMilestones = [];
-    if (targets.includePreListening) lMilestones.push({ id: 'l_pre', label: 'Pre-Listening', total: preLisQuota });
-    lMilestones.push({ id: 'l_ielts', label: `Luyện đề ${targets.listening.toFixed(1)}`, total: listeningIeltsQuota });
+    if (targets.includePreListening && basePreLis > 0) {
+      lMilestones.push({ id: 'l_pre', label: 'Pre-Listening', total: basePreLis });
+      lMilestones.push({ id: 'l_ielts', label: `Luyện đề ${targets.listening.toFixed(1)}`, total: baseLisIelts });
+    } else {
+      lMilestones.push({ id: 'l_ielts', label: `Luyện đề ${targets.listening.toFixed(1)}`, total: baseLisIelts + basePreLis });
+    }
     tracks.push({
       id: 'listening',
       icon: '🎧',
@@ -260,11 +289,18 @@ export class SkillTrackEngine {
       milestones: lMilestones
     });
 
-    // 5. WRITING (Max = targets.writing)
+    // 5. WRITING (Auto-Rebalance khi tắt Pre-Writing -> dồn sang Task 1 & Task 2)
     const wMilestones = [];
-    if (targets.includePreWriting) wMilestones.push({ id: 'w_pre', label: 'Pre-Writing', total: preWriteQuota });
-    wMilestones.push({ id: 'w_t1', label: 'Task 1', total: writingT1Quota });
-    wMilestones.push({ id: 'w_t2', label: `Task 2 (${targets.writing.toFixed(1)})`, total: writingT2Quota });
+    if (targets.includePreWriting && basePreWrite > 0) {
+      wMilestones.push({ id: 'w_pre', label: 'Pre-Writing', total: basePreWrite });
+      wMilestones.push({ id: 'w_t1', label: 'Task 1', total: baseWriteT1 });
+      wMilestones.push({ id: 'w_t2', label: `Task 2 (${targets.writing.toFixed(1)})`, total: baseWriteT2 });
+    } else {
+      const addT1 = Math.round(basePreWrite * 0.4);
+      const addT2 = basePreWrite - addT1;
+      wMilestones.push({ id: 'w_t1', label: 'Task 1', total: baseWriteT1 + addT1 });
+      wMilestones.push({ id: 'w_t2', label: `Task 2 (${targets.writing.toFixed(1)})`, total: baseWriteT2 + addT2 });
+    }
     tracks.push({
       id: 'writing',
       icon: '✍️',
@@ -278,11 +314,18 @@ export class SkillTrackEngine {
       milestones: wMilestones
     });
 
-    // 6. SPEAKING (Max = targets.speaking)
+    // 6. SPEAKING (Auto-Rebalance khi tắt Pre-Speaking -> dồn sang Part 1-2 & Part 3)
     const sMilestones = [];
-    if (targets.includePreSpeaking) sMilestones.push({ id: 's_pre', label: 'Pre-Speaking', total: preSpeakQuota });
-    sMilestones.push({ id: 's_p12', label: 'Part 1 & 2', total: speakingP12Quota });
-    sMilestones.push({ id: 's_p3', label: `Part 3 (${targets.speaking.toFixed(1)})`, total: speakingP3Quota });
+    if (targets.includePreSpeaking && basePreSpeak > 0) {
+      sMilestones.push({ id: 's_pre', label: 'Pre-Speaking', total: basePreSpeak });
+      sMilestones.push({ id: 's_p12', label: 'Part 1 & 2', total: baseSpeakP12 });
+      sMilestones.push({ id: 's_p3', label: `Part 3 (${targets.speaking.toFixed(1)})`, total: baseSpeakP3 });
+    } else {
+      const addP12 = Math.round(basePreSpeak * 0.5);
+      const addP3 = basePreSpeak - addP12;
+      sMilestones.push({ id: 's_p12', label: 'Part 1 & 2', total: baseSpeakP12 + addP12 });
+      sMilestones.push({ id: 's_p3', label: `Part 3 (${targets.speaking.toFixed(1)})`, total: baseSpeakP3 + addP3 });
+    }
     tracks.push({
       id: 'speaking',
       icon: '🗣️',
@@ -476,8 +519,9 @@ export class SkillTrackEngine {
       : {};
     const trackOverrides = (overrides.tracks && typeof overrides.tracks === 'object') ? overrides.tracks : {};
 
-    // Dựng chi tiết từng Skill Track
-    const blueprints = this.buildTrackBlueprints(targets);
+    // Dựng chi tiết từng Skill Track (ưu tiên mẫu số do AI Diagnostic kê đơn)
+    const aiQuotas = normalized.ai_skill_quotas || normalized.aiDiagnosticData?.skill_quotas || null;
+    const blueprints = this.buildTrackBlueprints(targets, aiQuotas);
     const tracks = blueprints.map(bp => {
       let trackDoneNow = 0;
       let trackDonePrev = 0;
@@ -585,16 +629,12 @@ export class SkillTrackEngine {
     if (sessionsTotal > 0 && sessionsCompleted > 0) {
       if (paceDeltaPercent >= 5) {
         paceStatus = 'ahead';
-        paceBadgeText = paceSessionsDelta > 0
-          ? `🟢 Nhanh hơn dự kiến ~${paceSessionsDelta} buổi`
-          : '🟢 Vượt nhịp lộ trình';
+        paceBadgeText = '🟢 Tiến độ rất tốt (Đủ dư địa luyện đề sâu)';
         paceColor = '#2F6F00';
         paceBg = '#D7FFB8';
       } else if (paceDeltaPercent <= -5) {
         paceStatus = 'behind';
-        paceBadgeText = paceSessionsDelta > 0
-          ? `🟠 Chậm hơn dự kiến ~${paceSessionsDelta} buổi`
-          : '🟠 Cần tăng tốc BTVN';
+        paceBadgeText = '🟠 Cần tăng tốc BTVN để giữ nhịp';
         paceColor = '#9A6700';
         paceBg = '#FFF5D1';
       }

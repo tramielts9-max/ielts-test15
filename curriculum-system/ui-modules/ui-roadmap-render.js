@@ -438,7 +438,7 @@ export class UIRoadmapRenderer {
   applyBandRoadmap(startBand, targetBand, aiData = null) {
     const targetEmail = this.context.getActiveWorkingEmail();
     const sBand = parseFloat(startBand) || 3.5;
-    const tBand = Math.min(7.5, parseFloat(targetBand) || 7.0);
+    const tBand = Math.min(8.5, parseFloat(targetBand) || 7.0);
 
     if (sBand >= tBand) {
       showToast("⚠️ Điểm mục tiêu mong muốn (Target Band) phải lớn hơn Điểm hiện tại của em ít nhất 0.5 Band nhé!");
@@ -449,12 +449,31 @@ export class UIRoadmapRenderer {
     const totals = curriculumEngineSystem.calculateTotals(retainedNodes, 'normal', 1.5, sBand, tBand);
     const scheduleData = curriculumEngineSystem.generateDailyCalendar(retainedNodes, 'normal', 1.5, sBand, tBand, aiData || {});
 
-    // Giữ lại danh sách bài tập đã nộp trước đó của học sinh nếu có
+    // Giữ lại lịch sử buổi học thực tế, lịch học & bài tập đã nộp trước đó của học sinh nếu có
     const existingRoadmap = this.context.getSavedRoadmap(targetEmail);
     const completedNodeIds = Array.isArray(existingRoadmap?.completedNodeIds) ? existingRoadmap.completedNodeIds : [];
 
+    // Tự động nạp Target từng kỹ năng & Mẫu số (skill_quotas) do AI Diagnostic kê đơn
+    const aiTargets = aiData?.skill_targets && typeof aiData.skill_targets === 'object' ? aiData.skill_targets : null;
+    const aiQuotas = aiData?.skill_quotas && typeof aiData.skill_quotas === 'object' ? aiData.skill_quotas : null;
+    const mergedSkillTargets = existingRoadmap?.skill_targets || (aiTargets ? {
+      reading: aiTargets.reading,
+      listening: aiTargets.listening,
+      writing: aiTargets.writing,
+      speaking: aiTargets.speaking,
+      includeCore3000: aiQuotas ? (aiQuotas.vocab_3000 > 0) : (sBand < 5.5),
+      includeVocab300: aiQuotas ? (aiQuotas.vocab_300 > 0) : true,
+      includeVocab540: aiQuotas ? (aiQuotas.vocab_540 > 0) : (tBand >= 6.5),
+      includeGrammar: aiQuotas ? (aiQuotas.grammar > 0) : (sBand < 6.0),
+      includePreReading: aiQuotas ? (aiQuotas.pre_reading > 0) : (sBand < 5.5),
+      includePreListening: aiQuotas ? (aiQuotas.pre_listening > 0) : (sBand < 5.5),
+      includePreWriting: aiQuotas ? (aiQuotas.pre_writing > 0) : (sBand < 6.0),
+      includePreSpeaking: aiQuotas ? (aiQuotas.pre_speaking > 0) : (sBand < 6.0)
+    } : null);
+
     const payload = {
-      createdAt: new Date().toISOString(),
+      ...(existingRoadmap && typeof existingRoadmap === 'object' ? existingRoadmap : {}),
+      createdAt: existingRoadmap?.createdAt || new Date().toISOString(),
       studentEmail: targetEmail,
       startBand: sBand,
       targetBand: tBand,
@@ -465,6 +484,8 @@ export class UIRoadmapRenderer {
       schedule: scheduleData.dailySchedule,
       completedNodeIds: completedNodeIds,
       aiDiagnosticData: aiData,
+      ai_skill_quotas: aiQuotas || existingRoadmap?.ai_skill_quotas || null,
+      skill_targets: mergedSkillTargets,
       isLockedByAdmin: false,
       approvalStatus: "approved"
     };

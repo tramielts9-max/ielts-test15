@@ -106,11 +106,51 @@ function normalizeAIDiagnosticResult(parsed, studentInputText = '') {
   // 🔴 KHÓA CHẶT TARGET BAND: Ưu tiên số 1 lấy từ text đầu vào
   const textTargetMatch = String(studentInputText || '').match(/Target\s*Band[:\s]*([0-9.]+)/i);
   if (textTargetMatch && parseFloat(textTargetMatch[1]) > 0) {
-    res.target_band = Math.min(7.5, parseFloat(textTargetMatch[1]));
+    res.target_band = Math.min(8.5, parseFloat(textTargetMatch[1]));
   } else {
     const tBand = parseFloat(res.target_band);
-    res.target_band = !isNaN(tBand) && tBand > 0 ? Math.min(7.5, tBand) : fallback.target_band;
+    res.target_band = !isNaN(tBand) && tBand > 0 ? Math.min(8.5, tBand) : fallback.target_band;
   }
+
+  // Chuẩn hóa skill_targets & skill_quotas do AI kê đơn từ Diagnostic
+  const roundHalf = (v, fb) => {
+    const n = parseFloat(v);
+    if (isNaN(n) || n <= 0) return fb;
+    return Math.min(8.5, Math.max(4.5, Math.round(n * 2) / 2));
+  };
+  const fbTargets = fallback.skill_targets || {};
+  const rawTargets = (res.skill_targets && typeof res.skill_targets === 'object') ? res.skill_targets : {};
+  res.skill_targets = {
+    reading: roundHalf(rawTargets.reading, fbTargets.reading),
+    listening: roundHalf(rawTargets.listening, fbTargets.listening),
+    writing: roundHalf(rawTargets.writing, fbTargets.writing),
+    speaking: roundHalf(rawTargets.speaking, fbTargets.speaking)
+  };
+
+  const clampInt = (v, min, max, fb) => {
+    const n = parseInt(v, 10);
+    return Number.isNaN(n) ? fb : Math.max(min, Math.min(max, n));
+  };
+  const fbQ = fallback.skill_quotas || {};
+  const rawQ = (res.skill_quotas && typeof res.skill_quotas === 'object') ? res.skill_quotas : {};
+  res.skill_quotas = {
+    vocab_3000: clampInt(rawQ.vocab_3000, 0, 60, fbQ.vocab_3000),
+    vocab_300: clampInt(rawQ.vocab_300, 0, 10, fbQ.vocab_300),
+    vocab_540: clampInt(rawQ.vocab_540, 0, 18, fbQ.vocab_540),
+    grammar: clampInt(rawQ.grammar, 0, 18, fbQ.grammar),
+    pre_reading: clampInt(rawQ.pre_reading, 0, 60, fbQ.pre_reading),
+    reading_skill: clampInt(rawQ.reading_skill, 4, 30, fbQ.reading_skill),
+    reading_ielts: clampInt(rawQ.reading_ielts, 8, 60, fbQ.reading_ielts),
+    pre_listening: clampInt(rawQ.pre_listening, 0, 60, fbQ.pre_listening),
+    listening_ielts: clampInt(rawQ.listening_ielts, 6, 40, fbQ.listening_ielts),
+    pre_writing: clampInt(rawQ.pre_writing, 0, 30, fbQ.pre_writing),
+    writing_t1: clampInt(rawQ.writing_t1, 4, 30, fbQ.writing_t1),
+    writing_t2: clampInt(rawQ.writing_t2, 6, 35, fbQ.writing_t2),
+    pre_speaking: clampInt(rawQ.pre_speaking, 0, 10, fbQ.pre_speaking),
+    speaking_p12: clampInt(rawQ.speaking_p12, 6, 35, fbQ.speaking_p12),
+    speaking_p3: clampInt(rawQ.speaking_p3, 4, 30, fbQ.speaking_p3),
+    rationale: sanitizeSafeText(rawQ.rationale || fbQ.rationale || '')
+  };
 
   const rawFocusSkills = Array.isArray(res.reading_focus_skills) ? res.reading_focus_skills : [];
   const normalizedFocus = rawFocusSkills.map(normalizeReadingSkillTag).filter(Boolean);
@@ -292,7 +332,31 @@ function createEmergencyFallback(studentInputText) {
     excluded_domains: ["PRE_READING"],
     focus_domains: ["GRAMMAR", "VOCABULARY", "READING", "LISTENING", "WRITING_T1", "WRITING_T2", "SPEAKING"],
     mastered_tags: ["PRE_LIS_A1", "PRE_SPK_A1", "G_PRES_SIMPLE", "G_FUTURE_SIMPLE"],
-    weak_tags: weakList
+    weak_tags: weakList,
+    skill_targets: {
+      reading: Math.min(8.5, Math.round((targetBand + 0.5) * 2) / 2),
+      listening: Math.min(8.5, Math.round((targetBand + (targetBand >= 7.0 ? 0.5 : 0)) * 2) / 2),
+      writing: Math.max(5.0, Math.round((targetBand - 0.5) * 2) / 2),
+      speaking: Math.max(5.0, Math.round((targetBand - 0.5) * 2) / 2)
+    },
+    skill_quotas: {
+      vocab_3000: startBand < 5.5 ? 60 : 0,
+      vocab_300: 10,
+      vocab_540: targetBand >= 6.5 ? 18 : 0,
+      grammar: startBand < 6.0 ? 18 : 0,
+      pre_reading: startBand < 5.5 ? (startBand < 4.5 ? 35 : 20) : 0,
+      reading_skill: targetBand >= 7.0 ? 12 : 8,
+      reading_ielts: targetBand >= 7.5 ? 32 : (targetBand >= 7.0 ? 24 : 18),
+      pre_listening: startBand < 5.5 ? (startBand < 4.5 ? 35 : 20) : 0,
+      listening_ielts: targetBand >= 7.5 ? 18 : (targetBand >= 7.0 ? 15 : 12),
+      pre_writing: startBand < 6.0 ? 12 : 0,
+      writing_t1: targetBand >= 7.0 ? 12 : 8,
+      writing_t2: targetBand >= 7.0 ? 16 : 12,
+      pre_speaking: startBand < 6.0 ? 6 : 0,
+      speaking_p12: targetBand >= 7.0 ? 16 : 12,
+      speaking_p3: targetBand >= 7.0 ? 12 : 8,
+      rationale: `Định mức cá nhân hóa cho lộ trình Band ${startBand} lên ${targetBand}, tập trung đẩy thực chiến đề thật.`
+    }
   };
 }
 
@@ -310,8 +374,9 @@ ${studentInputText}
 
 HỆ THỐNG KHO BÀI TẬP HIỆN CÓ CỦA TRUNG TÂM (HƠN 1000 ĐỐT BÀI ĐÃ ĐƯỢC MÃ HÓA ID):
 1. GRAMMAR (S1_GRAM, S2_GRAM): 18 chuyên đề từ thì cơ bản đến câu phức, đảo ngữ, bị động, mệnh đề quan hệ.
-2. VOCABULARY: Trọn vẹn 28 Unit gồm:
-   - 10 Unit bộ 300 từ học thuật (S1_VOCAB_01..04, S2_VOCAB_300_05..10).
+2. VOCABULARY: Trọn vẹn 88 Unit gồm:
+   - 60 Unit bộ 3000 từ thông dụng nền tảng (core_3000, dành cho học sinh mất gốc / Band < 5.5).
+   - 10 Unit bộ 300 từ học thuật cốt lõi (S1_VOCAB_01..04, S2_VOCAB_300_05..10).
    - 18 Unit bộ 540 từ chuyên ngành nâng cao (S2_VOCAB_540_01..06, S3_VOCAB_540_07..18).
 3. READING (GỒM 3 TẦNG CHUYÊN BIỆT):
    - Tầng A — Kho 156 bài Luyện Theo Dạng từ Bộ Sưu Tầm st-101..320 (Tag: READ_SKILL): NOTE_COMP, TFNG, YNNG, SUMMARY_COMP, SUMMARY_BOX, MATCH_INFO, MATCH_FEATURES, MATCH_ENDINGS, MCQ, MCQ_TWO.
@@ -352,10 +417,46 @@ LUẬT 5: THIẾT LẬP 5 CHẶNG TUẦN TỰ THEO MỆNH LỆNH
 LUẬT 6: ĐIỀU PHỐI KHO READING SƯU TẦM st-101..320 THEO DẠNG BÀI
 - Chọn mã dạng bài Reading cần trị từ danh sách: NOTE_COMP, TFNG, YNNG, SUMMARY_COMP, SUMMARY_BOX, MATCH_INFO, MATCH_FEATURES, MATCH_ENDINGS, MCQ, MCQ_TWO.
 
+LUẬT 7: KÊ ĐƠN MẪU SỐ CÁ NHÂN HÓA (skill_targets & skill_quotas) CHO BẢN ĐỒ TIẾN ĐỘ TỪNG KỸ NĂNG
+- Dựa vào kết quả Diagnostic, điểm mạnh/yếu từng kỹ năng, Start Band -> Target Band và quỹ thời gian thi, hãy kê đơn chính xác:
+  + "skill_targets": Mục tiêu Band tối ưu cho từng kỹ năng (reading, listening, writing, speaking; thường đẩy R/L cao hơn 0.5 để gánh W/S).
+  + "skill_quotas": Mẫu số (số lượng bài/unit cần hoàn thành cho riêng học sinh này, KHÔNG lấy kích thước toàn kho đề!):
+    * vocab_3000 (0 nếu Band >= 5.5, 30-60 nếu mất gốc), vocab_300 (10), vocab_540 (0 hoặc 18).
+    * grammar (0 nếu ngữ pháp đã vững >= 6.0, 10-18 nếu cần củng cố).
+    * pre_reading (0 nếu đọc đã khá, 15-40 nếu yếu), reading_skill (8-20), reading_ielts (12-40 tùy Target Band và quỹ thời gian).
+    * pre_listening (0 nếu nghe đã khá, 15-40 nếu yếu), listening_ielts (8-25).
+    * pre_writing (0-20), writing_t1 (6-16), writing_t2 (8-20).
+    * pre_speaking (0-6), speaking_p12 (10-20), speaking_p3 (8-16).
+    * rationale: 1 câu ngắn gọn giải thích vì sao kê định mức này theo hồ sơ Diagnostic.
+
 HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON THUẦN HỢP LỆ (TUYỆT ĐỐI KHÔNG DÙNG DẤU NGOẶC KÉP TRONG NỘI DUNG CHỮ, KHÔNG DÙNG MARKDOWN):
 {
   "estimated_band": 3.5,
   "target_band": 7.0,
+  "skill_targets": {
+    "reading": 7.5,
+    "listening": 7.5,
+    "writing": 6.5,
+    "speaking": 6.5
+  },
+  "skill_quotas": {
+    "vocab_3000": 60,
+    "vocab_300": 10,
+    "vocab_540": 18,
+    "grammar": 18,
+    "pre_reading": 20,
+    "reading_skill": 12,
+    "reading_ielts": 24,
+    "pre_listening": 25,
+    "listening_ielts": 15,
+    "pre_writing": 12,
+    "writing_t1": 10,
+    "writing_t2": 14,
+    "pre_speaking": 6,
+    "speaking_p12": 14,
+    "speaking_p3": 10,
+    "rationale": "Kê định mức cá nhân hóa theo điểm mạnh yếu bài Diagnostic"
+  },
   "skill_scores": {
     "reading": 4.5,
     "listening": 3.5,
