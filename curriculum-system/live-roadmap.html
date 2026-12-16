@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Toàn Bộ Lộ Trình Thực Chiến Cuốn Chiếu - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -32,11 +34,13 @@
       body { background: #FFFFFF !important; padding: 8mm !important; }
     }
   </style>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 <div class="live-wrapper">
   <div class="top-nav">
-    <a href="../index.html" class="btn-back">⬅ Quay lại Màn hình chính</a>
+    <a href="../index.html#progress" data-tram-back="../index.html#progress" class="duo-back-btn">← Quay lại</a>
     <div style="font-size: 17px; font-weight: 900; color: #0369A1;">
       📜 LỘ TRÌNH THỰC CHIẾN CUỐN CHIẾU (TÍCH LŨY)
     </div>
@@ -93,6 +97,7 @@
 
   initLiveRoadmapPage();
 </script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

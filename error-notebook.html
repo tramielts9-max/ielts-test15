@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Doc Sửa Lỗi - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -63,13 +65,15 @@
       .card, .error-card { border: 1px solid #ccc; box-shadow: none; }
     }
   </style>
+  <link rel="stylesheet" href="css/duo-unified.css">
+  <link rel="stylesheet" href="css/dark-theme.css">
 </head>
 <body>
 <div class="container">
   <!-- TOP NAV -->
   <div class="top-nav no-print">
     <div style="display:flex; align-items:center; gap: 12px;">
-      <a href="index.html" class="btn-action btn-secondary">🔙 Trang Chủ</a>
+      <a href="index.html#library" data-tram-back="index.html#library" class="duo-back-btn">← Quay lại</a>
       <h3 style="margin:0; font-size: 18px; color: var(--tram-red);">📒 SỔ TAY SỬA LỖI TỔNG HỢP</h3>
     </div>
     <div style="display:flex; gap: 8px;">
@@ -226,6 +230,7 @@
 
   renderNotes();
 </script>
+  <script type="module" src="js/shared/nav-history.js"></script>
   <script type="module" src="js/shared/theme-manager.js"></script>
 </body>
 </html>

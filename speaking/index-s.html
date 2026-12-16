@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trạm IELTS - Luyện Nói &amp; Chấm Speaking AI</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +13,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="speaking.css">
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
@@ -52,8 +56,8 @@
           <div class="ln-quota-label">Câu đã luyện</div>
           <div class="ln-quota-badge">FREE AI • KHÔNG GIỚI HẠN</div>
         </div>
-        <a href="../index.html" class="ln-back-home-link">
-          ← Quay lại Trạm IELTS
+        <a href="../index.html#practice/speaking" data-tram-back="../index.html#practice/speaking" class="duo-back-btn" style="width: 100%; justify-content: center;">
+          ← Quay lại
         </a>
       </div>
     </aside>
@@ -498,6 +502,7 @@
 
   <script type="module" src="speaking.js"></script>
   <script type="module" src="../js/auth-lock.js"></script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

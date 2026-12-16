@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IELTS Listening Examination - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -289,6 +291,8 @@
       overflow: hidden; border: 2.5px solid var(--border-color); border-bottom: 6px solid var(--border-shadow);
     }
   </style>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body class="listening-test">
 
@@ -305,8 +309,8 @@
   </div>
 
   <div style="display:flex; align-items:center; gap:10px;">
-    <a href="listening.html" class="btn-3d btn-3d-white" style="padding:8px 16px; font-size:13px;">← Danh mục Đề</a>
-    <a href="../index.html" class="btn-3d btn-3d-white" style="padding:8px 16px; font-size:13px;">Trang chủ</a>
+    <a href="listening.html" data-tram-back="listening.html" data-tram-confirm="true" class="duo-back-btn">← Quay lại</a>
+    <a href="../index.html#today" class="btn-3d btn-3d-white" style="padding:8px 16px; font-size:13px;">Trang chủ</a>
   </div>
 </div>
 
@@ -1350,6 +1354,7 @@
     loadTest();
   }
 </script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pre-Listening Portal (ELLLO) - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- Font Plus Jakarta Sans chuẩn Duolingo, hỗ trợ tiếng Việt 100% -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="style-pl.css">
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
@@ -18,8 +22,8 @@
   <header class="pl-topbar">
     <div class="pl-topbar-content">
       <div class="pl-brand-group">
-        <a href="../index.html" class="btn-3d btn-3d-white" style="padding: 10px 18px; font-size: 14px;">
-          ← Trang Chủ
+        <a href="../index.html#practice/listening" data-tram-back="../index.html#practice/listening" class="duo-back-btn">
+          ← Quay lại
         </a>
         <div class="tram-roundel-pl"></div>
         <div>
@@ -143,6 +147,7 @@
 
   <script type="module" src="app-pl.js"></script>
   <script type="module" src="../js/auth-lock.js"></script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

@@ -904,11 +904,13 @@ export class UILiveClassHub {
       </div>
     ` : '';
 
+    const hasWeeklySchedule = (schedule.weeklySlots || []).length > 0;
+
     return `
       <div style="background:${active ? 'var(--duo-red-bg, #FFF5F5)' : 'var(--bg-card, #FFFFFF)'}; border:2px solid ${active ? '#FF4B4B' : 'var(--border, #E5E5E5)'}; border-bottom:4px solid ${active ? '#EA2B2B' : 'var(--border-dark, #CECECE)'}; border-radius:18px; padding:16px 18px; margin-bottom:16px;">
         ${reminderBannerHtml}
 
-        <!-- THẺ GỌN DUY NHẤT: BUỔI HỌC TIẾP THEO + 1 NÚT BẮT ĐẦU -->
+        <!-- THẺ GỌN DUY NHẤT: BUỔI HỌC TIẾP THEO + 1 NÚT CHÍNH THEO TRẠNG THÁI -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div style="min-width:220px; flex:1;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -934,19 +936,29 @@ export class UILiveClassHub {
                 🎥 Vào Meet
               </a>
             ` : ''}
-            ${!active ? `
+            ${!active && !hasWeeklySchedule ? `
+              <button type="button" data-keep-color onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; padding:10px 18px; border-radius:13px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;">
+                📅 Điền lịch học
+              </button>
+            ` : ''}
+            ${!active && hasWeeklySchedule ? `
               <button type="button" data-keep-color onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:10px 18px; border-radius:13px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;">
                 ▶ Bắt đầu buổi học
               </button>
             ` : ''}
             <details style="position:relative;">
               <summary style="list-style:none; background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); padding:8px 12px; border-radius:13px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
-              <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:200px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+              <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:210px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+                ${!active && !hasWeeklySchedule ? `
+                  <button type="button" onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:#58CC02; cursor:pointer; font-family:inherit;">
+                    ▶ Bắt đầu buổi học ngay
+                  </button>
+                ` : ''}
                 <button type="button" onclick="window.toggleStudentCalendar && window.toggleStudentCalendar()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
                   📅 Xem lịch & Dời lịch
                 </button>
                 <button type="button" onclick="window.curriculumUI.liveClassHub.toggleScheduleEditor('${email}')" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
-                  ✏️ ${(schedule.weeklySlots || []).length > 0 ? 'Đổi lịch cố định' : 'Điền lịch học cố định'}
+                  ✏️ ${hasWeeklySchedule ? 'Đổi lịch cố định' : 'Điền lịch học cố định'}
                 </button>
               </div>
             </details>

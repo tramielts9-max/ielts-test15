@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Vocab - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- Font Plus Jakarta Sans: Chuẩn nét Duolingo, hỗ trợ 100% tiếng Việt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -94,6 +96,8 @@
     .col-vn-input.is-correct { border-color: #22C55E !important; background: #F0FDF4 !important; color: #166534 !important; font-weight: 800; }
     .col-vn-input.is-wrong { border-color: #EF4444 !important; background: #FEF2F2 !important; color: #991B1B !important; }
   </style>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
@@ -101,8 +105,8 @@
   <!-- TOPBAR -->
   <header class="vocab-topbar">
     <div class="vocab-brand-wrap">
-      <a href="../index.html" class="btn-home-back" title="Về trang chủ Trạm IELTS">
-        <i class="fa-solid fa-house"></i>
+      <a href="../index.html#practice/vocab" data-tram-back="../index.html#practice/vocab" class="duo-back-btn" title="Quay lại bước trước">
+        <i class="fa-solid fa-arrow-left"></i> Quay lại
       </a>
       <div class="tram-roundel-mini"></div>
       <div>
@@ -394,6 +398,7 @@
 <!-- SCRIPT CONTROLLER DUY NHẤT -->
 <script type="module" src="js-v/app-v.js"></script>
 <script type="module" src="../js/auth-lock.js"></script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

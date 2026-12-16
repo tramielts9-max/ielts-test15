@@ -1,0 +1,229 @@
+/* ==========================================================================
+   css/duo-unified.css
+   HỆ THỐNG GIAO DIỆN ĐỒNG BỘ DUOLINGO CLEAN CHO TOÀN BỘ TRẠM IELTS
+   - Đồng bộ nền trắng #FFFFFF (hoặc Dark #131F24), font Be Vietnam Pro, viền & nút 3D
+   - Hỗ trợ View Transitions mượt mà khi chuyển trang
+   - KHÔNG phá vỡ bố cục làm bài cốt lõi của các trang kỹ năng
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  --bg-page: #FFFFFF;
+  --bg-body: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-subcard: #F7F7F7;
+  --bg-subtle: #F7F7F7;
+  --bg-cream: #FFFFFF;
+  --border: #E5E5E5;
+  --border-color: #E5E5E5;
+  --border-dark: #CECECE;
+  --duo-border: #E5E5E5;
+  --duo-shadow: #CECECE;
+
+  --text-strong: #2B2B2B;
+  --text-main: #4B4B4B;
+  --text-muted: #777777;
+
+  --duo-blue: #1CB0F6;
+  --duo-blue-dark: #1899D6;
+  --duo-blue-bg: #DDF4FF;
+  --duo-blue-border: #84D8FF;
+
+  --duo-green: #58CC02;
+  --duo-green-dark: #46A302;
+  --duo-green-bg: #D7FFB8;
+
+  --duo-amber: #FFC800;
+  --duo-amber-dark: #E5A400;
+  --duo-amber-bg: #FFF5D1;
+
+  --duo-red: #FF4B4B;
+  --duo-red-dark: #EA2B2B;
+  --duo-red-bg: #FFDFE0;
+
+  --duo-purple: #CE82FF;
+  --duo-purple-dark: #A55EE0;
+
+  --tram-red: #8B1518;
+  --tram-red-dark: #630D10;
+  --tram-red-shadow: #630D10;
+}
+
+/* Nền sạch đồng bộ với màn hình chính (bỏ nền kem + họa tiết SVG lặp cũ) */
+html,
+body {
+  background-color: var(--bg-page) !important;
+  background-image: none !important;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif !important;
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Giữ màu tối chuẩn ngay lập tức khi có class dark-theme trên <html> trước khi body render */
+html.dark-theme,
+html.dark-theme body {
+  background-color: #131F24 !important;
+  background-image: none !important;
+  color: #E2ECF0;
+}
+
+/* Đồng bộ nút bấm 3D Duolingo trên mọi trang con */
+.duo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-dark);
+  background: #FFFFFF;
+  color: var(--duo-blue-dark);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+}
+.duo-btn:hover {
+  background: var(--bg-subtle);
+}
+.duo-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.duo-btn-blue {
+  background: var(--duo-blue);
+  color: #FFFFFF !important;
+  border-color: var(--duo-blue);
+  border-bottom-color: var(--duo-blue-dark);
+}
+.duo-btn-blue:hover {
+  background: #19A4E8;
+}
+
+.duo-btn-green {
+  background: var(--duo-green);
+  color: #FFFFFF !important;
+  border-color: var(--duo-green);
+  border-bottom-color: var(--duo-green-dark);
+}
+.duo-btn-green:hover {
+  background: #4FBE00;
+}
+
+.duo-btn-red {
+  background: var(--tram-red);
+  color: #FFFFFF !important;
+  border-color: var(--tram-red);
+  border-bottom-color: var(--tram-red-dark);
+}
+.duo-btn-red:hover {
+  background: #A01B20;
+}
+
+.duo-btn-neutral {
+  background: #FFFFFF;
+  color: var(--text-strong) !important;
+  border-color: var(--border);
+  border-bottom-color: var(--border-dark);
+}
+
+/* Nút Quay lại bước trước đó chuẩn đồng bộ */
+.duo-back-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px !important;
+  border-radius: 14px !important;
+  border: 2px solid var(--border) !important;
+  border-bottom: 4px solid var(--border-dark) !important;
+  background: #FFFFFF !important;
+  color: var(--text-strong) !important;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.2px;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.12s ease !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+.duo-back-btn:hover {
+  background: var(--bg-subtle) !important;
+  color: var(--duo-blue-dark) !important;
+}
+.duo-back-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px !important;
+}
+
+html.dark-theme .duo-back-btn,
+body.dark-theme .duo-back-btn {
+  background: #202F36 !important;
+  border-color: #37464F !important;
+  border-bottom-color: #0D161A !important;
+  color: #F1F7F9 !important;
+}
+html.dark-theme .duo-back-btn:hover,
+body.dark-theme .duo-back-btn:hover {
+  background: #273942 !important;
+  color: #56CCF2 !important;
+}
+
+/* Tinh chỉnh các .btn-3d cũ ăn khớp font, bo góc và độ sắc nét với Duolingo mới */
+.btn-3d {
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+  border-radius: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.25px;
+}
+.btn-3d-white {
+  background: #FFFFFF !important;
+  color: var(--text-strong) !important;
+  border: 2px solid var(--border) !important;
+  border-bottom: 4px solid var(--border-dark) !important;
+}
+.btn-3d-white:hover {
+  background: var(--bg-subtle) !important;
+}
+
+/* Tinh chỉnh nhẹ topbar của các trang con ăn khớp viền sạch #E5E5E5 */
+.studio-topbar,
+.docs-topbar,
+.vocab-topbar,
+.pr-topbar,
+.pl-topbar,
+.ps-topbar,
+.pwt1-topbar,
+.pwt2-topbar,
+.t1-topbar,
+.t2-topbar,
+.top-nav-bar,
+.tabs-bar {
+  border-color: var(--border) !important;
+}
+
+/* View Transition fade rất nhẹ (120ms) tránh giật cứng */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.14s;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

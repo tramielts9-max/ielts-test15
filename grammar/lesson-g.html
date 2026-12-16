@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Luyện Tập Ngữ Pháp IELTS - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="css/base-g.css">
@@ -12,12 +14,14 @@
 
   <!-- Thư viện Marked chuyển kết quả AI thành bảng điểm đẹp mắt -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
 <div class="container-g" id="appContainer">
-  <a href="index-g.html" class="nav-back-g">
-    <i class="fa-solid fa-arrow-left"></i> Trở về danh mục chuyên đề
+  <a href="index-g.html" data-tram-back="index-g.html" class="duo-back-btn" style="margin-bottom: 14px;">
+    <i class="fa-solid fa-arrow-left"></i> Quay lại
   </a>
 </div>
 
@@ -64,6 +68,7 @@
   initLesson();
 </script>
 <script type="module" src="../js/auth-lock.js"></script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

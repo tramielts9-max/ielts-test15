@@ -1783,20 +1783,29 @@ export class UISmartPicker {
     if (!cycle) {
       return `
         ${hubHtml}
-        ${this.renderStudentGuideHtml()}
-        <div style="background:#FFFFFF; border:2px solid #E8E2D8; border-bottom:4px solid #D3CBC0; border-radius:18px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-size:13.5px; font-weight:700; color:#475569;">
-            📚 Chưa có bài tập về nhà. Khi vào lớp, bấm <b>Bắt đầu buổi học</b> ở khung trên để ghi chú và nhận bài tập nhé!
+        <div style="background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:18px; padding:18px 20px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="min-width:220px; flex:1;">
+              <div style="font-size:16.5px; font-weight:900; color:var(--text-strong, #2B2B2B);">Bài tập về nhà</div>
+              <div style="font-size:13.5px; font-weight:600; color:var(--text-muted, #777777); margin-top:4px;">
+                Chưa có bài tập mới. Em có thể tự chọn bài trong mục <b>Luyện tập</b> nhé!
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="button" data-keep-color onclick="window.switchStudentTab && window.switchStudentTab('practice')" style="background:#1CB0F6; color:#FFFFFF; border:none; border-bottom:4px solid #1899D6; border-radius:12px; font-weight:800; font-size:13px; padding:9px 16px; cursor:pointer; font-family:inherit;">
+                Chọn bài luyện tập →
+              </button>
+              <details style="position:relative;">
+                <summary style="list-style:none; background:var(--bg-card, #FFFFFF); color:var(--text-strong, #4B4B4B); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); padding:7px 12px; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer; user-select:none;">⋯</summary>
+                <div style="position:absolute; right:0; top:calc(100% + 6px); min-width:190px; background:var(--bg-card, #FFFFFF); border:2px solid var(--border, #E5E5E5); border-bottom:4px solid var(--border-dark, #CECECE); border-radius:14px; padding:6px; z-index:999; box-shadow:0 10px 24px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+                  <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:transparent; border:none; padding:9px 11px; border-radius:9px; text-align:left; font-size:13px; font-weight:700; color:var(--text-strong, #2B2B2B); cursor:pointer; font-family:inherit;">
+                    📥 ${this.zaloPasteOpen ? 'Đóng dán từ Zalo' : 'Dán bài từ Zalo'}
+                  </button>
+                </div>
+              </details>
+            </div>
           </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <button type="button" onclick="window.curriculumUI.smartPicker.toggleStudentGuide()" style="background:#EFF6FF; color:#1D4ED8; border:1.5px solid #BFDBFE; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
-              📖 ${this.isGuideHidden() ? 'Xem hướng dẫn' : 'Ẩn hướng dẫn'}
-            </button>
-            <button type="button" onclick="window.curriculumUI.smartPicker.toggleZaloPasteBox()" style="background:#F8FAFC; color:#475569; border:1.5px solid #CBD5E1; border-radius:10px; font-weight:800; font-size:12px; padding:6px 11px; cursor:pointer;">
-              📥 ${this.zaloPasteOpen ? 'Đóng dán Zalo' : 'Dán bài từ Zalo'}
-            </button>
-          </div>
-          ${this.zaloPasteOpen ? `<div style="width:100%; margin-top:10px;">${this.renderStudentZaloBoxHtml(false)}</div>` : ''}
+          ${this.zaloPasteOpen ? `<div style="width:100%; margin-top:12px;">${this.renderStudentZaloBoxHtml(false)}</div>` : ''}
         </div>
       `;
     }

@@ -31,6 +31,9 @@ function resolveRootPrefix() {
 function injectDarkThemeStylesheet() {
   if (typeof document === 'undefined') return;
   if (document.getElementById('ieltsDarkThemeStylesheet')) return;
+  const alreadyLinked = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    .some(l => (l.getAttribute('href') || '').includes('dark-theme.css'));
+  if (alreadyLinked) return;
   const link = document.createElement('link');
   link.id = 'ieltsDarkThemeStylesheet';
   link.rel = 'stylesheet';

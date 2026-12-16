@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Phòng Thi Chẩn Đoán Năng Lực - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -177,6 +179,8 @@
       color: var(--tram-red) !important; font-size: 16px !important; font-weight: 900 !important; text-align: center !important;
     }
   </style>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
@@ -400,8 +404,8 @@
   <!-- HEADER PHÒNG THI STICKY -->
   <div class="runner-header">
     <div style="display: flex; align-items: center; gap: 10px;">
-      <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding: 7px 12px; font-size: 12px;" onclick="return confirm('Em có chắc muốn tạm dừng bài thi chẩn đoán này?')">
-        ✕ Thoát
+      <a href="index-diag.html" data-tram-back="index-diag.html" data-tram-confirm="true" class="duo-back-btn">
+        ← Quay lại
       </a>
       <span style="font-size: 15px; font-weight: 900; color: var(--tram-red);" id="currentTestTitle">
         ĐỀ THI CHẨN ĐOÁN
@@ -727,6 +731,7 @@
 
 <!-- MODULE ĐIỀU KHIỂN CHÍNH -->
 <script type="module" src="js-diag/diag-engine.js"></script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trạm IELTS — Quản trị viên</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -271,6 +272,8 @@
       .admin-main { padding: 18px 16px 50px 16px; }
     }
   </style>
+  <link rel="stylesheet" href="css/dark-theme.css">
+  <style>@view-transition { navigation: auto; }</style>
 </head>
 <body>
 
@@ -834,7 +837,8 @@
             <td style="text-align:right;">
               <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                 ${toggleBtn}
-                <button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.openStudentDetailModal('${st.email}', '${(st.name || '').replace(/'/g, '')}')">Bài làm</button>
+                <a href="index.html?studentEmail=${encodeURIComponent(st.email)}#today" target="_blank" class="duo-btn duo-btn-sm duo-btn-outline-blue">Giao bài</a>
+                <button type="button" class="duo-btn duo-btn-sm" onclick="window.openStudentDetailModal('${st.email}', '${(st.name || '').replace(/'/g, '')}')">Bài làm</button>
                 <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(st.email)}" target="_blank" class="duo-btn duo-btn-sm">Lộ trình</a>
               </div>
             </td>
@@ -1072,6 +1076,7 @@
 
     bootAdmin();
   </script>
+  <script type="module" src="js/shared/nav-history.js"></script>
   <script type="module" src="js/shared/theme-manager.js"></script>
 </body>
 </html>

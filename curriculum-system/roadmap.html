@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bản Đồ Toàn Cảnh Lộ Trình 5 Chặng - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,6 +156,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../css/duo-unified.css">
+  <link rel="stylesheet" href="../css/dark-theme.css">
 </head>
 <body>
 
@@ -181,7 +185,7 @@
   </div>
 
   <div class="top-nav">
-    <a href="../index.html" class="btn-back">⬅ Quay lại Màn hình chính</a>
+    <a href="../index.html#progress" data-tram-back="../index.html#progress" class="duo-back-btn">← Quay lại</a>
     <div style="font-size: 18px; font-weight: 900; color: #8B1518;">
       🗺️ BẢN ĐỒ TOÀN CẢNH LỘ TRÌNH 5 CHẶNG CHI TIẾT
     </div>
@@ -275,7 +279,7 @@
         <div style="text-align: center; padding: 50px 20px; background: #FFFFFF; border-radius: 20px; border: 2.5px solid #E8E2D8;">
           <h3 style="color: #8B1518; font-size: 20px;">⚠️ Chưa có lộ trình học tập cho [${email}]!</h3>
           <p style="color: #756D68; font-size: 14px; margin-bottom: 20px;">Hãy quay lại trang chủ để Giáo viên hoặc AI thiết lập lộ trình nhé.</p>
-          <a href="../index.html" class="btn-back">Quay lại trang chủ</a>
+          <a href="../index.html#progress" data-tram-back="../index.html#progress" class="duo-back-btn">← Quay lại</a>
         </div>
       `;
       badge.innerText = "Chưa có lộ trình";
@@ -482,6 +486,7 @@
   curriculumUI.render = () => renderFullPageRoadmap();
   renderFullPageRoadmap();
 </script>
-  <script type="module" src="../js/shared/theme-manager.js"></script>
+  <script type="module" src="../js/shared/nav-history.js"></script>
+<script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>

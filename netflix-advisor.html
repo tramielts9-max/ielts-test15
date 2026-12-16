@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cố Vấn Học Tiếng Anh Qua Netflix & YouTube - Trạm IELTS</title>
+  <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,6 +150,8 @@
     }
     .chat-input:focus { background: #FFFFFF; border-color: var(--tram-red); }
   </style>
+  <link rel="stylesheet" href="css/duo-unified.css">
+  <link rel="stylesheet" href="css/dark-theme.css">
 </head>
 <body>
 
@@ -155,8 +159,8 @@
 
   <!-- TOP BAR -->
   <div class="top-nav">
-    <a href="index.html" class="btn-back">
-      <i class="fa-solid fa-arrow-left"></i> Về Trang Chủ
+    <a href="index.html#library" data-tram-back="index.html#library" class="duo-back-btn">
+      <i class="fa-solid fa-arrow-left"></i> Quay lại
     </a>
     <div style="font-size: 17px; font-weight: 900; color: var(--tram-red);">
       🎬 TRUNG TÂM LUYỆN NGHE PHIM & YOUTUBE TRẠM IELTS
@@ -652,6 +656,7 @@ Nếu người dùng chào hỏi mà chưa nói rõ trình độ, bắt buộc g
     }
   };
 </script>
+  <script type="module" src="js/shared/nav-history.js"></script>
   <script type="module" src="js/shared/theme-manager.js"></script>
 </body>
 </html>
