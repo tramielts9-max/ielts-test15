@@ -797,6 +797,32 @@ export const FirebaseSync = {
     }
   },
 
+  async getAllStudentsWithSchedules() {
+    const db = getDb();
+    if (!db) return [];
+    try {
+      const snap = await getDocs(collection(db, "students"));
+      const list = [];
+      snap.forEach((d) => {
+        const data = d.data() || {};
+        const email = cleanStudentEmail(data.email || d.id);
+        if (!email) return;
+        list.push({
+          email,
+          name: data.name || data.studentName || data.roadmap?.studentName || d.id.split("@")[0] || "Học viên",
+          studentCode: data.studentCode || "",
+          accessStatus: data.accessStatus || "active",
+          roadmap: data.roadmap || null,
+          student_schedule: data.roadmap?.student_schedule || null
+        });
+      });
+      return list;
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi getAllStudentsWithSchedules:", e);
+      return [];
+    }
+  },
+
   async getStudentAttemptsForAdmin(email, maxItems = 150) {
     const clean = cleanStudentEmail(email);
     const db = getDb();

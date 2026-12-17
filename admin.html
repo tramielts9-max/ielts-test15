@@ -422,12 +422,10 @@
           <div class="page-head">
             <div>
               <h1>Lịch dạy & Học phí</h1>
-              <p>Khung lịch tuần đầy đủ Thứ 2 – CN — buổi học tự điền vào đúng khung giờ.</p>
+              <p>Tổng hợp toàn bộ lịch học của tất cả học viên (hỗ trợ dạy nhiều lớp song song cùng khung giờ).</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="duo-btn duo-btn-blue" onclick="window.adminCalendar && window.adminCalendar.switchView('week')">📆 Lưới tuần</button>
-              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('agenda')">📋 Lịch biểu</button>
-              <button type="button" class="duo-btn" onclick="window.adminCalendar && window.adminCalendar.switchView('month')">🗓️ Tháng</button>
+              <button type="button" class="duo-btn duo-btn-blue" onclick="window.adminCalendar && window.adminCalendar.init('adminCalendarMountPoint', { defaultView: window.adminCalendar.viewMode || 'week' })">🔄 Đồng bộ lịch mới nhất</button>
             </div>
           </div>
           <div id="adminCalendarMountPoint"></div>

@@ -23,6 +23,7 @@ import { CONFIG } from './config.js';
 import { showToast } from './shared/ui-toast.js';
 import { stateManager } from './state.js';
 import { LiveSessionStore } from '../curriculum-system/engine-core/live-session-store.js';
+import { FirebaseSync } from './firebase-sync.js';
 
 // 1. MÃ HÓA RUNTIME AUTH KEY CHO GEMINI AI (CHUẨN TỪ QUIZ-V.JS)
 const _AUTH_SEEDS = [
@@ -101,9 +102,14 @@ class AdminCalendarSystem {
   // Khởi động khi mở tab Lịch (render tức thì từ cache & roadmap trước, sau đó đồng bộ cloud an toàn)
   async init(mountContainerId = 'adminCalendarMountPoint', options = {}) {
     this.mountId = mountContainerId;
-    this.studentMode = !!options.studentMode;
     const user = stateManager.getUser();
-    this.studentEmail = (options.studentEmail || user?.email || '').toLowerCase().trim();
+    const loggedEmail = (user?.email || localStorage.getItem('ielts_student_email') || '').toLowerCase().trim();
+    const isRealAdmin = this.isAdminEmail(loggedEmail);
+    // KHÓA BẢO MẬT TUYỆT ĐỐI: Nếu không phải Admin thì BẮT BUỘC ở studentMode và chỉ thấy lịch của chính mình
+    this.studentMode = !isRealAdmin ? true : !!options.studentMode;
+    this.studentEmail = this.studentMode
+      ? (options.studentEmail || loggedEmail || '').toLowerCase().trim()
+      : (options.studentEmail || loggedEmail || 'tramielts9@gmail.com').toLowerCase().trim();
 
     if (options.defaultView) {
       this.viewMode = options.defaultView;
@@ -263,22 +269,61 @@ class AdminCalendarSystem {
         this.events = cloudEvents || localEvents || [];
       }
 
-      // HỢP NHẤT VỚI LỊCH ĐĂNG KÝ TRONG ROADMAP (SINGLE SOURCE OF TRUTH)
+      // HỢP NHẤT VỚI FIRESTORE (SINGLE SOURCE OF TRUTH CHO CẢ ADMIN & HỌC VIÊN)
       if (this.studentMode && this.studentEmail) {
-        const rm = this.getStudentRoadmapSafe(this.studentEmail);
+        let rm = this.getStudentRoadmapSafe(this.studentEmail);
+        try {
+          const fsRm = await FirebaseSync.getRoadmap(this.studentEmail);
+          if (fsRm) rm = fsRm;
+        } catch (fsErr) {
+          console.warn('[Calendar] Không thể đọc roadmap học viên từ Firestore:', fsErr);
+        }
         const genEvents = Array.isArray(rm?.student_schedule?.generatedEvents) ? rm.student_schedule.generatedEvents : [];
-        if (genEvents.length > 0) {
-          const byId = new Map();
-          (this.events || []).forEach(ev => { if (ev?.id) byId.set(ev.id, ev); });
-          genEvents.forEach(ev => {
-            if (!ev?.id) return;
-            const prev = byId.get(ev.id);
-            if (!prev || (ev.updatedAt && (!prev.updatedAt || ev.updatedAt >= prev.updatedAt))) {
-              byId.set(ev.id, ev);
-            }
-          });
-          this.events = filterForStudent(Array.from(byId.values()));
-          try { localStorage.setItem(cacheKey, JSON.stringify(this.events)); } catch (e) {}
+        const byId = new Map();
+        (this.events || []).forEach(ev => { if (ev?.id) byId.set(ev.id, ev); });
+        genEvents.forEach(ev => {
+          if (!ev?.id) return;
+          const prev = byId.get(ev.id);
+          if (!prev || (ev.updatedAt && (!prev.updatedAt || ev.updatedAt >= prev.updatedAt))) {
+            byId.set(ev.id, { ...ev, studentEmail: ev.studentEmail || this.studentEmail });
+          }
+        });
+        this.events = filterForStudent(Array.from(byId.values()));
+        try { localStorage.setItem(cacheKey, JSON.stringify(this.events)); } catch (e) {}
+      } else if (!this.studentMode) {
+        // ADMIN MODE: Kéo toàn bộ lịch học cố định & buổi học của TẤT CẢ học viên từ Firestore
+        try {
+          const allStudents = await FirebaseSync.getAllStudentsWithSchedules();
+          if (Array.isArray(allStudents) && allStudents.length > 0) {
+            const byId = new Map();
+            (this.events || []).forEach(ev => { if (ev?.id) byId.set(ev.id, ev); });
+            const knownMap = new Map();
+            (this.knownStudents || []).forEach(s => { if (s?.email) knownMap.set(s.email.toLowerCase().trim(), s.name); });
+
+            allStudents.forEach(st => {
+              const em = (st.email || '').toLowerCase().trim();
+              if (!em || this.isAdminEmail(em)) return;
+              knownMap.set(em, st.name || em.split('@')[0]);
+              const genEvents = Array.isArray(st.student_schedule?.generatedEvents) ? st.student_schedule.generatedEvents : [];
+              genEvents.forEach(ev => {
+                if (!ev?.id) return;
+                const prev = byId.get(ev.id);
+                if (!prev || (ev.updatedAt && (!prev.updatedAt || ev.updatedAt >= prev.updatedAt))) {
+                  byId.set(ev.id, {
+                    ...ev,
+                    studentEmail: (ev.studentEmail || em).toLowerCase().trim(),
+                    studentName: ev.studentName || st.name || em.split('@')[0]
+                  });
+                }
+              });
+            });
+
+            this.events = Array.from(byId.values());
+            this.knownStudents = Array.from(knownMap.entries()).map(([email, name]) => ({ email, name }));
+            try { localStorage.setItem(cacheKey, JSON.stringify(this.events)); } catch (e) {}
+          }
+        } catch (fsAdminErr) {
+          console.warn('[Calendar] Không thể kéo lịch tổng hợp từ Firestore:', fsAdminErr);
         }
       }
     } catch (e) {
@@ -307,6 +352,10 @@ class AdminCalendarSystem {
   // 3. TỰ ĐỘNG THU THẬP TẤT CẢ HỌC SINH TỪ CLOUD
   async fetchKnownStudents() {
     const listMap = new Map();
+    (this.knownStudents || []).forEach(s => {
+      const em = (s?.email || '').toLowerCase().trim();
+      if (em && !this.isAdminEmail(em)) listMap.set(em, s.name || em.split('@')[0]);
+    });
     const user = stateManager.getUser();
     const adminEmail = user.email || 'tramielts9@gmail.com';
 
@@ -967,9 +1016,13 @@ class AdminCalendarSystem {
     });
 
     let eventsHtml = '';
+    const dayLayout = this.computeOverlapColumns(eventsOnDay);
     eventsOnDay.forEach(ev => {
       const topPx = this.timeToPixels(ev.startTime, 7);
       const heightPx = Math.max(48, this.durationToPixels(ev.startTime, ev.endTime));
+      const pos = dayLayout.get(ev.id) || { col: 0, totalCols: 1 };
+      const widthPct = (100 / pos.totalCols).toFixed(2);
+      const leftPct = ((pos.col * 100) / pos.totalCols).toFixed(2);
       const skillStyle = this.getEventStyle(ev);
       const isSeries = !!ev.seriesId;
       const isExcused = ev.status === 'excused_absence';
@@ -982,7 +1035,7 @@ class AdminCalendarSystem {
 
       eventsHtml += `
         <div class="cal-event-card ${extraClass}" 
-             style="top: ${topPx}px; height: ${heightPx}px; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:5px solid ${skillStyle.color}; color:${skillStyle.color};" 
+             style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:5px solid ${skillStyle.color}; color:${skillStyle.color};" 
              onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
           <div class="cal-event-title">
             ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">[BÙ/DỜI]</span>' : ''}
@@ -1050,9 +1103,13 @@ class AdminCalendarSystem {
       const eventsOnDay = filteredEvents.filter(ev => ev.date === dayIsoStr);
 
       let eventsHtml = '';
+      const dayLayout = this.computeOverlapColumns(eventsOnDay);
       eventsOnDay.forEach(ev => {
         const topPx = this.timeToPixels(ev.startTime, 7);
         const heightPx = Math.max(48, this.durationToPixels(ev.startTime, ev.endTime));
+        const pos = dayLayout.get(ev.id) || { col: 0, totalCols: 1 };
+        const widthPct = (100 / pos.totalCols).toFixed(2);
+        const leftPct = ((pos.col * 100) / pos.totalCols).toFixed(2);
         const skillStyle = this.getEventStyle(ev);
         const isSeries = !!ev.seriesId;
         const isExcused = ev.status === 'excused_absence';
@@ -1065,7 +1122,7 @@ class AdminCalendarSystem {
 
         eventsHtml += `
           <div class="cal-event-card ${extraClass}" 
-               style="top: ${topPx}px; height: ${heightPx}px; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:4.5px solid ${skillStyle.color}; color:${skillStyle.color};" 
+               style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:4.5px solid ${skillStyle.color}; color:${skillStyle.color};" 
                onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
             <div class="cal-event-title">
               ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">[BÙ]</span>' : ''}
@@ -1287,6 +1344,61 @@ class AdminCalendarSystem {
     }
     const skill = ev.skillType || (ev.isGroup ? 'writing2' : 'speaking');
     return SKILL_COLORS[skill] || SKILL_COLORS.speaking;
+  }
+
+  // Tính cột chia ngang cho các lớp dạy song song (trùng giờ vẫn hiện cạnh nhau rõ ràng)
+  computeOverlapColumns(eventsOnDay = []) {
+    const layout = new Map();
+    if (!Array.isArray(eventsOnDay) || eventsOnDay.length === 0) return layout;
+
+    const toMins = (t) => {
+      const [h, m] = String(t || '07:00').split(':').map(n => parseInt(n, 10) || 0);
+      return h * 60 + m;
+    };
+
+    const sorted = [...eventsOnDay].map(ev => ({
+      id: ev.id,
+      start: toMins(ev.startTime),
+      end: Math.max(toMins(ev.startTime) + 30, toMins(ev.endTime))
+    })).sort((a, b) => a.start - b.start || a.end - b.end);
+
+    // Gom theo cụm chồng lấn (connected overlap clusters)
+    let cluster = [];
+    let clusterEnd = -1;
+
+    const flushCluster = (items) => {
+      if (!items.length) return;
+      const colEnds = [];
+      const assigned = [];
+      items.forEach(it => {
+        let col = colEnds.findIndex(endTime => endTime <= it.start);
+        if (col === -1) {
+          col = colEnds.length;
+          colEnds.push(it.end);
+        } else {
+          colEnds[col] = it.end;
+        }
+        assigned.push({ id: it.id, col });
+      });
+      const totalCols = Math.max(1, colEnds.length);
+      assigned.forEach(a => layout.set(a.id, { col: a.col, totalCols }));
+    };
+
+    sorted.forEach(it => {
+      if (cluster.length === 0) {
+        cluster.push(it);
+        clusterEnd = it.end;
+      } else if (it.start < clusterEnd) {
+        cluster.push(it);
+        clusterEnd = Math.max(clusterEnd, it.end);
+      } else {
+        flushCluster(cluster);
+        cluster = [it];
+        clusterEnd = it.end;
+      }
+    });
+    flushCluster(cluster);
+    return layout;
   }
 
   getFilteredEvents() {
@@ -2281,13 +2393,7 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
       return;
     }
 
-    const conflictResult = this.checkScheduleConflict(date, startTime, endTime, this.activeEditingEvent?.id);
-    if (conflictResult.hasConflict) {
-      const c = conflictResult.conflictedEvent;
-      if (!confirm(`⚠️ CẢNH BÁO: Khung giờ này Thầy đã có lịch dạy [${c.studentName}] (${c.startTime} - ${c.endTime}). Thầy có chắc muốn lưu trùng không?`)) {
-        return;
-      }
-    }
+    // Cho phép dạy nhiều lớp song song cùng khung giờ (không chặn lưu khi trùng giờ)
 
     const btn = document.getElementById('btnCalSaveEvent');
     btn.disabled = true;
