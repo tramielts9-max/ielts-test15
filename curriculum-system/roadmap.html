@@ -235,12 +235,31 @@
 
 <script type="module">
   import { curriculumUI } from './ui-system.js';
+  import { LiveSessionStore } from './engine-core/live-session-store.js';
 
   function resolvePath(url) {
     if (!url) return '#';
     if (url.startsWith('http') || url.startsWith('../')) return url;
     return '../' + url;
   }
+
+  function escapeHtmlLocal(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.copyMergedDelayNotice = function(encodedText) {
+    const text = decodeURIComponent(encodedText || '');
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      alert('✅ Đã copy nội dung thông báo tiến độ gửi phụ huynh!');
+    }).catch(() => {
+      prompt('Copy nội dung gửi phụ huynh:', text);
+    });
+  };
 
   window.approveCurrentRoadmap = async function(email) {
     if (!confirm(`✅ Bạn có chắc muốn PHÊ DUYỆT và MỞ KHÓA toàn bộ lộ trình cho học viên [${email}] không?`)) return;
@@ -299,7 +318,13 @@
     const totalDays = data.schedule.length;
     if (adminApprovalMount) adminApprovalMount.innerHTML = '';
 
-    badge.innerText = `Chặng: Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0} (${totalDays} ngày - ${data.totals?.totalLiveSessions || 42} buổi)`;
+    const normalizedData = LiveSessionStore.normalizeStudentRoadmap(data, email);
+    const stats = LiveSessionStore.getUnifiedSessionStats(normalizedData);
+    const merged = LiveSessionStore.buildMergedTimeline(normalizedData);
+    const delayInfo = merged.delayInfo;
+
+    const delaySuffix = stats.delayDaysAdded > 0 ? ` (+${stats.delayDaysAdded} ngày chậm)` : '';
+    badge.innerText = `Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0} • ${stats.totalCompleted}/${stats.roadmapTotal || data.totals?.totalLiveSessions || 0} buổi • ${stats.effectiveTotalDays || totalDays} ngày${delaySuffix}`;
 
     // Đổ dữ liệu 4 thẻ tóm tắt lên Bản In PDF
     if (printStats) {
@@ -310,16 +335,16 @@
           <b style="font-size:16px; color:#8B1518;">${data.startBand || 0.0} ➔ ${data.targetBand || 7.0}</b>
         </div>
         <div class="print-stat-item">
-          <div style="font-size:11px; font-weight:800; color:#64748B;">LỚP HỌC GIÁO VIÊN</div>
-          <b style="font-size:16px; color:#0284C7;">${tot.totalLiveSessions || 0} buổi (${tot.totalTeacherHours || 0}h)</b>
+          <div style="font-size:11px; font-weight:800; color:#64748B;">TIẾN ĐỘ BUỔI HỌC</div>
+          <b style="font-size:16px; color:#0284C7;">${stats.totalCompleted} / ${stats.roadmapTotal || tot.totalLiveSessions || 0} buổi</b>
         </div>
         <div class="print-stat-item">
-          <div style="font-size:11px; font-weight:800; color:#64748B;">HỌC PHÍ TOÀN KHÓA</div>
-          <b style="font-size:16px; color:#15803D;">${tot.tuitionVND || '0đ'}</b>
+          <div style="font-size:11px; font-weight:800; color:#64748B;">HỌC PHÍ GÓI HIỆN TẠI</div>
+          <b style="font-size:16px; color:#15803D;">Còn ${stats.remainingTuition} buổi</b>
         </div>
         <div class="print-stat-item">
-          <div style="font-size:11px; font-weight:800; color:#64748B;">THỜI GIAN ĐÀO TẠO</div>
-          <b style="font-size:16px; color:#D97706;">${totalDays} ngày (${tot.estimatedMonths || 0} tháng)</b>
+          <div style="font-size:11px; font-weight:800; color:#64748B;">THỜI GIAN LỘ TRÌNH</div>
+          <b style="font-size:16px; color:#D97706;">${stats.effectiveTotalDays || totalDays} ngày${delaySuffix}</b>
         </div>
       `;
     }
@@ -390,51 +415,138 @@
       `;
     }
 
-    // 4. THANH NHẢY NHANH
+    // 4. THANH NHẢY NHANH (LỘ TRÌNH HỢP NHẤT CỨNG + FLEXIBLE)
+    const jumpOptions = merged.items.map(item => {
+      if (item.type === 'baseline_summary') {
+        return `<option value="baseline-card">✅ Đã học trước hệ thống (Ngày 1 ➔ ${item.endDay})</option>`;
+      }
+      if (item.type === 'override_block') {
+        return `<option value="override-${item.cycle.cycleId}">⚡ ${item.dayRangeLabel} — ${escapeHtmlLocal(item.cycle.sessionTitle)}</option>`;
+      }
+      return `<option value="day-card-${item.dayNumber}">📅 Ngày ${item.dayNumber}</option>`;
+    }).join('');
+
     jumpMount.innerHTML = `
       <div class="quick-jump-bar">
-        <span>📍 Đang xem lộ trình 5 chặng của: <b>${email}</b> (${totalDays} ngày học tập)</span>
+        <span>📍 Lộ trình hợp nhất: <b>${email}</b> • <b>${stats.totalCompleted}/${stats.roadmapTotal || 0} buổi</b> • Đã rút lõi <b>${merged.overriddenDaysCount} ngày</b> bằng <b>${merged.overrideBlocksCount} khối bài GV giao</b></span>
         <div style="display:flex; align-items:center; gap:8px;">
-          <label style="font-size:12.5px; font-weight:800; color:#64748B;">Nhảy nhanh đến:</label>
-          <select onchange="const el = document.getElementById('day-card-' + this.value); if(el) el.scrollIntoView({behavior: 'smooth'});" style="padding:5px 10px; border-radius:8px; border:1px solid #CBD5E1; font-weight:800; font-size:12.5px; color:#1E293B;">
-            ${data.schedule.map(d => `<option value="${d.dayNumber}">Ngày ${d.dayNumber}${d.phaseName ? ' - ' + d.phaseName.split(':')[0] : ''}</option>`).join('')}
+          <label style="font-size:12.5px; font-weight:800; color:#64748B;">Nhảy nhanh:</label>
+          <select onchange="const el = document.getElementById(this.value); if(el) el.scrollIntoView({behavior: 'smooth'});" style="padding:5px 10px; border-radius:8px; border:1px solid #CBD5E1; font-weight:800; font-size:12.5px; color:#1E293B; max-width:280px;">
+            ${jumpOptions}
           </select>
         </div>
       </div>
     `;
 
-    // 5. DANH SÁCH TOÀN BỘ CÁC NGÀY HỌC PHÂN BỔ THEO 5 KHỐI CHẶNG
-    const cycleSectionHtml = curriculumUI.smartPicker?.renderStudentCycleSection(email, data, '../') || '';
-    let html = cycleSectionHtml;
-    let lastRenderedPhaseId = '';
+    // 5. DANH SÁCH LỘ TRÌNH HỢP NHẤT (RÚT LÕI NGÀY GỐC -> ĐÈ BẰNG KHỐI BÀI GIÁO VIÊN GIAO)
+    let html = '';
 
-    data.schedule.forEach(day => {
-      const isToday = day.dayNumber === data.currentDay;
-      const isPast = day.dayNumber < data.currentDay;
+    // Banner cảnh báo chậm tiến độ 3 nấc (nếu có)
+    if (delayInfo.consecutiveStrikes > 0 || delayInfo.totalDelayDaysAdded > 0) {
+      const isLvl3 = delayInfo.consecutiveStrikes >= 3 || delayInfo.totalDelayDaysAdded > 0;
+      const isLvl2 = delayInfo.consecutiveStrikes === 2;
+      const bg = isLvl3 ? '#FEF2F2' : (isLvl2 ? '#FFF7ED' : '#FFFBEB');
+      const border = isLvl3 ? '#EF4444' : (isLvl2 ? '#F97316' : '#F59E0B');
+      const color = isLvl3 ? '#991B1B' : (isLvl2 ? '#9A3412' : '#92400E');
+      const title = isLvl3
+        ? `🔴 CHẬM TIẾN ĐỘ (Mức ${delayInfo.consecutiveStrikes}/3) — Đã cộng dồn +${delayInfo.totalDelayDaysAdded} ngày vào lộ trình`
+        : (isLvl2
+          ? `🟠 CẢNH BÁO TIẾN ĐỘ LẦN 2/3 — Tồn đọng ~${delayInfo.pendingDelayDays} ngày (Chưa bù buổi tới sẽ cộng dồn vào lộ trình)`
+          : `⚠️ CẢNH BÁO TIẾN ĐỘ LẦN 1/3 — Tồn đọng ~${delayInfo.pendingDelayDays} ngày (Cần bù trong 2 buổi tới, chưa cộng ngày)`);
 
-      // NẾU BẮT ĐẦU CHẶNG MỚI -> RENDER BANNER CỘT MỐC CHẶNG
-      if (day.phaseId && day.phaseId !== lastRenderedPhaseId) {
-        lastRenderedPhaseId = day.phaseId;
+      html += `
+        <div style="background:${bg}; border:2px solid ${border}; border-bottom:5px solid ${border}; border-radius:16px; padding:14px 18px; margin-bottom:18px; color:${color};">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="font-weight:900; font-size:14.5px;">${title}</div>
+            ${delayInfo.latestParentNotice ? `
+              <button type="button" class="no-print" onclick="window.copyMergedDelayNotice('${encodeURIComponent(delayInfo.latestParentNotice)}')" style="background:${border}; color:#fff; border:none; border-radius:10px; padding:6px 12px; font-weight:900; font-size:12px; cursor:pointer;">
+                📋 Copy báo Phụ huynh
+              </button>
+            ` : ''}
+          </div>
+          ${delayInfo.latestEntry?.reason ? `<div style="font-size:12.5px; font-weight:700; margin-top:6px;">📝 Ghi chú gần nhất: ${escapeHtmlLocal(delayInfo.latestEntry.reason)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    merged.items.forEach(item => {
+      if (item.type === 'baseline_summary') {
         html += `
-          <div class="phase-milestone-banner">
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
-              <span style="font-size:22px;">🚩</span>
-              <b style="font-size:17px; color:#FCD34D;">${day.phaseName || 'CHẶNG MỚI'}</b>
+          <div id="baseline-card" class="day-card" style="border-color:#86EFAC; border-bottom-color:#22C55E; background:#F0FDF4;">
+            <div class="day-card-header" style="background:#DCFCE7; color:#166534;">
+              <span>✅ GIAI ĐOẠN ĐÃ HOÀN THÀNH TRƯỚC KHI LÊN HỆ THỐNG (NGÀY 1 ➔ NGÀY ${item.endDay})</span>
+              <span style="font-size:12px; font-weight:900;">${item.initialCompletedSessions} buổi đã học${item.baselineDate ? ` • Chốt ${item.baselineDate}` : ''}</span>
             </div>
-            <div style="font-size:13px; opacity:0.9; line-height:1.4;">
-              ${day.phaseDesc || 'Hoàn thành các mục tiêu cốt lõi của giai đoạn này.'}
+            <div style="padding:12px 20px; font-size:13px; color:#15803D; font-weight:700;">
+              ${escapeHtmlLocal(item.note || 'Toàn bộ khối lượng kiến thức giai đoạn trước đã được ghi nhận hoàn thành. Lộ trình trực tiếp tiếp tục từ ngày kế tiếp bên dưới.')}
             </div>
           </div>
         `;
+        return;
       }
+
+      if (item.type === 'override_block') {
+        const c = item.cycle;
+        const allTasks = (c.homework_schedule || []).flatMap(d => d.tasks || []);
+        html += `
+          <div id="override-${c.cycleId}" class="day-card" style="border-color:#0284C7; border-bottom:5px solid #0369A1; box-shadow:0 4px 12px rgba(2,132,199,0.12);">
+            <div class="day-card-header" style="background:linear-gradient(135deg, #0284C7 0%, #0369A1 100%); color:#FFFFFF; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="background:#FEF08A; color:#854D0E; padding:2px 8px; border-radius:6px; font-size:11.5px; font-weight:900;">⚡ BÀI GIÁO VIÊN GIAO</span>
+                <span>${escapeHtmlLocal(item.dayRangeLabel)} • ${escapeHtmlLocal(item.dateRangeLabel || c.nextSessionLabel || '')}</span>
+              </div>
+              <span style="font-size:12px; font-weight:800; opacity:0.95;">${escapeHtmlLocal(c.sessionTitle)} • Đã thay thế ${item.spanDays} ngày khung gốc</span>
+            </div>
+            <div style="padding:12px 20px; background:#F0F9FF; border-bottom:1px solid #BAE6FD; font-size:12.5px; color:#0C4A6E; font-weight:700; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <span>🎯 Hạn hoàn thành: <b>${escapeHtmlLocal(c.nextSessionLabel || 'Buổi học kế tiếp')}</b></span>
+              <span>📦 Tổng: <b>${allTasks.length} nhiệm vụ</b></span>
+            </div>
+            <div>
+              ${allTasks.length === 0 ? `
+                <div class="node-row" style="color:#64748B; font-size:13px; font-weight:700;">Buổi học này không giao thêm bài tập về nhà.</div>
+              ` : allTasks.map(t => {
+                const isDone = !!t.completed || !!t.autoMatchedAttempt;
+                const tUrl = t.url ? resolvePath(t.url) : '';
+                return `
+                  <div class="node-row" style="background:${isDone ? '#F0FDF4' : '#FFFFFF'};">
+                    <div style="flex:1; min-width:240px;">
+                      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
+                        <span style="font-size:11px; font-weight:900; background:#E0F2FE; color:#0369A1; padding:2px 8px; border-radius:6px; text-transform:uppercase;">${escapeHtmlLocal(t.skill || 'BTVN')}</span>
+                        ${t.routeType === 'loop' ? `<span style="font-size:11px; font-weight:900; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:6px;">🔄 Củng cố / Làm bù</span>` : ''}
+                        ${t.routeType === 'boost' ? `<span style="font-size:11px; font-weight:900; background:#FEF3C7; color:#B45309; padding:2px 8px; border-radius:6px;">🟡 Tăng cường</span>` : ''}
+                      </div>
+                      <b style="font-size:14px; color:${isDone ? '#166534' : '#0F172A'};">${isDone ? '✓ ' : ''}${escapeHtmlLocal(t.label || 'Nhiệm vụ bài tập')}</b>
+                      ${t.routeReason ? `<div style="font-size:12px; color:#475569; margin-top:3px; font-weight:600;">↳ ${escapeHtmlLocal(t.routeReason)}</div>` : ''}
+                    </div>
+                    <div>
+                      ${isDone ? `
+                        <span style="background:#DCFCE7; color:#166534; border:1.5px solid #86EFAC; padding:6px 12px; border-radius:10px; font-weight:900; font-size:12px;">✓ Đã xong</span>
+                      ` : (tUrl ? `
+                        <a href="${tUrl}" target="_blank" style="background:#0284C7; color:#FFFFFF; text-decoration:none; padding:7px 14px; border-radius:10px; font-weight:900; font-size:12.5px; display:inline-block;">🚀 Làm bài &rarr;</a>
+                      ` : `
+                        <span style="background:#F1F5F9; color:#475569; padding:6px 12px; border-radius:10px; font-weight:800; font-size:12px;">📌 Bài tự luyện</span>
+                      `)}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const day = item.day;
+      const isToday = day.dayNumber === normalizedData.currentDay;
+      const isPast = day.dayNumber < normalizedData.currentDay;
 
       html += `
         <div id="day-card-${day.dayNumber}" class="day-card" style="${isToday ? 'border-color: #8B1518; box-shadow: 0 4px 0 #5E0C0E;' : ''}">
           <div class="day-card-header ${isToday ? 'is-today' : ''}">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span>📅 NGÀY ${day.dayNumber} ${isToday ? '👈 (HÔM NAY)' : (isPast ? '✓ (ĐÃ QUA)' : '')}</span>
+              <span>📅 NGÀY ${day.dayNumber} ${isToday ? '👈 (TIẾP THEO)' : (isPast ? '✓ (ĐÃ QUA)' : '')}</span>
             </div>
-            <span style="font-size: 12px; font-weight: 700; color: #756D68;">⏱️ Tổng: ${day.totalMinutes} phút</span>
+            <span style="font-size: 12px; font-weight: 700; color: #756D68;">⏱️ Tổng: ${day.totalMinutes || 60} phút</span>
           </div>
 
           <div>
@@ -455,7 +567,7 @@
                 <span style="font-size: 11px; font-weight: 800; background: #FDEDEE; color: #8B1518; padding: 2px 8px; border-radius: 8px;">${node.domain}</span>
                 ${isRemedial ? `<span style="font-size: 11px; font-weight: 900; background: #FEE2E2; color: #B91C1C; padding: 2px 8px; border-radius: 8px;">🚨 BÀI CỨU CÂU SAI</span>` : ''}
                 ${isMaintenanceTask ? `<span style="font-size: 11px; font-weight: 900; background: #F3E8FF; color: #7E22CE; padding: 2px 8px; border-radius: 8px;">🔄 ĐỀ ÔN DUY TRÌ</span>` : ''}
-                <span style="font-size: 12px; color: #756D68; font-weight: 700;">⏱️ ${node.assignedDurationMinutes} phút</span>
+                <span style="font-size: 12px; color: #756D68; font-weight: 700;">⏱️ ${node.assignedDurationMinutes || 20} phút</span>
               </div>
               <b style="font-size: 14.5px; color: ${isDone ? '#166534' : (isMaintenanceTask ? '#6B21A8' : (isRemedial ? '#991B1B' : '#261F1D'))};">
                 ${isDone ? '✓ ' : ''}${node.title}
@@ -476,11 +588,13 @@
                 <span style="background: #DCFCE7; color: #166534; border: 1.5px solid #86EFAC; padding: 6px 14px; border-radius: 10px; font-weight: 900; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px;">
                   <i class="fa-solid fa-check"></i> Đã xong
                 </span>
-              ` : `
+              ` : (node.url ? `
                 <a href="${taskUrl}" target="_blank" style="background: #8B1518; color: white; text-decoration: none; padding: 8px 16px; border-radius: 10px; font-weight: 900; font-size: 13px; display: inline-block;">
                   🚀 Vào học &rarr;
                 </a>
-              `}
+              ` : `
+                <span style="background:#F1F5F9; color:#475569; padding:6px 12px; border-radius:10px; font-weight:800; font-size:12px;">📌 Tự luyện</span>
+              `)}
             </div>
           </div>
         `;
@@ -494,7 +608,17 @@
 
   // Ghi đè render() để mọi nút Xóa ngày, Thêm bài, Đổi bài, Bắt đầu/Kết thúc buổi học tự vẽ lại ngay trên trang này
   curriculumUI.render = () => renderFullPageRoadmap();
-  renderFullPageRoadmap();
+  (async () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramEmail = urlParams.get('studentEmail');
+    let savedTarget = '';
+    try { savedTarget = sessionStorage.getItem('ielts_admin_target_email') || ''; } catch (e) {}
+    const email = (paramEmail || savedTarget || curriculumUI.getActiveWorkingEmail()).toLowerCase().trim();
+    if (email && email !== 'guest') {
+      await curriculumUI.fetchStudentRoadmapFromCloud(email).catch(() => null);
+    }
+    renderFullPageRoadmap();
+  })();
 </script>
   <script type="module" src="../js/shared/nav-history.js"></script>
 <script type="module" src="../js/shared/theme-manager.js"></script>

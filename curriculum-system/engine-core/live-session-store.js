@@ -77,6 +77,31 @@ export class LiveSessionStore {
       base.skill_track_overrides = null;
     }
 
+    if (!base.onboarding_baseline || typeof base.onboarding_baseline !== 'object') {
+      base.onboarding_baseline = {
+        initialCompletedSessions: 0,
+        initialCompletedDays: 0,
+        tuitionPackageSessions: 0,
+        tuitionRemainingAtBaseline: 0,
+        baselineDate: '',
+        note: ''
+      };
+    }
+
+    if (!base.delay_tracker || typeof base.delay_tracker !== 'object') {
+      base.delay_tracker = {
+        consecutiveStrikes: 0,
+        totalDelayDaysAdded: 0,
+        pendingDelayDays: 0,
+        history: []
+      };
+    } else {
+      if (!Array.isArray(base.delay_tracker.history)) base.delay_tracker.history = [];
+      base.delay_tracker.consecutiveStrikes = Number(base.delay_tracker.consecutiveStrikes || 0);
+      base.delay_tracker.totalDelayDaysAdded = Number(base.delay_tracker.totalDelayDaysAdded || 0);
+      base.delay_tracker.pendingDelayDays = Number(base.delay_tracker.pendingDelayDays || 0);
+    }
+
     return base;
   }
 
@@ -108,6 +133,12 @@ export class LiveSessionStore {
 
     const assignedAtIso = cycleInput.assignedAt || nowIso;
     const assignedAtEpoch = Number(cycleInput.assignedAtEpoch) || Date.parse(assignedAtIso) || Date.now();
+    const overrideWin = this.computeOverrideWindow(normalized, {
+      assignedAtIso,
+      deadlineAtIso: cycleInput.deadlineAt || null,
+      overrideStartDay: cycleInput.overrideStartDay,
+      overrideSpanDays: cycleInput.overrideSpanDays
+    });
 
     const newCycle = {
       cycleId: cycleInput.cycleId || `CYCLE_${Date.now()}_${cycleNumber}`,
@@ -121,6 +152,11 @@ export class LiveSessionStore {
       startedAt: cycleInput.startedAt || null,
       endedAt: cycleInput.endedAt || null,
       deadlineAt: cycleInput.deadlineAt || null,
+      overrideStartDay: overrideWin.startDay,
+      overrideEndDay: overrideWin.endDay,
+      overrideSpanDays: overrideWin.spanDays,
+      dayRangeLabel: overrideWin.dayRangeLabel,
+      dateRangeLabel: overrideWin.dateRangeLabel,
       inClassLearnedNotes: String(cycleInput.inClassLearnedNotes || '').trim(),
       inClassManualWork: String(cycleInput.inClassManualWork || '').trim(),
       inClassAutoCaptured: Array.isArray(cycleInput.inClassAutoCaptured) ? cycleInput.inClassAutoCaptured : [],
@@ -134,6 +170,9 @@ export class LiveSessionStore {
     };
 
     normalized.live_session_log.push(newCycle);
+    if (overrideWin.endDay > 0) {
+      normalized.currentDay = Math.max(Number(normalized.currentDay || 1), overrideWin.endDay + 1);
+    }
     return { roadmap: normalized, cycle: newCycle };
   }
 
@@ -983,13 +1022,23 @@ export class LiveSessionStore {
   static getUnifiedSessionStats(rawRoadmap, cloudTuition = null) {
     const normalized = this.normalizeStudentRoadmap(rawRoadmap);
     const liveStats = this.countLiveClassCompletedSessions(normalized);
+    const baseline = normalized.onboarding_baseline || {};
+    const delayInfo = this.getDelaySummary(normalized);
     const t = cloudTuition || {};
     const baseCloudCompleted = Number(t.completedSessions || 0);
-    const totalCompleted = Math.max(0, baseCloudCompleted + liveStats.total);
-    const paidSessions = Number(t.paidSessions || 0);
-    const remainingTuition = paidSessions > 0
-      ? Math.max(0, paidSessions - totalCompleted)
-      : (typeof t.remainingSessions === 'number' ? Math.max(0, t.remainingSessions - liveStats.total) : 0);
+    const baselineCompleted = Number(baseline.initialCompletedSessions || 0);
+    const effectiveBaseCompleted = Math.max(baseCloudCompleted, baselineCompleted);
+    const totalCompleted = Math.max(0, effectiveBaseCompleted + liveStats.total);
+
+    const paidSessions = Number(t.paidSessions || 0) || Number(baseline.tuitionPackageSessions || 0);
+    let remainingTuition = 0;
+    if (Number(t.paidSessions || 0) > 0) {
+      remainingTuition = Math.max(0, Number(t.paidSessions) - totalCompleted);
+    } else if (typeof t.remainingSessions === 'number') {
+      remainingTuition = Math.max(0, t.remainingSessions - liveStats.total);
+    } else if (Number(baseline.tuitionRemainingAtBaseline || 0) > 0 || Number(baseline.tuitionPackageSessions || 0) > 0) {
+      remainingTuition = Math.max(0, Number(baseline.tuitionRemainingAtBaseline || 0) - liveStats.total);
+    }
 
     const roadmapTotal = Number(
       normalized?.master_sale_plan?.totals?.totalLiveSessions
@@ -999,18 +1048,30 @@ export class LiveSessionStore {
     const roadmapRemaining = roadmapTotal > 0 ? Math.max(0, roadmapTotal - totalCompleted) : 0;
     const roadmapPercent = roadmapTotal > 0 ? Math.min(100, Math.round((totalCompleted / roadmapTotal) * 100)) : 0;
 
+    const baseDays = Number(
+      normalized?.master_sale_plan?.totals?.totalDays
+      || normalized?.totals?.totalDays
+      || (Array.isArray(normalized?.schedule) ? normalized.schedule.length : 0)
+    );
+    const effectiveTotalDays = baseDays + delayInfo.totalDelayDaysAdded;
+
     return {
       fromLog: liveStats.fromLog,
       delta: liveStats.delta,
       baseCloudCompleted,
+      baselineCompleted,
       totalCompleted,
       paidSessions,
       remainingTuition,
-      isTuitionAlert: paidSessions > 0 && remainingTuition <= 1,
+      isTuitionAlert: paidSessions > 0 && remainingTuition <= 2,
       packageName: t.packageName || (paidSessions > 0 ? `${paidSessions} buổi` : 'Chưa cài gói'),
       roadmapTotal,
       roadmapRemaining,
-      roadmapPercent
+      roadmapPercent,
+      baseDays,
+      delayDaysAdded: delayInfo.totalDelayDaysAdded,
+      effectiveTotalDays,
+      delayStrikes: delayInfo.consecutiveStrikes
     };
   }
 
@@ -1368,5 +1429,295 @@ export class LiveSessionStore {
       }
     }
     return { updated: false, roadmap: normalized };
+  }
+
+  // =========================================================================
+  // MERGE LỘ TRÌNH CỨNG & FLEXIBLE + THEO DÕI CHẬM TIẾN ĐỘ 3 NẤC (STRIKE 1-2-3)
+  // =========================================================================
+
+  static formatShortDateVN(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${this.getVietnameseDayName(d.getDay())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  }
+
+  /**
+   * Tính cửa sổ ngày bị "rút lõi" (overrideStartDay ➔ overrideEndDay) khi GV giao bài giữa 2 buổi học.
+   * VD: T2 16/12 ➔ T4 18/12 = 3 ngày (Ngày 1 ➔ Ngày 3).
+   */
+  static computeOverrideWindow(normalizedRoadmap, opts = {}) {
+    const assignedDate = opts.assignedAtIso ? new Date(opts.assignedAtIso) : new Date();
+    const deadlineDate = opts.deadlineAtIso ? new Date(opts.deadlineAtIso) : null;
+
+    let spanDays = Number(opts.overrideSpanDays || 0);
+    if (!spanDays || spanDays < 1) {
+      if (deadlineDate && !Number.isNaN(deadlineDate.getTime()) && !Number.isNaN(assignedDate.getTime())) {
+        const startDayStart = new Date(assignedDate.getFullYear(), assignedDate.getMonth(), assignedDate.getDate()).getTime();
+        const endDayStart = new Date(deadlineDate.getFullYear(), deadlineDate.getMonth(), deadlineDate.getDate()).getTime();
+        const diff = Math.round((endDayStart - startDayStart) / (24 * 60 * 60 * 1000));
+        spanDays = Math.max(1, Math.min(14, diff + 1));
+      } else {
+        spanDays = 3;
+      }
+    }
+
+    const logs = Array.isArray(normalizedRoadmap?.live_session_log) ? normalizedRoadmap.live_session_log : [];
+    let startDay = Number(opts.overrideStartDay || 0);
+    if (!startDay || startDay < 1) {
+      const prevEnd = logs.reduce((mx, c) => Math.max(mx, Number(c.overrideEndDay || 0)), 0);
+      if (prevEnd > 0) {
+        startDay = prevEnd + 1;
+      } else {
+        const baseDay = Number(normalizedRoadmap?.currentDay || 1);
+        startDay = Math.max(1, baseDay);
+      }
+    }
+
+    const endDay = startDay + spanDays - 1;
+    const startLabel = this.formatShortDateVN(assignedDate);
+    const endLabel = deadlineDate && !Number.isNaN(deadlineDate.getTime()) ? this.formatShortDateVN(deadlineDate) : '';
+    const dateRangeLabel = endLabel
+      ? `${startLabel} ➔ ${endLabel} (${spanDays} ngày)`
+      : `${startLabel} (${spanDays} ngày)`;
+    const dayRangeLabel = startDay === endDay ? `Ngày ${startDay}` : `Ngày ${startDay} ➔ Ngày ${endDay}`;
+
+    return { startDay, endDay, spanDays, dayRangeLabel, dateRangeLabel };
+  }
+
+  /**
+   * Trộn Lộ trình cứng (schedule[]) với Lộ trình Flexible (live_session_log[]):
+   * - Các ngày nằm trong [overrideStartDay..overrideEndDay] bị RÚT RA khỏi khung cứng
+   *   và thay thế bằng 1 KHỐI BÀI TẬP LỚN (override_block) do GV giao.
+   * - Các ngày tương lai chưa học giữ nguyên khung gốc (master_day).
+   * - Các ngày đã hoàn thành trước baseline (dayNumber <= initialCompletedDays) được gom gọn (baseline_completed).
+   */
+  static buildMergedTimeline(rawRoadmap) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap);
+    const masterDays = Array.isArray(normalized.schedule) ? normalized.schedule : [];
+    const logs = Array.isArray(normalized.live_session_log) ? normalized.live_session_log : [];
+    const baselineDays = Number(normalized.onboarding_baseline?.initialCompletedDays || 0);
+
+    // Gán lại cửa sổ mặc định cho các cycle cũ chưa có overrideStartDay
+    let runningDay = Math.max(1, baselineDays + 1);
+    const cyclesWithRange = logs.map((cycle) => {
+      const span = Math.max(1, Number(cycle.overrideSpanDays || 3));
+      const startDay = Number(cycle.overrideStartDay || runningDay);
+      const endDay = Number(cycle.overrideEndDay || (startDay + span - 1));
+      runningDay = Math.max(runningDay, endDay + 1);
+      const dayRangeLabel = cycle.dayRangeLabel || (startDay === endDay ? `Ngày ${startDay}` : `Ngày ${startDay} ➔ Ngày ${endDay}`);
+      let dateRangeLabel = cycle.dateRangeLabel || '';
+      if (!dateRangeLabel && cycle.assignedAt) {
+        const sLbl = this.formatShortDateVN(cycle.assignedAt);
+        const eLbl = cycle.deadlineAt ? this.formatShortDateVN(cycle.deadlineAt) : '';
+        dateRangeLabel = eLbl ? `${sLbl} ➔ ${eLbl} (${endDay - startDay + 1} ngày)` : `${sLbl} (${endDay - startDay + 1} ngày)`;
+      }
+      return {
+        ...cycle,
+        overrideStartDay: startDay,
+        overrideEndDay: endDay,
+        overrideSpanDays: endDay - startDay + 1,
+        dayRangeLabel,
+        dateRangeLabel
+      };
+    });
+
+    // Đánh dấu ngày nào thuộc override block nào
+    const overriddenDayToCycle = new Map();
+    const startDayToCycles = new Map();
+    cyclesWithRange.forEach((c) => {
+      for (let d = c.overrideStartDay; d <= c.overrideEndDay; d++) {
+        overriddenDayToCycle.set(d, c.cycleId);
+      }
+      if (!startDayToCycles.has(c.overrideStartDay)) startDayToCycles.set(c.overrideStartDay, []);
+      startDayToCycles.get(c.overrideStartDay).push(c);
+    });
+
+    const items = [];
+    const insertedCycleIds = new Set();
+
+    if (baselineDays > 0) {
+      items.push({
+        type: 'baseline_summary',
+        startDay: 1,
+        endDay: baselineDays,
+        initialCompletedSessions: Number(normalized.onboarding_baseline?.initialCompletedSessions || 0),
+        baselineDate: normalized.onboarding_baseline?.baselineDate || '',
+        note: normalized.onboarding_baseline?.note || ''
+      });
+    }
+
+    masterDays.forEach((day) => {
+      const dn = Number(day.dayNumber || 0);
+      if (dn <= 0) return;
+
+      // Chèn Override Block đúng vị trí startDay
+      if (startDayToCycles.has(dn)) {
+        startDayToCycles.get(dn).forEach((c) => {
+          if (insertedCycleIds.has(c.cycleId)) return;
+          insertedCycleIds.add(c.cycleId);
+          items.push({
+            type: 'override_block',
+            cycle: c,
+            startDay: c.overrideStartDay,
+            endDay: c.overrideEndDay,
+            spanDays: c.overrideSpanDays,
+            dayRangeLabel: c.dayRangeLabel,
+            dateRangeLabel: c.dateRangeLabel
+          });
+        });
+      }
+
+      // Bỏ qua các ngày đã bị rút lõi thay bằng bài GV giao
+      if (overriddenDayToCycle.has(dn)) return;
+
+      // Bỏ qua các ngày đã học xong trước ngày chốt baseline (đã gom vào baseline_summary)
+      if (baselineDays > 0 && dn <= baselineDays) return;
+
+      items.push({
+        type: 'master_day',
+        dayNumber: dn,
+        day
+      });
+    });
+
+    // Nếu có cycle vượt quá độ dài masterDays (hoặc masterDays rỗng), vẫn hiển thị ở cuối
+    cyclesWithRange.forEach((c) => {
+      if (!insertedCycleIds.has(c.cycleId)) {
+        insertedCycleIds.add(c.cycleId);
+        items.push({
+          type: 'override_block',
+          cycle: c,
+          startDay: c.overrideStartDay,
+          endDay: c.overrideEndDay,
+          spanDays: c.overrideSpanDays,
+          dayRangeLabel: c.dayRangeLabel,
+          dateRangeLabel: c.dateRangeLabel
+        });
+      }
+    });
+
+    const overriddenDaysCount = overriddenDayToCycle.size;
+    return {
+      items,
+      totalMasterDays: masterDays.length,
+      overriddenDaysCount,
+      baselineDays,
+      overrideBlocksCount: insertedCycleIds.size,
+      delayInfo: this.getDelaySummary(normalized)
+    };
+  }
+
+  /**
+   * Ghi nhận trạng thái chậm tiến độ (thiếu BTVN xếp chồng / nghỉ học) hoặc đã bù kịp.
+   * Quy tắc 3 nấc:
+   * - Strike 1: Cảnh báo nhẹ (chưa cộng ngày vào lộ trình, hạn bù trong 2 buổi tới).
+   * - Strike 2: Cảnh báo mạnh lần 2 (nhắc phụ huynh khối lượng tồn đọng).
+   * - Strike 3: Chưa khắc phục được -> Chính thức cộng dồn số ngày chậm vào lộ trình + tạo tin nhắn báo cáo PH.
+   */
+  static recordDelayOrRecovery(rawRoadmap, payload = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const dt = normalized.delay_tracker;
+    const nowIso = new Date().toISOString();
+    const dateKey = this.getTodayDateKey();
+    const type = payload.type || 'incomplete_hw'; // 'incomplete_hw' | 'absent' | 'recovered'
+    const sessionTitle = String(payload.sessionTitle || this.getLatestLiveCycle(normalized)?.sessionTitle || 'Buổi gần nhất').trim();
+    const studentName = String(payload.studentName || normalized.studentName || studentEmail).trim();
+    const reason = String(payload.reason || '').trim();
+    const daysDelayed = Math.max(1, Number(payload.daysDelayed || this.getLatestLiveCycle(normalized)?.overrideSpanDays || 2));
+
+    let entry = null;
+
+    if (type === 'recovered') {
+      dt.consecutiveStrikes = 0;
+      dt.pendingDelayDays = 0;
+      const notice = `✅ [CẬP NHẬT TIẾN ĐỘ - ${studentName}] Em đã hoàn tất bù phần bài tập tồn đọng tại ${sessionTitle}. Tiến độ lộ trình đã trở lại bình thường (0 cảnh báo chậm).`;
+      entry = {
+        id: `DLY_${Date.now()}`,
+        dateKey,
+        cycleId: payload.cycleId || '',
+        sessionTitle,
+        type: 'recovered',
+        strikeLevel: 0,
+        daysDelayed: 0,
+        committedToRoadmap: false,
+        reason: reason || 'Học viên đã hoàn thành bù bài kịp thời',
+        parentNoticeText: notice,
+        createdAt: nowIso
+      };
+    } else {
+      const nextStrike = Math.min(3, Number(dt.consecutiveStrikes || 0) + 1);
+      dt.consecutiveStrikes = nextStrike;
+      const causeLabel = type === 'absent' ? 'nghỉ học' : 'chưa hoàn thành đủ bài tập về nhà (kiến thức xếp chồng)';
+      let committed = false;
+      let addedNow = 0;
+      let notice = '';
+
+      if (nextStrike === 1) {
+        dt.pendingDelayDays = Number(dt.pendingDelayDays || 0) + daysDelayed;
+        notice = `⚠️ [CẢNH BÁO TIẾN ĐỘ LẦN 1/3 - ${studentName}]\nTại ${sessionTitle}, em ${causeLabel}${reason ? ` (${reason})` : ''}.\nDo bài học có tính xếp chồng, em cần hoàn tất bù khối lượng ${daysDelayed} ngày bài này trong 2 buổi học tới. Lộ trình cam kết hiện CHƯA bị kéo dài nếu em bù kịp.`;
+      } else if (nextStrike === 2) {
+        dt.pendingDelayDays = Number(dt.pendingDelayDays || 0) + daysDelayed;
+        notice = `🟠 [CẢNH BÁO TIẾN ĐỘ LẦN 2/3 - ${studentName}]\nĐã 2 buổi liên tiếp em chưa kịp bù phần bài tồn đọng (${causeLabel}${reason ? ` — ${reason}` : ''}). Khối lượng chậm hiện tích tụ ~${dt.pendingDelayDays} ngày.\nNếu buổi tới vẫn chưa hoàn tất bù bài, hệ thống sẽ tự động cộng dồn số ngày chậm này vào tổng thời gian dự kiến của lộ trình. Mong phụ huynh phối hợp nhắc nhở em hoàn thành sớm.`;
+      } else {
+        committed = true;
+        addedNow = Math.max(daysDelayed, Number(dt.pendingDelayDays || 0) + daysDelayed);
+        dt.totalDelayDaysAdded = Number(dt.totalDelayDaysAdded || 0) + addedNow;
+        dt.pendingDelayDays = 0;
+        notice = `🔴 [THÔNG BÁO ĐIỀU CHỈNH TIẾN ĐỘ LẦN 3/3 - ${studentName}]\nSau 3 buổi liên tiếp chưa khắc phục được phần bài tồn đọng (${causeLabel}${reason ? ` — ${reason}` : ''}), lộ trình học chính thức bị chậm thêm +${addedNow} ngày (tổng cộng dồn đã kéo dài: +${dt.totalDelayDaysAdded} ngày so với dự kiến ban đầu).\nMong phụ huynh đồng hành sát hơn để em hoàn tất phần bài nền, tránh tiếp tục kéo dài thời gian đạt mục tiêu IELTS.`;
+      }
+
+      entry = {
+        id: `DLY_${Date.now()}`,
+        dateKey,
+        cycleId: payload.cycleId || '',
+        sessionTitle,
+        type,
+        strikeLevel: nextStrike,
+        daysDelayed: committed ? addedNow : daysDelayed,
+        committedToRoadmap: committed,
+        reason,
+        parentNoticeText: notice,
+        createdAt: nowIso
+      };
+    }
+
+    dt.history.unshift(entry);
+    if (dt.history.length > 50) dt.history = dt.history.slice(0, 50);
+
+    this.appendAuditLog(normalized, {
+      action: type === 'recovered' ? 'DELAY_RECOVERED' : `DELAY_STRIKE_${entry.strikeLevel}`,
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: !!actorInfo.isAdmin,
+      summary: type === 'recovered'
+        ? `Đã bù bài kịp — reset cảnh báo chậm về 0`
+        : `Ghi nhận chậm tiến độ Lần ${entry.strikeLevel}/3 (${entry.committedToRoadmap ? `cộng +${entry.daysDelayed} ngày vào lộ trình` : `tạm tích lũy ${dt.pendingDelayDays} ngày`})`
+    });
+
+    return { updated: true, roadmap: normalized, entry, delaySummary: this.getDelaySummary(normalized) };
+  }
+
+  static getDelaySummary(rawRoadmap) {
+    const dt = rawRoadmap?.delay_tracker || {};
+    const consecutiveStrikes = Number(dt.consecutiveStrikes || 0);
+    const totalDelayDaysAdded = Number(dt.totalDelayDaysAdded || 0);
+    const pendingDelayDays = Number(dt.pendingDelayDays || 0);
+    const history = Array.isArray(dt.history) ? dt.history : [];
+    const latestEntry = history[0] || null;
+
+    let statusLevel = 'ok';
+    if (consecutiveStrikes >= 3) statusLevel = 'delayed';
+    else if (consecutiveStrikes === 2) statusLevel = 'warn2';
+    else if (consecutiveStrikes === 1) statusLevel = 'warn1';
+
+    return {
+      consecutiveStrikes,
+      totalDelayDaysAdded,
+      pendingDelayDays,
+      statusLevel,
+      latestEntry,
+      latestParentNotice: latestEntry?.parentNoticeText || '',
+      history
+    };
   }
 }

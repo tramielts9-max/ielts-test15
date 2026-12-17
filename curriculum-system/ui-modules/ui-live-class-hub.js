@@ -450,15 +450,86 @@ export class UILiveClassHub {
       action: 'SESSION_COMPLETED',
       actorEmail,
       isAdmin,
-      summary: `Kết thúc ${sessionTitle} (+1 buổi học phí, ${tasks.length} mục BTVN, hạn: ${deadlineLabel})`,
-      meta: { cycleId: cycle.cycleId, taskCount: tasks.length }
+      summary: `Kết thúc ${sessionTitle} (${cycle.dayRangeLabel || ''}, ${cycle.dateRangeLabel || ''}) (+1 buổi học phí, ${tasks.length} mục BTVN, hạn: ${deadlineLabel})`,
+      meta: { cycleId: cycle.cycleId, taskCount: tasks.length, overrideStartDay: cycle.overrideStartDay, overrideEndDay: cycle.overrideEndDay }
     });
 
     this.context.saveRoadmap(email, updatedRoadmap);
     this.context.syncStudentEventsToCloud?.(email, updatedRoadmap.student_schedule?.generatedEvents || []);
-    showToast('🏁 Đã chốt buổi học, đánh dấu xong trên Lịch & cập nhật +1 buổi học phí!');
+    showToast(`🏁 Đã chốt buổi học & rút lõi ${cycle.dayRangeLabel || 'khung BTVN'} thay bằng bài vừa giao (+1 buổi học phí)!`);
     this.context.render();
     this.openSessionReceiptModal(email, cycle.cycleId);
+  }
+
+  // =========================================================================
+  // 2B. THEO DÕI CHẬM TIẾN ĐỘ 3 NẤC (STRIKE 1-2-3) & BÁO CÁO PHỤ HUYNH
+  // =========================================================================
+  promptAdminRecordDelay(email, type = 'incomplete_hw') {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    const curStrikes = Number(normalized.delay_tracker?.consecutiveStrikes || 0);
+    const nextLevel = Math.min(3, curStrikes + 1);
+    const defaultDays = LiveSessionStore.getLatestLiveCycle(normalized)?.overrideSpanDays || 2;
+
+    const reason = prompt(
+      `Ghi nhận chậm tiến độ LẦN ${nextLevel}/3 cho [${email}] (${type === 'absent' ? 'Nghỉ học' : 'Thiếu BTVN xếp chồng'}).\n` +
+      (nextLevel === 3
+        ? `⚠️ Lần 3 sẽ CHÍNH THỨC CỘNG DỒN số ngày chậm vào tổng thời gian lộ trình!\nNhập lý do ghi chú (có thể để trống):`
+        : `Nhập lý do / phần bài tồn đọng (có thể để trống):`),
+      ''
+    );
+    if (reason === null) return;
+
+    const daysRaw = prompt(`Số ngày bài tập bị chậm/xếp chồng của buổi này:`, String(defaultDays));
+    if (daysRaw === null) return;
+    const daysDelayed = Math.max(1, parseInt(daysRaw, 10) || defaultDays);
+
+    const actorEmail = (localStorage.getItem('ielts_student_email') || email).toLowerCase().trim();
+    const { roadmap: updated, entry } = LiveSessionStore.recordDelayOrRecovery(normalized, {
+      type,
+      daysDelayed,
+      reason,
+      studentName: this.context.getStudentDisplayName?.(email) || email
+    }, email, { actorEmail, isAdmin: true });
+
+    this.context.saveRoadmap(email, updated);
+    this.context.render();
+
+    if (entry?.parentNoticeText) {
+      navigator.clipboard?.writeText(entry.parentNoticeText).then(() => {
+        showToast(`✅ Đã ghi nhận Lần ${entry.strikeLevel}/3 & tự động copy tin nhắn gửi Phụ huynh!`);
+      }).catch(() => {
+        showToast(`✅ Đã ghi nhận chậm tiến độ Lần ${entry.strikeLevel}/3!`);
+      });
+    }
+  }
+
+  handleAdminResetDelay(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    if (!confirm(`Xác nhận học viên [${email}] đã làm bù kịp và reset cảnh báo chậm về 0/3?`)) return;
+    const actorEmail = (localStorage.getItem('ielts_student_email') || email).toLowerCase().trim();
+    const { roadmap: updated } = LiveSessionStore.recordDelayOrRecovery(normalized, {
+      type: 'recovered',
+      studentName: this.context.getStudentDisplayName?.(email) || email
+    }, email, { actorEmail, isAdmin: true });
+    this.context.saveRoadmap(email, updated);
+    showToast('✅ Đã reset cảnh báo chậm tiến độ về 0/3!');
+    this.context.render();
+  }
+
+  copyLatestDelayNotice(email) {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const delayInfo = LiveSessionStore.getDelaySummary(roadmap);
+    if (!delayInfo.latestParentNotice) {
+      showToast('Chưa có tin nhắn cảnh báo tiến độ nào.');
+      return;
+    }
+    navigator.clipboard?.writeText(delayInfo.latestParentNotice).then(() => {
+      showToast('📋 Đã copy tin nhắn báo tiến độ gửi Phụ huynh!');
+    }).catch(() => {
+      prompt('Copy nội dung gửi Phụ huynh:', delayInfo.latestParentNotice);
+    });
   }
 
   // =========================================================================
@@ -1316,6 +1387,13 @@ export class UILiveClassHub {
       </div>
     `;
 
+    const delayInfo = LiveSessionStore.getDelaySummary(normalized);
+    const delayBadgeText = delayInfo.totalDelayDaysAdded > 0
+      ? `Chậm ${delayInfo.consecutiveStrikes}/3 • +${delayInfo.totalDelayDaysAdded} ngày`
+      : (delayInfo.consecutiveStrikes > 0
+          ? `Cảnh báo ${delayInfo.consecutiveStrikes}/3 (tồn ~${delayInfo.pendingDelayDays} ngày)`
+          : `Đúng tiến độ (0/3)`);
+
     const adminControlsHtml = isAdmin ? `
       <div class="live-admin-bar">
         <span style="font-size:12px; font-weight:800; color:#78350F;">🛠️ Admin học phí (bù trừ: ${stats.delta >= 0 ? `+${stats.delta}` : stats.delta}):</span>
@@ -1323,8 +1401,18 @@ export class UILiveClassHub {
         <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.promptAdminAdjustTuition('${email}', -1)" class="live-mini-btn live-mini-red">-1 buổi</button>
         <button type="button" onclick="window.curriculumUI.scheduleTuitionMgr.openAuditLogModal('${email}')" class="live-mini-btn live-mini-blue">📜 Nhật ký (${auditLogs.length})</button>
         <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminSetMeetLink('${email}')" class="live-mini-btn live-mini-neutral">🔗 ${schedule.meetLink ? 'Sửa link Meet' : 'Cài link Meet'}</button>
+        <span style="width:100%; height:1px; background:rgba(120,53,15,0.12); margin:2px 0;"></span>
+        <span style="font-size:12px; font-weight:800; color:${delayInfo.consecutiveStrikes >= 2 || delayInfo.totalDelayDaysAdded > 0 ? '#B91C1C' : '#0F172A'};">⏳ Tiến độ 3 nấc: <b>${delayBadgeText}</b></span>
+        <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminRecordDelay('${email}', 'incomplete_hw')" class="live-mini-btn live-mini-red">⚠️ Thiếu bài (+1 nấc)</button>
+        <button type="button" onclick="window.curriculumUI.liveClassHub.promptAdminRecordDelay('${email}', 'absent')" class="live-mini-btn live-mini-neutral">🚫 Nghỉ buổi (+1 nấc)</button>
+        ${delayInfo.consecutiveStrikes > 0 ? `<button type="button" onclick="window.curriculumUI.liveClassHub.handleAdminResetDelay('${email}')" class="live-mini-btn live-mini-green">✅ Đã bù kịp</button>` : ''}
+        ${delayInfo.latestParentNotice ? `<button type="button" onclick="window.curriculumUI.liveClassHub.copyLatestDelayNotice('${email}')" class="live-mini-btn live-mini-blue">📋 Copy báo PH</button>` : ''}
       </div>
-    ` : '';
+    ` : (delayInfo.consecutiveStrikes > 0 || delayInfo.totalDelayDaysAdded > 0 ? `
+      <div class="live-admin-bar" style="background:#FEF2F2; border-color:#FCA5A5;">
+        <span style="font-size:12px; font-weight:900; color:#991B1B;">⏳ Cảnh báo tiến độ: ${delayBadgeText}${delayInfo.consecutiveStrikes < 3 ? ' — Em hãy làm bù sớm để không bị cộng ngày vào lộ trình nhé!' : ''}</span>
+      </div>
+    ` : '');
 
     const slotsChipsHtml = (schedule.weeklySlots || []).length > 0
       ? schedule.weeklySlots.map(s => `
