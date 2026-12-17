@@ -1382,11 +1382,11 @@ body.cal-fullwidth-active .main-container,
   font-weight: 900;
 }
 
-/* Thẻ buổi học xếp song song gọn đẹp khi dạy nhiều lớp cùng lúc */
+/* Thẻ buổi học xếp song song gọn đẹp kiểu Google Calendar × Duolingo (KHÔNG CẮT CHỮ) */
 .cal-event-card {
-  border-radius: 11px !important;
+  border-radius: 12px !important;
   padding: 5px 7px !important;
-  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.12);
   overflow: hidden;
   transition: transform 0.12s ease, box-shadow 0.12s ease, z-index 0s;
 }
@@ -1394,25 +1394,175 @@ body.cal-fullwidth-active .main-container,
 .cal-event-card:hover {
   z-index: 25 !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
 }
 
-.cal-event-title {
-  font-size: 11.5px !important;
+.cal-solid-card .cal-event-title {
+  font-size: 12px !important;
   font-weight: 900 !important;
-  line-height: 1.25 !important;
-  white-space: nowrap;
+  line-height: 1.22 !important;
+  white-space: normal !important;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.cal-event-time {
+.cal-solid-card .cal-event-time {
   font-size: 10.5px !important;
   font-weight: 700 !important;
-  opacity: 0.9;
+  opacity: 0.92;
+  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cal-solid-card .cal-makeup-badge {
+  background: rgba(255, 255, 255, 0.28);
+  color: inherit;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+/* Dải All-day Hạn BTVN ngay đỉnh cột ngày (kiểu Google Calendar × Duolingo pill) */
+.cal-allday-row {
+  display: grid;
+  grid-template-columns: 65px repeat(7, 1fr);
+  background: #FAF7F2;
+  border-bottom: 2px solid #ECE6DD;
+  min-height: 32px;
+}
+
+.cal-allday-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1.5px solid #ECE6DD;
+  padding: 4px 2px;
+}
+
+.cal-allday-cell {
+  border-right: 1px solid #ECE6DD;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cal-allday-cell:last-child {
+  border-right: none;
+}
+
+.cal-allday-pill {
+  background: #FFF3CD;
+  color: #854D0E;
+  border: 1.5px solid #FDE047;
+  border-bottom: 2.5px solid #EAB308;
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bảng 7 chấm màu tròn Duolingo trong Modal chỉnh sửa buổi học */
+.cal-color-dot-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+
+.cal-color-dot-label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cal-color-dot-label input[type="radio"] {
+  display: none;
+}
+
+.cal-color-dot-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-bottom-width: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cal-color-dot-check {
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 900;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.12s ease;
+}
+
+.cal-color-dot-label input[type="radio"]:checked + .cal-color-dot-pill {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5.5px #1CB0F6;
+}
+
+.cal-color-dot-label input[type="radio"]:checked + .cal-color-dot-pill .cal-color-dot-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Mini-calendar kiểu Streak Calendar Duolingo */
+.cal-mini-day.is-today {
+  background: #FF9600 !important;
+  color: #FFFFFF !important;
+  border-radius: 50% !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 0 #E07B00;
+}
+
+.cal-mini-day.has-event {
+  background: #FFF7E0;
+  color: #B45309;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+/* Modal chuẩn Duolingo */
+.cal-modal-box {
+  border-radius: 24px !important;
+  border: 2.5px solid #E5E5E5 !important;
+  border-bottom: 6px solid #D6CFC7 !important;
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+}
+
+.cal-form-input {
+  border-radius: 12px !important;
+  border: 2px solid #E5E5E5 !important;
+  background: #FAF7F2 !important;
+  font-weight: 700 !important;
+}
+
+.cal-form-input:focus {
+  border-color: #1CB0F6 !important;
+  background: #FFFFFF !important;
+}
+
+/* Thu gọn sidebar trái gọn gàng để 7 cột ngày rộng tối đa */
+.cal-main-body {
+  grid-template-columns: 220px 1fr;
 }
 
 .cal-bottom-summary {

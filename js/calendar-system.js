@@ -49,14 +49,34 @@ const GEMINI_WATERFALL_MODELS = [
   'gemini-2.5-flash'
 ];
 
-// Danh mục kỹ năng và mã màu Google Calendar chuẩn
+// Bảng màu thẻ lịch chuẩn Duolingo × Google Calendar (khối màu đặc, chữ trắng rõ ràng)
 export const SKILL_COLORS = {
-  speaking: { label: "Speaking 1-1", color: "#DC2626", bg: "#FEE2E2", border: "#F87171" },
-  writing2: { label: "Writing Task 2", color: "#7C3AED", bg: "#F3E8FF", border: "#C084FC" },
-  writing1: { label: "Writing Task 1", color: "#2563EB", bg: "#DBEAFE", border: "#60A5FA" },
-  listening_reading: { label: "Listening & Reading", color: "#0D9488", bg: "#CCFBF1", border: "#2DD4BF" },
-  mock: { label: "Full Mock Test", color: "#D97706", bg: "#FEF3C7", border: "#FBBF24" }
+  blue:   { label: "Xanh dương", color: "#1899D6", bg: "#1CB0F6", border: "#1899D6", textColor: "#FFFFFF" },
+  green:  { label: "Xanh lá",    color: "#46A302", bg: "#58CC02", border: "#46A302", textColor: "#FFFFFF" },
+  coral:  { label: "Đỏ san hô",  color: "#D93535", bg: "#FF4B4B", border: "#D93535", textColor: "#FFFFFF" },
+  purple: { label: "Tím",        color: "#A55EEA", bg: "#CE82FF", border: "#A55EEA", textColor: "#FFFFFF" },
+  orange: { label: "Cam",        color: "#E07B00", bg: "#FF9600", border: "#E07B00", textColor: "#FFFFFF" },
+  teal:   { label: "Xanh ngọc",  color: "#00A884", bg: "#00CD9C", border: "#00A884", textColor: "#FFFFFF" },
+  yellow: { label: "Vàng",       color: "#D99B00", bg: "#FFC800", border: "#D99B00", textColor: "#422006" }
 };
+
+const LEGACY_COLOR_MAP = {
+  speaking: 'coral',
+  writing1: 'blue',
+  writing2: 'purple',
+  listening_reading: 'teal',
+  mock: 'orange'
+};
+
+const HIDDEN_ARCHIVE_EMAILS = new Set([
+  'a', 'sau',
+  'dinhgiaphuc26012012@gmail.com',
+  'dinhnguyenphuc019.3@gmail.com',
+  'yuringuyen2010@gmail.com',
+  'khanhan2604213@gmail.com'
+]);
+
+const BILL_AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 class AdminCalendarSystem {
   constructor() {
@@ -66,6 +86,8 @@ class AdminCalendarSystem {
     this.searchQuery = '';
     this.events = [];
     this.knownStudents = [];
+    this.studentRoadmapMap = new Map();
+    this.showArchivedStudents = false;
     this.tuitionRegistry = {};
     this.activeEditingEvent = null;
     this.makeupTargetEvent = null;
@@ -279,6 +301,7 @@ class AdminCalendarSystem {
           console.warn('[Calendar] Không thể đọc roadmap học viên từ Firestore:', fsErr);
         }
         const genEvents = Array.isArray(rm?.student_schedule?.generatedEvents) ? rm.student_schedule.generatedEvents : [];
+        if (rm) this.studentRoadmapMap.set(this.studentEmail, { email: this.studentEmail, name: rm.studentName || this.studentEmail, roadmap: rm });
         const byId = new Map();
         (this.events || []).forEach(ev => { if (ev?.id) byId.set(ev.id, ev); });
         genEvents.forEach(ev => {
@@ -303,6 +326,8 @@ class AdminCalendarSystem {
             allStudents.forEach(st => {
               const em = (st.email || '').toLowerCase().trim();
               if (!em || this.isAdminEmail(em)) return;
+              this.studentRoadmapMap.set(em, st);
+              if (HIDDEN_ARCHIVE_EMAILS.has(em) && !this.showArchivedStudents) return;
               knownMap.set(em, st.name || em.split('@')[0]);
               const genEvents = Array.isArray(st.student_schedule?.generatedEvents) ? st.student_schedule.generatedEvents : [];
               genEvents.forEach(ev => {
@@ -318,8 +343,17 @@ class AdminCalendarSystem {
               });
             });
 
-            this.events = Array.from(byId.values());
-            this.knownStudents = Array.from(knownMap.entries()).map(([email, name]) => ({ email, name }));
+            // Ẩn các buổi test/tài khoản cũ khỏi lưới Admin mặc định
+            const cleanEvents = Array.from(byId.values()).filter(ev => {
+              const em = (ev.studentEmail || '').toLowerCase().trim();
+              if (!this.showArchivedStudents && HIDDEN_ARCHIVE_EMAILS.has(em)) return false;
+              return true;
+            });
+
+            this.events = cleanEvents;
+            this.knownStudents = Array.from(knownMap.entries())
+              .filter(([em]) => this.showArchivedStudents || !HIDDEN_ARCHIVE_EMAILS.has(em))
+              .map(([email, name]) => ({ email, name }));
             try { localStorage.setItem(cacheKey, JSON.stringify(this.events)); } catch (e) {}
           }
         } catch (fsAdminErr) {
@@ -407,7 +441,9 @@ class AdminCalendarSystem {
       }
     });
 
-    this.knownStudents = Array.from(listMap.entries()).map(([email, name]) => ({ email, name }));
+    this.knownStudents = Array.from(listMap.entries())
+      .filter(([em]) => this.showArchivedStudents || !HIDDEN_ARCHIVE_EMAILS.has(em))
+      .map(([email, name]) => ({ email, name }));
   }
 
   // 4. LẮNG NGHE PHÍM TẮT BÀN PHÍM
@@ -1033,23 +1069,27 @@ class AdminCalendarSystem {
       const extraClass = `${isExcused ? 'is-excused' : ''} ${isMakeup ? 'is-makeup' : ''} ${isCompleted ? 'is-completed' : ''} ${isLiveNow ? 'is-live-now' : ''} ${isMovedOut ? 'is-rescheduled-out' : ''}`;
       const statusIcon = isCompleted ? '🟢 ' : (isLiveNow ? '🔴 ' : (isMovedOut ? '↪️ ' : (isExcused ? '⏸️ ' : (ev.status === 'reschedule_requested' ? '⚠️ ' : ''))));
 
+      const textCol = skillStyle.textColor || '#FFFFFF';
+      const displayName = this.studentMode ? (ev.title || 'Buổi học IELTS') : this.formatCardStudentName(ev.studentName);
+      const tooltipText = `${ev.studentName || ''} • ${ev.startTime} - ${ev.endTime}${ev.title ? ' • ' + ev.title : ''}`;
+
       eventsHtml += `
-        <div class="cal-event-card ${extraClass}" 
-             style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:5px solid ${skillStyle.color}; color:${skillStyle.color};" 
+        <div class="cal-event-card cal-solid-card ${extraClass}" 
+             title="${tooltipText.replace(/"/g, '&quot;')}"
+             style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:2px solid ${skillStyle.border}; border-bottom:4px solid ${skillStyle.color}; color:${textCol};" 
              onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
           <div class="cal-event-title">
-            ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">[BÙ/DỜI]</span>' : ''}
-            ${statusIcon}${isSeries && !isCompleted && !isMovedOut ? '🔁 ' : ''}${ev.isGroup ? '👥 ' : ''}${this.studentMode ? (ev.title || 'Buổi học IELTS') : ev.studentName}
+            ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">BÙ</span> ' : ''}${statusIcon}${displayName}
           </div>
-          <div class="cal-event-time">${ev.startTime} - ${ev.endTime}${isCompleted ? ' • Đã xong' : (isLiveNow ? ' • Đang học' : (isMovedOut ? ` • Dời → ${ev.movedToDate || ''}` : ` • ${ev.title || ''}`))}</div>
+          <div class="cal-event-time">${ev.startTime}–${ev.endTime}${isCompleted ? ' • Xong' : (isLiveNow ? ' • Live' : '')}</div>
           ${isExcused && !this.studentMode ? `
             <div style="margin-top:2px;">
               <button type="button" class="btn-cal-makeup" onclick="event.stopPropagation(); window.adminCalendar.openMakeupModal('${ev.id}')">
-                ➕ Xếp Học Bù
+                ➕ Bù
               </button>
             </div>
           ` : ''}
-          ${ev.meetUrl && !isExcused && !isMovedOut ? `<a href="${ev.meetUrl}" target="_blank" onclick="event.stopPropagation()" style="font-size:10px; color:${skillStyle.color}; text-decoration:underline; font-weight:800;">🔗 Vào Google Meet</a>` : ''}
+          ${ev.meetUrl && !isExcused && !isMovedOut ? `<a href="${ev.meetUrl}" target="_blank" onclick="event.stopPropagation()" style="font-size:10px; color:${textCol}; text-decoration:underline; font-weight:800;">🔗 Vào Meet</a>` : ''}
         </div>
       `;
     });
@@ -1120,15 +1160,19 @@ class AdminCalendarSystem {
         const extraClass = `${isExcused ? 'is-excused' : ''} ${isMakeup ? 'is-makeup' : ''} ${isCompleted ? 'is-completed' : ''} ${isLiveNow ? 'is-live-now' : ''} ${isMovedOut ? 'is-rescheduled-out' : ''}`;
         const statusIcon = isCompleted ? '🟢 ' : (isLiveNow ? '🔴 ' : (isMovedOut ? '↪️ ' : (isExcused ? '⏸️ ' : (ev.status === 'reschedule_requested' ? '⚠️ ' : ''))));
 
+        const textCol = skillStyle.textColor || '#FFFFFF';
+        const displayName = this.studentMode ? (ev.title || 'Buổi học') : this.formatCardStudentName(ev.studentName);
+        const tooltipText = `${ev.studentName || ''} • ${ev.startTime} - ${ev.endTime}${ev.title ? ' • ' + ev.title : ''}`;
+
         eventsHtml += `
-          <div class="cal-event-card ${extraClass}" 
-               style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:1.5px solid ${skillStyle.border}; border-left:4.5px solid ${skillStyle.color}; color:${skillStyle.color};" 
+          <div class="cal-event-card cal-solid-card ${extraClass}" 
+               title="${tooltipText.replace(/"/g, '&quot;')}"
+               style="top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); right: auto; background:${skillStyle.bg}; border:2px solid ${skillStyle.border}; border-bottom:4px solid ${skillStyle.color}; color:${textCol};" 
                onclick="event.stopPropagation(); window.adminCalendar.handleEventClick('${ev.id}')">
             <div class="cal-event-title">
-              ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">[BÙ]</span>' : ''}
-              ${statusIcon}${isSeries && !isCompleted && !isMovedOut ? '🔁 ' : ''}${ev.isGroup ? '👥 ' : ''}${this.studentMode ? (ev.title || 'Buổi học') : ev.studentName}
+              ${isMakeup && !isMovedOut ? '<span class="cal-makeup-badge">BÙ</span> ' : ''}${statusIcon}${displayName}
             </div>
-            <div class="cal-event-time">${ev.startTime} - ${ev.endTime}${isCompleted ? ' • Xong' : (isLiveNow ? ' • Live' : '')}</div>
+            <div class="cal-event-time">${ev.startTime}–${ev.endTime}${isCompleted ? ' • Xong' : (isLiveNow ? ' • Live' : '')}</div>
             ${isExcused && !this.studentMode ? `
               <div style="margin-top:2px;">
                 <button type="button" class="btn-cal-makeup" onclick="event.stopPropagation(); window.adminCalendar.openMakeupModal('${ev.id}')">
@@ -1155,15 +1199,75 @@ class AdminCalendarSystem {
       `;
     });
 
+    const allDayStripHtml = this.renderWeekAllDayDeadlinesRow(weekDays);
+
     return `
       <div class="cal-week-grid-container">
         <div class="cal-week-header">${headerHtml}</div>
+        ${allDayStripHtml}
         <div class="cal-week-body">
           <div class="cal-time-col">${timeColHtml}</div>
           ${bodyColsHtml}
         </div>
       </div>
     `;
+  }
+
+  // Dải hạn nộp BTVN / bài giao ở đỉnh mỗi cột ngày (giống All-day strip Google Calendar)
+  renderWeekAllDayDeadlinesRow(weekDays = []) {
+    const byDate = new Map();
+    const targetFilter = this.studentMode ? this.studentEmail : (this.selectedStudentFilter !== 'all' ? this.selectedStudentFilter.toLowerCase().trim() : null);
+
+    this.studentRoadmapMap.forEach((st, em) => {
+      if (targetFilter && em !== targetFilter) return;
+      if (!this.studentMode && !this.showArchivedStudents && HIDDEN_ARCHIVE_EMAILS.has(em)) return;
+      const logs = Array.isArray(st?.roadmap?.live_session_log) ? st.roadmap.live_session_log : [];
+      logs.forEach(c => {
+        if (!c?.deadlineAt) return;
+        const dk = String(c.deadlineAt).slice(0, 10);
+        const taskCount = (c.homework_schedule || []).reduce((acc, d) => acc + (d.tasks?.length || 0), 0);
+        if (taskCount === 0) return;
+        if (!byDate.has(dk)) byDate.set(dk, []);
+        byDate.get(dk).push({
+          email: em,
+          shortName: this.formatCardStudentName(st.name || em),
+          taskCount,
+          dayRange: c.dayRangeLabel || `Buổi #${c.cycleNumber || ''}`
+        });
+      });
+    });
+
+    if (byDate.size === 0) return '';
+
+    let cellsHtml = `<div class="cal-allday-label">📝 BTVN</div>`;
+    let hasAnyInWeek = false;
+    weekDays.forEach(day => {
+      const iso = this.formatIsoDate(day.dateObj);
+      const items = byDate.get(iso) || [];
+      if (items.length > 0) hasAnyInWeek = true;
+      cellsHtml += `
+        <div class="cal-allday-cell">
+          ${items.map(it => `
+            <span class="cal-allday-pill" title="Hạn BTVN ${it.shortName}: ${it.taskCount} bài (${it.dayRange})">
+              📝 ${this.studentMode ? `${it.taskCount} bài` : `${it.shortName} (${it.taskCount})`}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    });
+
+    if (!hasAnyInWeek) return '';
+    return `<div class="cal-allday-row">${cellsHtml}</div>`;
+  }
+
+  // Rút gọn tên thông minh để thẻ song song đọc rõ 100% không bị cắt cụt
+  formatCardStudentName(fullName = '') {
+    const clean = String(fullName || '').trim();
+    if (!clean) return 'Học viên';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length <= 2) return clean;
+    // Giữ 2 chữ cuối (VD: "Lê Trần Thanh Nhàn" -> "Thanh Nhàn", "Châu Lĩnh Phong" -> "Lĩnh Phong")
+    return parts.slice(-2).join(' ');
   }
 
   // 11. GIAO DIỆN THÁNG (MONTH VIEW)
@@ -1331,19 +1435,20 @@ class AdminCalendarSystem {
 
   getEventStyle(ev) {
     if (ev.status === 'reschedule_requested') {
-      return { color: '#DC2626', bg: '#FEF2F2', border: '#FCA5A5' };
+      return { color: '#B91C1C', bg: '#FF4B4B', border: '#DC2626', textColor: '#FFFFFF' };
     }
     if (ev.status === 'completed') {
-      return { color: '#16A34A', bg: '#DCFCE7', border: '#86EFAC' };
+      return { color: '#3D8C00', bg: '#58CC02', border: '#46A302', textColor: '#FFFFFF' };
     }
     if (ev.status === 'excused_absence') {
-      return { color: '#64748B', bg: '#F1F5F9', border: '#94A3B8' };
+      return { color: '#475569', bg: '#94A3B8', border: '#64748B', textColor: '#FFFFFF' };
     }
     if (ev.isMakeup) {
-      return { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' };
+      return { color: '#C2410C', bg: '#FF9600', border: '#EA580C', textColor: '#FFFFFF' };
     }
-    const skill = ev.skillType || (ev.isGroup ? 'writing2' : 'speaking');
-    return SKILL_COLORS[skill] || SKILL_COLORS.speaking;
+    const rawKey = ev.colorKey || ev.skill || ev.skillType || '';
+    const mapped = SKILL_COLORS[rawKey] ? rawKey : (LEGACY_COLOR_MAP[rawKey] || 'blue');
+    return SKILL_COLORS[mapped] || SKILL_COLORS.blue;
   }
 
   // Tính cột chia ngang cho các lớp dạy song song (trùng giờ vẫn hiện cạnh nhau rõ ràng)
@@ -1894,15 +1999,15 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
           <div id="calModalConflictNotice" style="display:none;" class="cal-conflict-box"></div>
           <div id="calModalMakeupNotice" style="display:none;" class="cal-notice-box" style="background:#FFF7ED; border-color:#FDBA74; color:#C2410C;"></div>
 
-          <!-- CHỌN KỸ NĂNG & MÀU SẮC -->
+          <!-- CHỌN MÀU THẺ BUỔI HỌC (KIỂU GOOGLE CALENDAR X DUOLINGO) -->
           <div class="cal-form-group">
-            <label>🎨 Kỹ năng & Loại buổi học:</label>
-            <div class="cal-skill-tag-group">
+            <label>🎨 Màu đánh dấu buổi học:</label>
+            <div class="cal-color-dot-group">
               ${Object.entries(SKILL_COLORS).map(([key, item]) => `
-                <label class="cal-skill-radio-label">
-                  <input type="radio" name="eventSkillRadio" value="${key}" ${key === 'speaking' ? 'checked' : ''} onchange="window.adminCalendar.updateSkillTheme(this.value)">
-                  <span class="cal-skill-pill" style="border-color:${item.border}; color:${item.color}; background:${item.bg};">
-                    ${item.label}
+                <label class="cal-color-dot-label" title="${item.label}">
+                  <input type="radio" name="eventSkillRadio" value="${key}" ${key === 'blue' ? 'checked' : ''} onchange="window.adminCalendar.updateSkillTheme(this.value)">
+                  <span class="cal-color-dot-pill" style="background:${item.bg}; border-color:${item.color};">
+                    <span class="cal-color-dot-check">✓</span>
                   </span>
                 </label>
               `).join('')}
@@ -2654,46 +2759,106 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
   }
 
   // =========================================================================
+  // SỔ CÁI HỌC PHÍ CỘNG DỒN + DÁN ẢNH BILL ZALO AI (gemini-3.5-flash-lite -> 3.1-flash-lite)
+  // =========================================================================
   openTuitionModal() {
     const modal = document.getElementById('adminTuitionModal');
     const tbody = document.getElementById('calTuitionTableBody');
     if (!modal || !tbody) return;
 
-    if (this.knownStudents.length === 0) {
+    // Gắn khu vực Dán Bill AI nếu chưa có
+    const modalBox = modal.querySelector('.cal-modal-box');
+    if (modalBox && !document.getElementById('calAiBillDrawer')) {
+      const drawer = document.createElement('div');
+      drawer.id = 'calAiBillDrawer';
+      drawer.style.cssText = 'display:none; background:#F0F9FF; border:2px solid #84D8FF; border-bottom:4px solid #1CB0F6; border-radius:16px; padding:14px 16px; margin-bottom:14px;';
+      drawer.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <b style="color:#0369A1; font-size:14px;">⚡ THU HỌC PHÍ — <span id="aiBillStudentLabel">...</span></b>
+          <button type="button" onclick="window.adminCalendar.closeBillDrawer()" style="border:none; background:#E0F2FE; color:#0369A1; border-radius:8px; padding:4px 10px; font-weight:900; cursor:pointer;">✕ Đóng</button>
+        </div>
+        <div id="aiBillPasteZone" tabindex="0" style="border:2px dashed #1CB0F6; background:#FFFFFF; border-radius:12px; padding:12px; text-align:center; cursor:pointer; margin-bottom:10px; font-size:12.5px; color:#0C4A6E; font-weight:700;">
+          📋 Bấm vào đây rồi nhấn <b>Ctrl + V</b> để dán ảnh bill Zalo (hoặc <label style="color:#1CB0F6; text-decoration:underline; cursor:pointer;">chọn file ảnh<input type="file" id="aiBillFileInput" accept="image/*" style="display:none;" onchange="window.adminCalendar.handleBillImageFile(this.files[0])"></label>)
+          <div id="aiBillStatus" style="margin-top:6px; font-size:12px; color:#059669;"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, minmax(110px, 1fr)); gap:8px; align-items:end;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">Số tiền (VNĐ)</label>
+            <input type="number" id="aiBillAmountInput" step="50000" oninput="window.adminCalendar.recalcBillSessions()" class="cal-form-input" style="padding:7px 9px; font-size:13px; font-weight:800;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">Đơn giá/buổi</label>
+            <input type="number" id="aiBillPriceInput" step="50000" oninput="window.adminCalendar.recalcBillSessions()" class="cal-form-input" style="padding:7px 9px; font-size:13px; font-weight:800;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">Cộng thêm (buổi)</label>
+            <input type="number" id="aiBillSessionsInput" min="1" max="100" oninput="window.adminCalendar.updateBillDeferredHint()" class="cal-form-input" style="padding:7px 9px; font-size:13px; font-weight:900; color:#15803D;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:3px;">Ngày CK</label>
+            <input type="date" id="aiBillDateInput" class="cal-form-input" style="padding:7px 9px; font-size:12.5px; font-weight:700;">
+          </div>
+        </div>
+        <div id="aiBillDeferredHint" style="display:none; margin-top:6px; font-size:11.5px; color:#92400E; font-weight:700;"></div>
+        <div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="aiBillNoteInput" placeholder="Ghi chú / Mã giao dịch..." class="cal-form-input" style="flex:1; min-width:180px; padding:7px 10px; font-size:12.5px;">
+          <button type="button" id="btnConfirmBillSave" onclick="window.adminCalendar.confirmRecordBillPayment()" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; border-radius:12px; padding:8px 16px; font-weight:900; font-size:13px; cursor:pointer;">
+            ✅ Xác nhận cộng buổi
+          </button>
+        </div>
+      `;
+      const tableWrap = tbody.closest('table')?.parentElement || tbody.closest('table');
+      if (tableWrap && tableWrap.parentElement) {
+        tableWrap.parentElement.insertBefore(drawer, tableWrap);
+      }
+      // Gắn lắng nghe paste toàn modal khi drawer đang mở
+      const pasteZone = document.getElementById('aiBillPasteZone');
+      if (pasteZone) {
+        pasteZone.addEventListener('paste', (e) => this.handleBillPasteEvent(e));
+      }
+      modal.addEventListener('paste', (e) => {
+        if (drawer.style.display !== 'none') this.handleBillPasteEvent(e);
+      });
+    }
+
+    const studentsList = this.knownStudents.filter(st => this.showArchivedStudents || !HIDDEN_ARCHIVE_EMAILS.has(st.email.toLowerCase().trim()));
+    if (studentsList.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:#78716C;">Chưa có học sinh nào trong hệ thống.</td></tr>`;
     } else {
-      tbody.innerHTML = this.knownStudents.map(st => {
+      tbody.innerHTML = studentsList.map(st => {
         const em = st.email.toLowerCase().trim();
-        const info = this.tuitionRegistry[em] || { paidSessions: 12 };
-
-        const completed = this.events.filter(ev => {
-          const match = (ev.studentEmail || '').toLowerCase().trim() === em ||
-                        (Array.isArray(ev.studentEmails) && ev.studentEmails.includes(em));
-          return match && ev.status === 'completed';
-        }).length;
-
-        const remaining = Math.max(0, (info.paidSessions || 12) - completed);
-        const isAlert = remaining <= 1;
+        const stDoc = this.studentRoadmapMap.get(em);
+        const rm = stDoc?.roadmap || null;
+        const stats = rm ? LiveSessionStore.getUnifiedSessionStats(rm) : {
+          totalCompleted: 0, paidSessions: 0, remainingTuition: 0, roadmapTotal: 0, pricePerSession: 300000, unpaidRoadmapSessions: 0, isTuitionAlert: false
+        };
+        const isAlert = stats.isTuitionAlert;
+        const priceK = Math.round((stats.pricePerSession || 300000) / 1000);
 
         return `
           <tr>
             <td>
-              <b>${st.name}</b><br>
-              <span style="font-size:11.5px; color:#78716C;">${st.email}</span>
+              <b>${st.name}</b> <span style="background:#F1F5F9; color:#475569; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px;">${priceK}k/b</span><br>
+              <span style="font-size:11px; color:#78716C;">${st.email}</span>
             </td>
             <td>
-              <input type="number" id="tuition_input_${st.email.replace(/[^a-zA-Z0-9]/g, '_')}" value="${info.paidSessions || 12}" min="1" max="100" style="width:65px; padding:4px 8px; border:1.5px solid #CBD5E1; border-radius:8px; font-weight:800;"> buổi
+              <b style="color:#0369A1; font-size:13.5px;">${stats.paidSessions} buổi</b>
+              ${stats.totalPaidVND > 0 ? `<div style="font-size:11px; color:#64748B;">Đã nhận: ${stats.totalPaidVND.toLocaleString('vi-VN')}đ</div>` : ''}
+              ${stats.deferredBalanceVND > 0 ? `<div style="font-size:10.5px; color:#92400E; margin-top:2px;" title="${(stats.deferredNote || 'Hẹn đóng bù cuối khóa').replace(/"/g, '&quot;')}">• Bù cuối khóa: ${stats.deferredBalanceVND.toLocaleString('vi-VN')}đ (${stats.deferredSessions}b)</div>` : ''}
             </td>
-            <td><b>${completed}</b> buổi</td>
             <td>
-              <b style="color: ${isAlert ? '#DC2626' : '#16A34A'}; font-size:14px;">${remaining} buổi</b>
-              ${isAlert ? '<div style="font-size:10.5px; color:#DC2626; font-weight:900;">⚠️ Tới hạn học phí</div>' : ''}
+              <b>${stats.totalCompleted}${stats.roadmapTotal > 0 ? ` / ${stats.roadmapTotal}` : ''}</b> buổi
+              ${stats.unpaidRoadmapSessions > 0 ? `<div style="font-size:10.5px; color:#64748B;">Còn thiếu khóa: ${stats.unpaidRoadmapSessions}b</div>` : ''}
             </td>
-            <td style="display:flex; gap:6px; align-items:center;">
-              <button type="button" onclick="window.adminCalendar.saveStudentTuition('${st.email}', '${st.name}')" class="btn-3d btn-3d-blue" style="padding:6px 12px; font-size:12px; border-radius:8px;">
-                Lưu
+            <td>
+              <b style="color: ${isAlert ? '#FF4B4B' : '#58CC02'}; font-size:14px;">${stats.remainingTuition} buổi</b>
+              ${isAlert ? '<div style="font-size:10.5px; color:#FF4B4B; font-weight:900;">⚠️ Sắp hết học phí</div>' : ''}
+            </td>
+            <td style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" onclick="window.adminCalendar.openBillDrawer('${em}', '${st.name.replace(/'/g, "\\'")}')" style="background:#58CC02; color:#fff; border:none; border-bottom:3px solid #46A302; padding:6px 11px; font-size:12px; font-weight:900; border-radius:10px; cursor:pointer;">
+                ⚡ Thu / Bill AI
               </button>
-              <button type="button" onclick="document.getElementById('adminTuitionModal').style.display='none'; window.adminCalendar.openStudentRoadmap('${st.email}')" class="btn-3d" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; padding:6px 10px; font-size:12px; font-weight:900; border-radius:8px; cursor:pointer;">
+              <button type="button" onclick="document.getElementById('adminTuitionModal').style.display='none'; window.adminCalendar.openStudentRoadmap('${em}')" style="background:#1CB0F6; color:#fff; border:none; border-bottom:3px solid #1899D6; padding:6px 10px; font-size:12px; font-weight:900; border-radius:10px; cursor:pointer;">
                 🗺️ Lộ trình
               </button>
             </td>
@@ -2705,40 +2870,184 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG KÈM MARKDOWN, KHÔNG \`\`\`js
     modal.style.display = 'flex';
   }
 
+  openBillDrawer(email, name) {
+    const drawer = document.getElementById('calAiBillDrawer');
+    if (!drawer) return;
+    const em = email.toLowerCase().trim();
+    this._activeBillStudent = { email: em, name };
+    const stDoc = this.studentRoadmapMap.get(em);
+    const price = Number(stDoc?.roadmap?.tuition_ledger?.pricePerSession || 300000);
+
+    document.getElementById('aiBillStudentLabel').innerText = `${name} (${(price/1000).toFixed(0)}k/buổi)`;
+    document.getElementById('aiBillPriceInput').value = price;
+    document.getElementById('aiBillAmountInput').value = price * 12;
+    document.getElementById('aiBillSessionsInput').value = 12;
+    document.getElementById('aiBillDateInput').value = LiveSessionStore.getTodayDateKey();
+    document.getElementById('aiBillNoteInput').value = '';
+    document.getElementById('aiBillStatus').innerText = '';
+    drawer.style.display = 'block';
+    document.getElementById('aiBillPasteZone')?.focus();
+  }
+
+  closeBillDrawer() {
+    const drawer = document.getElementById('calAiBillDrawer');
+    if (drawer) drawer.style.display = 'none';
+    this._activeBillStudent = null;
+  }
+
+  recalcBillSessions() {
+    const amt = Number(document.getElementById('aiBillAmountInput')?.value || 0);
+    const price = Number(document.getElementById('aiBillPriceInput')?.value || 300000);
+    if (amt > 0 && price > 0) {
+      document.getElementById('aiBillSessionsInput').value = Math.max(1, Math.round(amt / price));
+    }
+    this.updateBillDeferredHint();
+  }
+
+  updateBillDeferredHint() {
+    const hint = document.getElementById('aiBillDeferredHint');
+    if (!hint) return;
+    const amt = Number(document.getElementById('aiBillAmountInput')?.value || 0);
+    const price = Number(document.getElementById('aiBillPriceInput')?.value || 300000);
+    const ses = Number(document.getElementById('aiBillSessionsInput')?.value || 0);
+    const diff = ses * price - amt;
+    if (diff > 0) {
+      const diffSes = price > 0 ? Math.round((diff / price) * 10) / 10 : 0;
+      hint.style.display = 'block';
+      hint.innerText = `• Ghi nhận nội bộ (Admin): chênh ${diff.toLocaleString('vi-VN')}đ (${diffSes} buổi) sẽ tự cộng vào mục bù cuối khóa.`;
+    } else {
+      hint.style.display = 'none';
+      hint.innerText = '';
+    }
+  }
+
+  handleBillPasteEvent(e) {
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = it.getAsFile();
+        if (file) this.handleBillImageFile(file);
+        return;
+      }
+    }
+  }
+
+  async handleBillImageFile(file) {
+    if (!file) return;
+    const statusEl = document.getElementById('aiBillStatus');
+    if (statusEl) statusEl.innerHTML = '⏳ Đang đọc ảnh bill bằng Gemini 3.5 Flash Lite...';
+
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const apiKey = getDecodedKey();
+      const promptText = `Đọc ảnh biên lai chuyển khoản ngân hàng Việt Nam này và trả về DUY NHẤT JSON hợp lệ (không markdown): {"amountVND": số nguyên tiền VNĐ (vd 4200000), "dateKey": "YYYY-MM-DD", "txCode": "mã giao dịch nếu có", "note": "nội dung chuyển khoản hoặc tên người gửi"}. Nếu không thấy ngày thì để chuỗi rỗng "".`;
+
+      let parsed = null;
+      let usedModel = '';
+      for (const model of BILL_AI_MODELS) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptText },
+                  { inlineData: { mimeType: file.type || 'image/jpeg', data: base64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+            })
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = txt.replace(/```json|```/gi, '').trim();
+          parsed = JSON.parse(cleaned);
+          usedModel = model;
+          break;
+        } catch (err) {
+          console.warn(`[BillAI] Fallback từ ${model}:`, err);
+        }
+      }
+
+      if (!parsed) throw new Error('Không đọc được ảnh bill, vui lòng nhập số tiền thủ công.');
+
+      if (parsed.amountVND > 0) {
+        document.getElementById('aiBillAmountInput').value = parsed.amountVND;
+        this.recalcBillSessions();
+      }
+      if (parsed.dateKey && /^\d{4}-\d{2}-\d{2}$/.test(parsed.dateKey)) {
+        document.getElementById('aiBillDateInput').value = parsed.dateKey;
+      }
+      const noteParts = [parsed.txCode ? `MGD: ${parsed.txCode}` : '', parsed.note || ''].filter(Boolean);
+      if (noteParts.length > 0) {
+        document.getElementById('aiBillNoteInput').value = noteParts.join(' • ');
+      }
+      if (statusEl) {
+        statusEl.innerHTML = `✅ AI (${usedModel}) đã đọc: <b>${Number(parsed.amountVND || 0).toLocaleString('vi-VN')}đ</b> → Kiểm tra lại số buổi rồi bấm Xác nhận!`;
+      }
+    } catch (e) {
+      if (statusEl) statusEl.innerHTML = `<span style="color:#DC2626;">⚠️ ${e.message}</span>`;
+    }
+  }
+
+  async confirmRecordBillPayment() {
+    if (!this._activeBillStudent) return;
+    const { email, name } = this._activeBillStudent;
+    const amountVND = Number(document.getElementById('aiBillAmountInput')?.value || 0);
+    const pricePerSession = Number(document.getElementById('aiBillPriceInput')?.value || 300000);
+    const sessionsAdded = Number(document.getElementById('aiBillSessionsInput')?.value || 0);
+    const dateKey = document.getElementById('aiBillDateInput')?.value || LiveSessionStore.getTodayDateKey();
+    const note = document.getElementById('aiBillNoteInput')?.value || '';
+
+    if (sessionsAdded <= 0) {
+      showToast('⚠️ Số buổi cộng thêm phải lớn hơn 0!');
+      return;
+    }
+
+    const btn = document.getElementById('btnConfirmBillSave');
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang lưu...'; }
+
+    try {
+      let rm = this.studentRoadmapMap.get(email)?.roadmap || await FirebaseSync.getRoadmap(email);
+      const user = stateManager.getUser();
+      const { roadmap: updated, ledger } = LiveSessionStore.recordTuitionPayment(rm, {
+        amountVND,
+        pricePerSession,
+        sessionsAdded,
+        dateKey,
+        note,
+        source: 'ai_bill'
+      }, email, { actorEmail: user?.email || 'tramielts9@gmail.com', isAdmin: true });
+
+      await FirebaseSync.saveRoadmap(email, updated);
+      this.studentRoadmapMap.set(email, { ...(this.studentRoadmapMap.get(email) || { email, name }), roadmap: updated });
+      showToast(`🎉 Đã cộng +${sessionsAdded} buổi cho ${name}! (Tổng đã đóng: ${ledger.totalPaidSessions} buổi)`);
+      this.closeBillDrawer();
+      this.openTuitionModal();
+    } catch (e) {
+      showToast('⚠️ Lỗi lưu học phí: ' + e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = '✅ Xác nhận cộng buổi'; }
+    }
+  }
+
   closeTuitionModal() {
     const modal = document.getElementById('adminTuitionModal');
     if (modal) modal.style.display = 'none';
   }
 
   async saveStudentTuition(email, name) {
-    const safeKey = email.replace(/[^a-zA-Z0-9]/g, '_');
-    const input = document.getElementById(`tuition_input_${safeKey}`);
-    const paid = parseInt(input?.value, 10) || 12;
-    const user = stateManager.getUser();
-
-    try {
-      if (CONFIG.DRIVE_STORAGE_URL) {
-        await fetch(CONFIG.DRIVE_STORAGE_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "admin_set_tuition",
-            adminEmail: user.email || 'tramielts9@gmail.com',
-            studentEmail: email,
-            studentName: name,
-            paidSessions: paid
-          })
-        });
-      }
-
-      this.tuitionRegistry[email.toLowerCase().trim()] = { paidSessions: paid, studentName: name };
-      localStorage.setItem('admin_cached_tuition_registry', JSON.stringify(this.tuitionRegistry));
-
-      showToast(`🎉 Đã cập nhật gói ${paid} buổi cho học viên ${name}!`);
-      this.openTuitionModal();
-    } catch (e) {
-      showToast("Lỗi lưu học phí: " + e.message);
-    }
+    this.openBillDrawer(email, name);
   }
 }
 

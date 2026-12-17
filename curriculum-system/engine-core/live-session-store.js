@@ -102,6 +102,26 @@ export class LiveSessionStore {
       base.delay_tracker.pendingDelayDays = Number(base.delay_tracker.pendingDelayDays || 0);
     }
 
+    if (!base.tuition_ledger || typeof base.tuition_ledger !== 'object') {
+      base.tuition_ledger = {
+        pricePerSession: 300000,
+        totalPaidSessions: 0,
+        totalPaidVND: 0,
+        deferredSessions: 0,
+        deferredBalanceVND: 0,
+        deferredNote: '',
+        payments: []
+      };
+    } else {
+      if (!Array.isArray(base.tuition_ledger.payments)) base.tuition_ledger.payments = [];
+      base.tuition_ledger.pricePerSession = Number(base.tuition_ledger.pricePerSession || 300000);
+      base.tuition_ledger.totalPaidSessions = Number(base.tuition_ledger.totalPaidSessions || 0);
+      base.tuition_ledger.totalPaidVND = Number(base.tuition_ledger.totalPaidVND || 0);
+      base.tuition_ledger.deferredSessions = Number(base.tuition_ledger.deferredSessions || 0);
+      base.tuition_ledger.deferredBalanceVND = Number(base.tuition_ledger.deferredBalanceVND || 0);
+      base.tuition_ledger.deferredNote = String(base.tuition_ledger.deferredNote || '');
+    }
+
     return base;
   }
 
@@ -1030,9 +1050,18 @@ export class LiveSessionStore {
     const effectiveBaseCompleted = Math.max(baseCloudCompleted, baselineCompleted);
     const totalCompleted = Math.max(0, effectiveBaseCompleted + liveStats.total);
 
-    const paidSessions = Number(t.paidSessions || 0) || Number(baseline.tuitionPackageSessions || 0);
+    const ledger = normalized.tuition_ledger || {};
+    const ledgerPaidSessions = Number(ledger.totalPaidSessions || 0);
+    const pricePerSession = Number(ledger.pricePerSession || 300000);
+
+    const paidSessions = ledgerPaidSessions > 0
+      ? ledgerPaidSessions
+      : (Number(t.paidSessions || 0) || Number(baseline.tuitionPackageSessions || 0));
+
     let remainingTuition = 0;
-    if (Number(t.paidSessions || 0) > 0) {
+    if (ledgerPaidSessions > 0) {
+      remainingTuition = Math.max(0, ledgerPaidSessions - totalCompleted);
+    } else if (Number(t.paidSessions || 0) > 0) {
       remainingTuition = Math.max(0, Number(t.paidSessions) - totalCompleted);
     } else if (typeof t.remainingSessions === 'number') {
       remainingTuition = Math.max(0, t.remainingSessions - liveStats.total);
@@ -1047,6 +1076,8 @@ export class LiveSessionStore {
     );
     const roadmapRemaining = roadmapTotal > 0 ? Math.max(0, roadmapTotal - totalCompleted) : 0;
     const roadmapPercent = roadmapTotal > 0 ? Math.min(100, Math.round((totalCompleted / roadmapTotal) * 100)) : 0;
+    const unpaidRoadmapSessions = roadmapTotal > 0 ? Math.max(0, roadmapTotal - paidSessions) : 0;
+    const unpaidRoadmapVND = unpaidRoadmapSessions * pricePerSession;
 
     const baseDays = Number(
       normalized?.master_sale_plan?.totals?.totalDays
@@ -1063,8 +1094,17 @@ export class LiveSessionStore {
       totalCompleted,
       paidSessions,
       remainingTuition,
+      pricePerSession,
+      totalPaidVND: Number(ledger.totalPaidVND || 0),
+      deferredSessions: Number(ledger.deferredSessions || 0),
+      deferredBalanceVND: Number(ledger.deferredBalanceVND || 0),
+      deferredNote: String(ledger.deferredNote || ''),
+      unpaidRoadmapSessions,
+      unpaidRoadmapVND,
       isTuitionAlert: paidSessions > 0 && remainingTuition <= 2,
-      packageName: t.packageName || (paidSessions > 0 ? `${paidSessions} buổi` : 'Chưa cài gói'),
+      packageName: ledgerPaidSessions > 0
+        ? `Sổ tích lũy (${(pricePerSession / 1000).toFixed(0)}k/b)`
+        : (t.packageName || (paidSessions > 0 ? `${paidSessions} buổi` : 'Chưa cài gói')),
       roadmapTotal,
       roadmapRemaining,
       roadmapPercent,
@@ -1719,5 +1759,56 @@ export class LiveSessionStore {
       latestParentNotice: latestEntry?.parentNoticeText || '',
       history
     };
+  }
+
+  /**
+   * Ghi nhận 1 đợt đóng học phí mới vào Sổ Cái Cộng Dồn (Tuition Ledger)
+   */
+  static recordTuitionPayment(rawRoadmap, payload = {}, studentEmail = 'guest', actorInfo = {}) {
+    const normalized = this.normalizeStudentRoadmap(rawRoadmap, studentEmail);
+    const ledger = normalized.tuition_ledger;
+    const price = Number(payload.pricePerSession || ledger.pricePerSession || 300000);
+    if (payload.pricePerSession) ledger.pricePerSession = price;
+
+    const amountVND = Math.max(0, Number(payload.amountVND || 0));
+    const sessionsAdded = payload.sessionsAdded !== undefined && payload.sessionsAdded !== null
+      ? Math.max(0, Number(payload.sessionsAdded))
+      : (price > 0 ? Math.round(amountVND / price) : 0);
+
+    const expectedVND = sessionsAdded * price;
+    const autoDeferredVND = expectedVND > amountVND ? (expectedVND - amountVND) : 0;
+    const autoDeferredSessions = autoDeferredVND > 0 && price > 0 ? Math.round((autoDeferredVND / price) * 10) / 10 : 0;
+
+    const payment = {
+      id: `PAY_${Date.now()}`,
+      dateKey: String(payload.dateKey || this.getTodayDateKey()).trim(),
+      amountVND,
+      sessionsAdded,
+      pricePerSessionAtPayment: price,
+      deferredVNDAdded: autoDeferredVND,
+      deferredSessionsAdded: autoDeferredSessions,
+      txCode: String(payload.txCode || '').trim(),
+      note: String(payload.note || '').trim(),
+      source: payload.source || 'manual',
+      createdAt: new Date().toISOString()
+    };
+
+    ledger.payments.unshift(payment);
+    ledger.totalPaidSessions = Number(ledger.totalPaidSessions || 0) + sessionsAdded;
+    ledger.totalPaidVND = Number(ledger.totalPaidVND || 0) + amountVND;
+    if (autoDeferredVND > 0) {
+      ledger.deferredBalanceVND = Number(ledger.deferredBalanceVND || 0) + autoDeferredVND;
+      ledger.deferredSessions = Number(ledger.deferredSessions || 0) + autoDeferredSessions;
+      if (payment.note) ledger.deferredNote = payment.note;
+    }
+
+    this.appendAuditLog(normalized, {
+      action: 'TUITION_PAYMENT_RECORDED',
+      actorEmail: actorInfo.actorEmail || studentEmail,
+      isAdmin: true,
+      summary: `Ghi nhận đóng học phí +${sessionsAdded} buổi (${amountVND.toLocaleString('vi-VN')}đ${payment.txCode ? ` • MGD: ${payment.txCode}` : ''}) — Tổng đã đóng: ${ledger.totalPaidSessions} buổi`
+    });
+
+    return { updated: true, roadmap: normalized, payment, ledger };
   }
 }
