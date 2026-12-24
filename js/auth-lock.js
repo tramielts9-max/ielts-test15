@@ -62,8 +62,8 @@ class AuthLockSystem {
       return;
     }
 
-    // Tự động đánh dấu active để các module khác tự đọc localStorage cũng qua luôn
-    stateManager.setItem(AUTH_STORAGE_KEYS.ACCESS_STATUS, 'active');
+    // Không tự ý ghi đè tram_access_status = 'active' ở trang con
+    // để tránh làm lệch trạng thái duyệt thật giữa localStorage và Firestore
   }
 
   // Tự sinh hoặc lấy mã học viên TR-xxxx (có bọc try/catch chống crash)

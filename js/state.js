@@ -28,12 +28,40 @@ export class StateManager {
     }
   }
 
+  _readCookie(name) {
+    try {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  _writeCookie(name, value, days = 180) {
+    try {
+      const maxAge = days > 0 ? days * 86400 : 0;
+      document.cookie = `${name}=${encodeURIComponent(value || '')}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    } catch (e) {}
+  }
+
   getUser() {
     try {
-      return {
-        name: localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_NAME) || '',
-        email: (localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL) || '').trim().toLowerCase()
-      };
+      let name = localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_NAME) || '';
+      let email = (localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL) || '').trim().toLowerCase();
+
+      // Khôi phục dự phòng từ Cookie nếu Safari/iOS tự dọn localStorage
+      if (!email) {
+        const cEmail = this._readCookie('tram_student_email').trim().toLowerCase();
+        const cName = this._readCookie('tram_student_name').trim();
+        if (cEmail) {
+          email = cEmail;
+          name = name || cName;
+          localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL, email);
+          if (name) localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_NAME, name);
+        }
+      }
+
+      return { name, email };
     } catch (e) {
       return { name: '', email: '' };
     }
@@ -41,8 +69,16 @@ export class StateManager {
 
   saveUser(name, email) {
     try {
-      if (name) localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_NAME, name.trim());
-      if (email) localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL, email.trim().toLowerCase());
+      if (name) {
+        const cleanName = name.trim();
+        localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_NAME, cleanName);
+        this._writeCookie('tram_student_name', cleanName, 180);
+      }
+      if (email) {
+        const cleanEmail = email.trim().toLowerCase();
+        localStorage.setItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL, cleanEmail);
+        this._writeCookie('tram_student_email', cleanEmail, 180);
+      }
     } catch (e) {
       console.warn("Không thể lưu thông tin học viên:", e);
     }

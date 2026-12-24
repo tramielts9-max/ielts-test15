@@ -692,21 +692,90 @@ export const FirebaseSync = {
     try {
       const ref = doc(db, "students", clean);
       const snap = await getDoc(ref);
-      const existing = snap.exists() ? snap.data() : {};
+      const exists = snap.exists();
+      const existing = exists ? (snap.data() || {}) : {};
       const nowIso = new Date().toISOString();
-      const payload = sanitizeForFirestore({
+
+      const rawPayload = {
         email: clean,
-        name: profile.name || existing.name || clean.split("@")[0] || "Học viên",
-        studentCode: profile.studentCode || existing.studentCode || "",
-        accessStatus: existing.accessStatus || profile.defaultStatus || "pending",
+        name: existing.name || profile.name || clean.split("@")[0] || "Học viên",
+        // Luôn ưu tiên giữ nguyên mã học viên gốc trên Firestore, không cho máy mới ghi đè mã khác
+        studentCode: existing.studentCode || profile.studentCode || "",
         lastSeenAt: nowIso,
         createdAt: existing.createdAt || nowIso
-      });
+      };
+
+      // TUYỆT ĐỐI không ghi trường accessStatus nếu tài khoản đã có accessStatus trên Firestore
+      // (tránh hoàn toàn race-condition ghi đè ngược "pending" sau khi Admin vừa duyệt)
+      if (!exists || !existing.accessStatus) {
+        // Nếu doc cũ đã có lộ trình (học viên cũ từ trước khi bật duyệt), mặc định active để không khóa nhầm
+        const inferredStatus = existing.roadmap ? "active" : (profile.defaultStatus || "pending");
+        rawPayload.accessStatus = inferredStatus;
+      }
+
+      const payload = sanitizeForFirestore(rawPayload);
       await setDoc(ref, payload, { merge: true });
-      return { ok: true, profile: { ...existing, ...payload } };
+      return {
+        ok: true,
+        profile: {
+          ...existing,
+          ...payload,
+          accessStatus: existing.accessStatus || payload.accessStatus || "pending"
+        }
+      };
     } catch (e) {
       console.warn("[FirebaseSync] Lỗi upsertStudentProfile:", e);
       return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async getStudentAccessOnce(email) {
+    const clean = cleanStudentEmail(email);
+    if (!clean || clean === "guest") return null;
+
+    // 1. Thử SDK getDoc trước
+    const db = getDb();
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "students", clean));
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          return {
+            exists: true,
+            email: clean,
+            name: data.name || "",
+            studentCode: data.studentCode || "",
+            accessStatus: data.accessStatus || (data.roadmap ? "active" : "pending"),
+            lockedModules: data.lockedModules || {},
+            updatedAt: data.updatedAt || ""
+          };
+        }
+      } catch (e) {
+        console.warn("[FirebaseSync] SDK getStudentAccessOnce lỗi, chuyển REST fallback:", e);
+      }
+    }
+
+    // 2. Fallback REST API nếu mạng/AdBlocker chặn WebSocket Firestore
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/students/${encodeURIComponent(clean)}`;
+      const res = await fetch(restUrl);
+      if (res.status === 404) return { exists: false, accessStatus: "pending" };
+      if (!res.ok) return null;
+      const json = await res.json();
+      const fields = json?.fields || {};
+      const hasRoadmap = !!fields.roadmap;
+      const status = fields.accessStatus?.stringValue || (hasRoadmap ? "active" : "pending");
+      return {
+        exists: true,
+        email: clean,
+        name: fields.name?.stringValue || "",
+        studentCode: fields.studentCode?.stringValue || "",
+        accessStatus: status,
+        lockedModules: {},
+        updatedAt: fields.updatedAt?.stringValue || ""
+      };
+    } catch (e) {
+      return null;
     }
   },
 
@@ -728,12 +797,17 @@ export const FirebaseSync = {
             email: clean,
             name: data.name || "",
             studentCode: data.studentCode || "",
-            accessStatus: data.accessStatus || "pending",
+            accessStatus: data.accessStatus || (data.roadmap ? "active" : "pending"),
             lockedModules: data.lockedModules || {},
             updatedAt: data.updatedAt || ""
           });
         },
-        (err) => console.warn("[FirebaseSync] Lỗi subscribeStudentAccess:", err)
+        (err) => {
+          console.warn("[FirebaseSync] Lỗi subscribeStudentAccess, kích hoạt REST fallback:", err);
+          this.getStudentAccessOnce(clean).then((info) => {
+            if (info) callback(info);
+          }).catch(() => {});
+        }
       );
     } catch (e) {
       return () => {};

@@ -660,8 +660,8 @@
           <section id="tabPanelToday" class="student-tab-panel active">
             <!-- THANH NHẮC KÍCH HOẠT CHO TÀI KHOẢN CHỜ DUYỆT / TẠM KHÓA -->
             <div id="pendingApprovalBanner" style="display:none; background:var(--duo-amber-bg); border:2px solid #FFC800; border-radius:16px; padding:12px 16px; margin-bottom:16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div style="font-size:13.5px; font-weight:700; color:var(--text-strong); flex:1; min-width:220px;">
-                🔒 Tài khoản đang chờ duyệt (Mã: <b id="pendingCodeInline">TR-0000</b>). Em vẫn làm được bài <b>Kiểm tra trình độ</b> ngay!
+              <div id="pendingBannerText" style="font-size:13.5px; font-weight:700; color:var(--text-strong); flex:1; min-width:220px;">
+                ⏳ Tài khoản đang chờ duyệt (Mã: <b id="pendingCodeInline">TR-0000</b>). Em vẫn làm được bài <b>Kiểm tra trình độ</b> ngay!
               </div>
               <button type="button" onclick="window.openZaloModal('Tài khoản học viên')" class="duo-btn duo-btn-blue" style="padding:8px 14px; font-size:12.5px;">
                 Mở khóa qua Zalo
@@ -1089,8 +1089,6 @@
     ];
 
     function checkIsAdmin(email) {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('admin')) return true;
       if (!email) return false;
       const clean = email.toLowerCase().trim();
       const allAdmins = (CONFIG.ADMIN_EMAILS || []).map(e => e.toLowerCase().trim());
@@ -1105,7 +1103,7 @@
       }
       return id;
     }
-    const currentStudentId = getOrCreateStudentId();
+    let currentStudentId = getOrCreateStudentId();
 
     function countAttemptsForSkill(skill) {
       if (!cachedAttempts.length) return 0;
@@ -1344,8 +1342,19 @@
 
     window.handleStudentLogin = () => {
       const name = document.getElementById('loginNameInput').value.trim();
-      const email = document.getElementById('loginEmailInput').value.trim().toLowerCase();
+      const email = document.getElementById('loginEmailInput').value.replace(/\s+/g, '').toLowerCase();
       if (!email) { showToast('⚠️ Nhập email để hệ thống lưu bài làm nhé!'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('⚠️ Email chưa đúng định dạng (VD: ten@gmail.com). Hãy nhập đúng email đã đăng ký để không bị tạo tài khoản mới!');
+        return;
+      }
+      const prevEmail = (localStorage.getItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL) || '').trim().toLowerCase();
+      if (prevEmail && prevEmail !== email) {
+        localStorage.removeItem('tram_access_status');
+        localStorage.removeItem('tram_access_status_email');
+        localStorage.removeItem('tram_student_id');
+        currentStudentId = getOrCreateStudentId();
+      }
       stateManager.saveUser(name || 'Học viên', email);
       checkAuthStatus();
     };
@@ -1354,6 +1363,14 @@
       if (confirm('Em muốn đổi sang tài khoản khác?')) {
         localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_NAME);
         localStorage.removeItem(CONFIG.STORAGE_KEYS.STUDENT_EMAIL);
+        localStorage.removeItem('tram_access_status');
+        localStorage.removeItem('tram_access_status_email');
+        localStorage.removeItem('tram_student_id');
+        try {
+          document.cookie = 'tram_student_email=; path=/; max-age=0; SameSite=Lax';
+          document.cookie = 'tram_student_name=; path=/; max-age=0; SameSite=Lax';
+        } catch (e) {}
+        currentStudentId = getOrCreateStudentId();
         checkAuthStatus();
       }
     };
@@ -1405,14 +1422,13 @@
       }
     }
 
-    function applyAccessBadgeUI(status, isAdmin) {
+    function applyAccessBadgeUI(status, isAdmin, emailForCache = '') {
       const prevStatus = currentAccessStatus;
       currentAccessStatus = isAdmin ? 'active' : (status || 'pending');
       const pill = document.getElementById('studentStatusPill');
       const roleBadge = document.getElementById('roleBadge');
       const pendingBanner = document.getElementById('pendingApprovalBanner');
-      const pendingCodeEl = document.getElementById('pendingCodeInline');
-      if (pendingCodeEl) pendingCodeEl.innerText = currentStudentId;
+      const pendingBannerText = document.getElementById('pendingBannerText');
 
       if (isAdmin) {
         if (pill) { pill.className = 'stat-chip stat-chip-gem'; pill.style.cursor = 'default'; pill.onclick = null; pill.innerHTML = `<i class="fa-solid fa-crown"></i> Admin`; }
@@ -1420,25 +1436,51 @@
         if (pendingBanner) pendingBanner.style.display = 'none';
         return;
       }
+
+      if (status === 'checking') {
+        if (pill) { pill.className = 'stat-chip stat-chip-gem'; pill.style.cursor = 'default'; pill.onclick = null; pill.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang kiểm tra...`; }
+        if (roleBadge) roleBadge.innerText = `Học viên • ${currentStudentId}`;
+        if (pendingBanner) pendingBanner.style.display = 'none';
+        return;
+      }
+
+      const activeMail = emailForCache || stateManager.getUser().email || '';
       if (status === 'active') {
         localStorage.setItem('tram_access_status', 'active');
+        if (activeMail) localStorage.setItem('tram_access_status_email', activeMail);
         if (pill) { pill.className = 'stat-chip stat-chip-green'; pill.style.cursor = 'default'; pill.onclick = null; pill.innerHTML = `<i class="fa-solid fa-circle-check"></i> Đang học`; }
         if (roleBadge) roleBadge.innerText = `Học viên • ${currentStudentId}`;
         if (pendingBanner) pendingBanner.style.display = 'none';
         window.closeZaloModal();
-        if (prevStatus && prevStatus !== 'active') {
+        if (prevStatus && prevStatus !== 'active' && prevStatus !== 'checking') {
           showToast('🎉 Tài khoản của em đã được mở khóa! Bắt đầu học ngay nhé!');
         }
       } else if (status === 'locked') {
         localStorage.setItem('tram_access_status', 'locked');
+        if (activeMail) localStorage.setItem('tram_access_status_email', activeMail);
         if (pill) { pill.className = 'stat-chip stat-chip-red'; pill.style.cursor = 'pointer'; pill.onclick = () => window.openZaloModal('Mở khóa tài khoản'); pill.innerHTML = `<i class="fa-solid fa-lock"></i> Tạm khóa`; }
         if (roleBadge) roleBadge.innerText = `Tạm khóa • ${currentStudentId}`;
-        if (pendingBanner) pendingBanner.style.display = 'flex';
+        if (pendingBannerText) {
+          pendingBannerText.innerHTML = `🔒 Tài khoản đang <b>tạm khóa</b> (Mã: <b id="pendingCodeInline">${currentStudentId}</b>). Hãy nhắn thầy Phúc để kiểm tra và mở lại nhé!`;
+        }
+        if (pendingBanner) {
+          pendingBanner.style.background = '#FEE2E2';
+          pendingBanner.style.borderColor = '#EF4444';
+          pendingBanner.style.display = 'flex';
+        }
       } else {
         localStorage.setItem('tram_access_status', 'pending');
+        if (activeMail) localStorage.setItem('tram_access_status_email', activeMail);
         if (pill) { pill.className = 'stat-chip stat-chip-gem'; pill.style.cursor = 'pointer'; pill.onclick = () => window.openZaloModal('Kích hoạt tài khoản'); pill.innerHTML = `<i class="fa-solid fa-clock"></i> Chờ duyệt`; }
         if (roleBadge) roleBadge.innerText = `Mã: ${currentStudentId}`;
-        if (pendingBanner) pendingBanner.style.display = 'flex';
+        if (pendingBannerText) {
+          pendingBannerText.innerHTML = `⏳ Tài khoản đang <b>chờ duyệt</b> (Mã: <b id="pendingCodeInline">${currentStudentId}</b>). Em vẫn làm được bài <b>Kiểm tra trình độ</b> ngay!`;
+        }
+        if (pendingBanner) {
+          pendingBanner.style.background = 'var(--duo-amber-bg)';
+          pendingBanner.style.borderColor = '#FFC800';
+          pendingBanner.style.display = 'flex';
+        }
       }
       if (selectedSkillId) renderSkillDetailCards();
     }
@@ -1515,19 +1557,42 @@
         document.getElementById('btnDirectAdminSchedule').style.display = isAdmin ? 'inline-flex' : 'none';
         document.getElementById('btnStudentCalendarToggle').style.display = isAdmin ? 'none' : 'inline-flex';
 
-        applyAccessBadgeUI(localStorage.getItem('tram_access_status') || 'pending', isAdmin);
+        const cachedStatusEmail = (localStorage.getItem('tram_access_status_email') || '').trim().toLowerCase();
+        const cachedStatus = cachedStatusEmail === activeEmail ? localStorage.getItem('tram_access_status') : null;
+        applyAccessBadgeUI(isAdmin ? 'active' : (cachedStatus || 'checking'), isAdmin, activeEmail);
 
-        // 1. ĐĂNG KÝ HỒ SƠ & LẮNG NGHE MỞ KHÓA REAL-TIME TỪ FIRESTORE
+        // 1. ĐĂNG KÝ HỒ SƠ & LẮNG NGHE MỞ KHÓA REAL-TIME + REST FALLBACK TỪ FIRESTORE
         if (!isAdmin) {
+          const handleAccessInfo = (info) => {
+            if (!info) return;
+            if (info.studentCode) {
+              currentStudentId = info.studentCode;
+              localStorage.setItem('tram_student_id', info.studentCode);
+            }
+            if (info.exists) {
+              applyAccessBadgeUI(info.accessStatus || 'pending', false, activeEmail);
+            }
+          };
+
+          // Đọc trực tiếp 1 lần (có REST fallback nếu mạng chặn WebSocket)
+          FirebaseSync.getStudentAccessOnce(activeEmail).then((info) => {
+            if (info && info.exists) {
+              handleAccessInfo(info);
+            } else {
+              applyAccessBadgeUI('pending', false, activeEmail);
+            }
+          }).catch(() => {});
+
           FirebaseSync.upsertStudentProfile(activeEmail, {
             name: displayName,
             studentCode: currentStudentId
-          });
-          unsubAccess = FirebaseSync.subscribeStudentAccess(activeEmail, (info) => {
-            if (info && info.exists) {
-              applyAccessBadgeUI(info.accessStatus || 'pending', false);
+          }).then((res) => {
+            if (res?.ok && res.profile) {
+              handleAccessInfo({ exists: true, ...res.profile });
             }
           });
+
+          unsubAccess = FirebaseSync.subscribeStudentAccess(activeEmail, handleAccessInfo);
         }
 
         // 2. LẮNG NGHE BẬT / TẮT KỸ NĂNG REAL-TIME TỪ FIRESTORE

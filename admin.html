@@ -672,8 +672,6 @@
     }
 
     function isAdminEmail(email) {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('admin')) return true;
       if (!email) return false;
       const clean = email.toLowerCase().trim();
       const admins = (CONFIG.ADMIN_EMAILS || []).map(e => e.toLowerCase().trim());
@@ -819,7 +817,9 @@
 
         const toggleBtn = status === 'active'
           ? `<button type="button" class="duo-btn duo-btn-sm duo-btn-red" onclick="window.adminToggleAccess('${st.email}', 'locked')">Khóa</button>`
-          : `<button type="button" class="duo-btn duo-btn-sm duo-btn-green" onclick="window.adminToggleAccess('${st.email}', 'active')">✓ Duyệt</button>`;
+          : status === 'locked'
+            ? `<button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.adminToggleAccess('${st.email}', 'active')">🔓 Mở khóa</button>`
+            : `<button type="button" class="duo-btn duo-btn-sm duo-btn-green" onclick="window.adminToggleAccess('${st.email}', 'active')">✓ Duyệt</button>`;
 
         return `
           <tr>
@@ -834,10 +834,11 @@
             <td style="font-size:12.5px; font-weight:600; color:var(--text-muted);">${formatShortTime(st.lastSeenAt)}</td>
             <td style="text-align:right;">
               <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-                ${toggleBtn}
+                ${status !== 'active' ? toggleBtn : ''}
                 <a href="index.html?studentEmail=${encodeURIComponent(st.email)}#today" target="_blank" class="duo-btn duo-btn-sm duo-btn-outline-blue">Giao bài</a>
                 <button type="button" class="duo-btn duo-btn-sm" onclick="window.openStudentDetailModal('${st.email}', '${(st.name || '').replace(/'/g, '')}')">Bài làm</button>
                 <a href="curriculum-system/roadmap.html?studentEmail=${encodeURIComponent(st.email)}" target="_blank" class="duo-btn duo-btn-sm">Lộ trình</a>
+                ${status === 'active' ? toggleBtn : ''}
               </div>
             </td>
           </tr>
@@ -846,6 +847,10 @@
     };
 
     window.adminToggleAccess = async (email, nextStatus) => {
+      if (nextStatus === 'locked') {
+        const ok = confirm(`Bạn có chắc chắn muốn KHÓA tài khoản "${email}" không?\nHọc viên sẽ bị chặn vào bài học ngay lập tức.`);
+        if (!ok) return;
+      }
       const res = await FirebaseSync.setStudentAccess(email, nextStatus);
       if (res.ok) {
         showToast(nextStatus === 'active' ? `✅ Đã mở khóa cho ${email}` : `🔒 Đã khóa tài khoản ${email}`);
