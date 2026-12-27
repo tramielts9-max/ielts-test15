@@ -328,7 +328,7 @@ HÃY TRẢ VỀ DUY NHẤT 1 CHUỖI JSON (KHÔNG DÙNG MARKDOWN, KHÔNG \`\`\`j
   // =========================================================================
   // B. CHẤM WRITING CHUẨN MAY 2023 + STRICT HARD CEILINGS (CHẤM ĐỘC LẬP KỂ CẢ KHI BỎ 1 TASK)
   // =========================================================================
-  async evaluateWritingDiagnostic(testId = 'test_01', promptContext = '', task1Text = '', task2Text = '') {
+  async evaluateWritingDiagnostic(testId = 'test_01', promptContext = '', task1Text = '', task2Text = '', task1Image = null) {
     const t1Clean = (task1Text || '').trim();
     const t2Clean = (task2Text || '').trim();
     const t1Words = this.sanitizeAndCountWords(t1Clean);
@@ -414,7 +414,11 @@ TRẢ VỀ DUY NHẤT 1 JSON HỢP LỆ:
     };
 
     try {
-      const rawRes = await this.executeGeminiCall(apiKey, systemPrompt, { temperature: 0.1, jsonMode: true });
+      const reqParts = [{ text: systemPrompt }];
+      if (task1Image?.data) {
+        reqParts.push({ inlineData: { mimeType: task1Image.mimeType || 'image/jpeg', data: task1Image.data } });
+      }
+      const rawRes = await this.executeGeminiCall(apiKey, reqParts, { temperature: 0.1, jsonMode: true });
       const cleanJson = rawRes.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
       const parsed = JSON.parse(cleanJson);
 

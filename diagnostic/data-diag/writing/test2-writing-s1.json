@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (10 PHÚT): BIẾN ĐỘNG GIÁ BÁNH MÌ",
     "type": "Line Graph",
-    "imageUrl": "../writing task 1/images_task1/task1_img_104.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_104.jpeg",
     "promptEn": "The graph below shows the price of different kinds of bread, in dollars, from 2001 to 2005. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
     "stage1": {
       "title": "Chặng 1: Kiểm tra tư duy Brainstorm (2 phút)",

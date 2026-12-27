@@ -748,6 +748,100 @@ class DiagnosticEngineMaster {
 
   warpTimer(targetSeconds) { this.snapshotSync.warpTimer(targetSeconds); }
   warpTimerToSnapshot() { this.snapshotSync.warpTimerToSnapshot(); }
+
+  // CÔNG CỤ KIỂM THỬ NHANH CƠ CHẾ CHẤM CHO ADMIN (GỌI TRONG F12 CONSOLE)
+  // profile: 'weak' | 'medium' | 'strong' | 'overtime'
+  runSelfTest(profile = 'medium') {
+    const ratio = profile === 'weak' ? 0.3 : (profile === 'strong' ? 0.9 : 0.65);
+    const fillObj = (qs, ansMap, pickFn) => {
+      qs.forEach((q, idx) => {
+        const shouldRight = (idx / Math.max(1, qs.length)) < ratio;
+        pickFn(q, shouldRight);
+      });
+    };
+
+    // 1. Auto-fill Grammar
+    fillObj(diagGrammarEngine.questions || [], {}, (q, right) => {
+      const val = right ? (q.answer || (q.answers && q.answers[0]) || 'A') : 'Z';
+      diagGrammarEngine.recordChoice(q.id, val);
+    });
+    diagGrammarEngine.restoreUserInputsUI();
+
+    // 2. Auto-fill Vocab
+    fillObj(diagVocabEngine.questions || [], {}, (q, right) => {
+      const val = right ? q.answer : (q.type === 'choice' ? 'D' : 'wrongword');
+      diagVocabEngine.recordAnswer(q.id, val);
+    });
+    diagVocabEngine.restoreUserInputsUI();
+
+    // 3. Auto-fill Listening
+    (diagListeningEngine.parts || []).forEach(part => {
+      const keys = Object.keys(part.answers || {});
+      keys.forEach((qId, idx) => {
+        const exp = Array.isArray(part.answers[qId]) ? part.answers[qId][0] : part.answers[qId];
+        const val = (idx / Math.max(1, keys.length)) < ratio ? exp : 'WRONG';
+        diagListeningEngine.recordAnswer(qId, val);
+      });
+    });
+
+    // 4. Auto-fill Reading
+    if (diagReadingEngine.mode === 'TWO_TIER') {
+      (diagReadingEngine.questionsList || []).forEach((q, idx) => {
+        const ok = (idx / Math.max(1, diagReadingEngine.questionsList.length)) < ratio;
+        diagReadingEngine.onSelectTier1(q.id, ok ? q.correctTier1 : 'C');
+        diagReadingEngine.onSelectTier2(q.id, ok ? q.correctTier2 : 'X');
+      });
+    } else if (diagReadingEngine.mode === 'GROUPED_CAM') {
+      const keys = Object.keys(diagReadingEngine.expectedAnswers || {});
+      keys.forEach((qId, idx) => {
+        const exp = Array.isArray(diagReadingEngine.expectedAnswers[qId]) ? diagReadingEngine.expectedAnswers[qId][0] : diagReadingEngine.expectedAnswers[qId];
+        diagReadingEngine.onInputAnswer(qId, (idx / Math.max(1, keys.length)) < ratio ? exp : 'WRONG');
+      });
+    } else {
+      (diagReadingEngine.questionsList || []).forEach((q, idx) => {
+        const qId = q.id || `q_${q.num || idx + 1}`;
+        const exp = q.correctAnswer || q.finalAnswer || 'A';
+        const val = (idx / Math.max(1, diagReadingEngine.questionsList.length)) < ratio ? (Array.isArray(exp) ? exp[0] : exp) : 'WRONG';
+        diagReadingEngine.onInputFlatText(qId, val);
+      });
+    }
+    diagReadingEngine.restoreUserInputsUI();
+
+    // 5. Auto-fill Writing (test trần khóa lỗi cứng!)
+    const sampleT1 = profile === 'weak'
+      ? 'The chart show price of bread go up in 2001 to 2005.'
+      : (profile === 'medium'
+        ? 'Overall, despite of some small fluctuations, the prices of brown and white bread had a slightly rise from 2001 to 2005, while rye bread remained the lowest figure.'
+        : 'Overall, wholegrain and white bread both experienced notable upward trends over the five-year period, whereas rye bread remained consistently the least expensive variety throughout.');
+    const sampleT2 = profile === 'weak'
+      ? 'I think technology is very good for student because they can study fast and find many informations on internet.'
+      : (profile === 'medium'
+        ? 'In my opinion, studying online bring many benefits for young people. Firstly, students can save time and money despite of living far from school. However, some people argue that lack of interaction make them lose focus easily and get diferent results.'
+        : 'While online learning undoubtedly expands educational access and reduces commuting expenses, its long-term effectiveness still depends heavily on learner self-discipline and structured peer interaction.');
+
+    const wt1El = document.getElementById('diag_wt1_input') || document.getElementById('wt1_body1');
+    if (wt1El) { wt1El.value = sampleT1; wt1El.dispatchEvent(new Event('input')); }
+    const wt2El = document.querySelector('textarea[id^="diag_wt2_"], textarea[id^="wt2_body"]');
+    if (wt2El) { wt2El.value = sampleT2; wt2El.dispatchEvent(new Event('input')); }
+
+    // 6. Auto-fill Speaking text
+    const sampleSpk = profile === 'weak'
+      ? 'I am student. I like English.'
+      : 'Currently, I am a high school student and I use English almost every day to read articles and watch documentaries because I want to study abroad in the future.';
+    (diagSpeakingEngine.flatItems || []).forEach(it => {
+      diagSpeakingEngine.userAnswers[it.id] = sampleSpk;
+    });
+    diagSpeakingEngine.viewMode = 'summary';
+    diagSpeakingEngine.render();
+
+    if (profile === 'overtime') {
+      this.warpTimerToSnapshot();
+      showToast('⚡ Đã nạp bài mẫu & tua đồng hồ còn 5 giây trước 00:00! Chờ 6 giây cho đồng hồ âm rồi bấm Nộp bài để kiểm chứng 2 bảng điểm.');
+    } else {
+      showToast(`🧪 Đã điền tự động bộ bài mẫu [${profile.toUpperCase()}]! Giờ bấm "HOÀN THÀNH & NỘP BÀI" ở tab Speaking để xem AI chấm.`);
+    }
+    this.updateProgressUI();
+  }
 }
 
 export const diagEngine = new DiagnosticEngineMaster();
@@ -758,5 +852,6 @@ window.toggleDiagSpeech = (t, b) => diagEngine.toggleSpeech(t, b);
 window.submitDiagnosticExam = () => diagEngine.submitFullExam();
 window.warpTimerToSnapshot = () => diagEngine.warpTimerToSnapshot();
 window.warpTimer = (sec) => diagEngine.warpTimer(sec);
+window.runDiagnosticSelfTest = (profile) => diagEngine.runSelfTest(profile);
 
 document.addEventListener('DOMContentLoaded', () => diagEngine.init());

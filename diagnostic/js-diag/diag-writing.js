@@ -18,6 +18,42 @@ export class DiagWritingEngine {
     this.data = null;
     this.userAnswers = {};
     this.isReviewMode = false;
+    this.task1Base64Image = null;
+  }
+
+  normalizeImageUrl(rawUrl) {
+    if (!rawUrl) return '';
+    return String(rawUrl).replace(/\.\.\/writing task 1\//gi, '../writing-task-1/').replace(/^writing task 1\//i, '../writing-task-1/');
+  }
+
+  async loadTask1ImageBase64(url) {
+    this.task1Base64Image = null;
+    const cleanUrl = this.normalizeImageUrl(url);
+    if (!cleanUrl) return null;
+    const candidates = [cleanUrl];
+    if (cleanUrl.endsWith('.jpg')) candidates.push(cleanUrl.replace(/\.jpg$/i, '.jpeg'));
+    else if (cleanUrl.endsWith('.jpeg')) candidates.push(cleanUrl.replace(/\.jpeg$/i, '.jpg'));
+
+    for (const c of candidates) {
+      try {
+        const res = await fetch(c);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        if (!blob.type?.startsWith('image/')) continue;
+        const dataUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+        const b64 = String(dataUrl || '').split(',')[1];
+        if (b64) {
+          this.task1Base64Image = { mimeType: blob.type || 'image/jpeg', data: b64 };
+          return this.task1Base64Image;
+        }
+      } catch (e) {}
+    }
+    return null;
   }
 
   // =========================================================================
@@ -97,6 +133,8 @@ export class DiagWritingEngine {
   // =========================================================================
   renderTask1Card(t1, isTest3) {
     if (!t1) return '';
+    const safeImgUrl = this.normalizeImageUrl(t1.imageUrl);
+    if (safeImgUrl) this.loadTask1ImageBase64(safeImgUrl);
 
     return `
       <div class="q-item-box" style="margin-bottom:24px; border:2.5px solid #BFDBFE; background:#F8FAFC;">
@@ -105,14 +143,14 @@ export class DiagWritingEngine {
           <b style="font-size:16px; color:#1E40AF; text-transform:uppercase;">
             📊 ${t1.title} (${t1.type})
           </b>
-          <button type="button" class="btn-3d btn-3d-white" style="padding:6px 12px; font-size:12px;" onclick="window.diagWritingEngine.openImageModal('${t1.imageUrl}')">
+          <button type="button" class="btn-3d btn-3d-white" style="padding:6px 12px; font-size:12px;" onclick="window.diagWritingEngine.openImageModal('${safeImgUrl}')">
             🔍 Bấm để phóng to biểu đồ
           </button>
         </div>
 
         <div style="display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; align-items:flex-start;">
-          <div style="flex:1; min-width:260px; max-width:380px; background:#FFFFFF; border:2px solid #CBD5E1; border-radius:14px; padding:10px; text-align:center; cursor:pointer;" onclick="window.diagWritingEngine.openImageModal('${t1.imageUrl}')">
-            <img src="${t1.imageUrl}" alt="Biểu đồ Task 1" style="max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;">
+          <div style="flex:1; min-width:260px; max-width:380px; background:#FFFFFF; border:2px solid #CBD5E1; border-radius:14px; padding:10px; text-align:center; cursor:pointer;" onclick="window.diagWritingEngine.openImageModal('${safeImgUrl}')">
+            <img src="${safeImgUrl}" alt="Biểu đồ Task 1" onerror="if(this.src.endsWith('.jpeg')){this.src=this.src.replace('.jpeg','.jpg');}else if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.jpeg');}" style="max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;">
             <div style="font-size:11px; font-weight:800; color:#64748B; margin-top:6px;">(Bấm vào hình để phóng to toàn màn hình)</div>
           </div>
           <div style="flex:1.5; min-width:280px; font-size:14px; line-height:1.6; color:#334155;">
@@ -462,8 +500,15 @@ export class DiagWritingEngine {
       const p2 = this.data?.task2?.promptEn || "Writing Task 2";
       const promptCtx = `Task 1: "${p1}" | Task 2: "${p2}"`;
 
-      // Gọi hàm AI đã nâng cấp với công thức chuẩn (T1*1 + T2*2)/3
-      const result = await diagAIService.evaluateWritingDiagnostic(testId, promptCtx, sub.task1Text, sub.task2Text);
+      // Đảm bảo ảnh biểu đồ Task 1 đã được nạp base64 để AI nhìn trực tiếp hình khi chấm
+      if (!this.task1Base64Image && this.data?.task1?.imageUrl) {
+        await this.loadTask1ImageBase64(this.data.task1.imageUrl);
+      }
+
+      // Gọi hàm AI đã nâng cấp với công thức chuẩn (T1*1 + T2*2)/3 kèm ảnh biểu đồ
+      const result = await diagAIService.evaluateWritingDiagnostic(
+        testId, promptCtx, sub.task1Text, sub.task2Text, this.task1Base64Image
+      );
 
       streamBox.innerHTML = this.buildWritingAiReportHtml(result, sub.task1Words, sub.task2Words);
       return result;

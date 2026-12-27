@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (15 PHÚT): VIẾT 2 ĐOẠN THÂN BÀI (BODY PARAGRAPHS)",
     "type": "Pie Chart",
-    "imageUrl": "../writing task 1/images_task1/task1_img_158.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_158.jpeg",
     "promptEn": "The charts below show the percentage of students on an adult education center taking various courses offered in 1985 and this year. Summarize the information by selecting and reporting the main features, and make comparisons where relevant.",
     "instructions": "Viết 2 đoạn Thân bài (Body 1 & Body 2) hoàn chỉnh phân tích sự thay đổi trong cơ cấu môn học của trung tâm giáo dục thường xuyên giữa năm 1985 và năm nay (Yêu cầu khoảng 90 - 120 từ).",
     "dataGroupingStrategy": {

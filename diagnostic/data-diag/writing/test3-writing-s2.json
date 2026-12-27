@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (15 PHÚT): VIẾT 2 ĐOẠN THÂN BÀI (BODY PARAGRAPHS)",
     "type": "Bar Chart",
-    "imageUrl": "../writing task 1/images_task1/task1_img_119.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_119.jpeg",
     "promptEn": "The graph below shows the three different kinds of emission sources (oil / coal / gas) of greenhouse gas in the UK. Summarize the information by selecting and reporting the main features and make comparisons where relevant.",
     "instructions": "Viết 2 đoạn Thân bài (Body 1 & Body 2) hoàn chỉnh phân tích số liệu phát thải của 3 loại nhiên liệu hóa thạch tại Anh trong giai đoạn 1990 - 2010 (Yêu cầu khoảng 90 - 120 từ).",
     "dataGroupingStrategy": {

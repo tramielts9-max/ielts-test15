@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (5 PHÚT): KHÓA HỌC DÀNH CHO NGƯỜI LỚN",
     "type": "Pie Chart",
-    "imageUrl": "../writing task 1/images_task1/task1_img_158.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_158.jpeg",
     "promptEn": "The charts below show the percentage of students on an adult education center taking various courses offered in 1985 and this year.",
     "stage1": {
       "title": "Chặng 1: Kiểm tra tư duy Brainstorm (2 phút)",

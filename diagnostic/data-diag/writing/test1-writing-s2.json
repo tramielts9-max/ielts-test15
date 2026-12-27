@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (5 PHÚT): PHÁT THẢI TỪ 3 NHIÊN LIỆU HÓA THẠCH",
     "type": "Bar Chart",
-    "imageUrl": "../writing task 1/images_task1/task1_img_119.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_119.jpeg",
     "promptEn": "The graph below shows the three different kinds of emission sources (oil / coal / gas) of greenhouse gas in the UK.",
     "stage1": {
       "title": "Chặng 1: Kiểm tra tư duy Brainstorm (2 phút)",

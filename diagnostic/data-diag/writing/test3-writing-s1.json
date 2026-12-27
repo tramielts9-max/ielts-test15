@@ -5,7 +5,7 @@
   "task1": {
     "title": "WRITING TASK 1 (15 PHÚT): VIẾT 2 ĐOẠN THÂN BÀI (BODY PARAGRAPHS)",
     "type": "Line Graph",
-    "imageUrl": "../writing task 1/images_task1/task1_img_104.jpeg",
+    "imageUrl": "../writing-task-1/images_task1/task1_img_104.jpeg",
     "promptEn": "The graph below shows the price of different kinds of bread, in dollars, from 2001 to 2005. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
     "instructions": "Viết 2 đoạn Thân bài (Body 1 & Body 2) hoàn chỉnh mô tả diễn biến số liệu cụ thể của 4 loại bánh mì. Chọn lọc các số liệu đắt giá nhất và thực hiện so sánh đối chiếu (Yêu cầu khoảng 90 - 120 từ).",
     "dataGroupingStrategy": {

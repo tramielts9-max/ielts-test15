@@ -1,11 +1,14 @@
 /**
  * diagnostic/js-diag/diag-speaking.js
- * BỘ ĐIỀU KHIỂN SPEAKING KHẢO THÍ MÔ PHỎNG PHÒNG THI THẬT (TƯƠNG ĐỒNG SPEAKING.JS MỚI)
- * - Giám khảo đọc câu hỏi bằng giọng tiếng Anh (Web Speech Synthesis TTS)
- * - Thu âm thật bằng MediaRecorder (audio/webm) song song Web Speech STT
- * - Gửi Multimodal Audio thật lên Gemini để chấm phát âm /IPA/ từng từ + transcript_diff
- * - Part 2 Cue Card có đồng hồ 60 giây chuẩn bị + khung Note nháp
- * - Cho phép nghe lại giọng mình ngay trên từng câu hỏi + khôi phục phiếu AI khi Review
+ * PHÒNG THI SPEAKING CHẨN ĐOÁN — MÔ PHỎNG Y HỆT SPEAKING STUDIO / LUYỆN NÓI (TAKE-TEST MODE)
+ * - Màn hình 1 (Pre-Test Setup): Xem cấu trúc câu hỏi + Chọn & Nghe thử Giọng Giám khảo + Bấm Bắt đầu phòng thi thật
+ * - Màn hình 2 (Active Exam Room):
+ *     + Thanh tiến độ PART + Câu 1/4 + chấm tròn tiến độ (● ○ ○ ○)
+ *     + Giám khảo tự động đọc câu hỏi (Examiner Wave ▮▮▮), ẩn chữ như thi thật + nút [🔊 Nghe lại] & [Aa Hiện câu hỏi]
+ *     + Part 2 Cue Card chia 2 cột (Đề Cue Card + Ghi chú nháp) + Đếm ngược 60s chuẩn bị + [Đã chuẩn bị xong]
+ *     + Thanh ghi âm trực tiếp: chấm đỏ nhấp nháy + vòng đếm giây + [Ghi nhận câu trả lời Space] tự thu Audio thật (MediaRecorder) & nhảy sang câu kế tiếp
+ * - Màn hình 3 (Completed Summary): Nghe lại giọng mình từng câu, thu lại nếu muốn, hoặc chuyển chế độ gõ dự phòng nếu máy không có micro
+ * - Phiếu chấm AI kiểu Speaking Studio: Vòng Band Overall xanh ngọc, 4 pill tiêu chí, Transcript Diff (<del>➔<ins>), bản đồ phát âm /IPA/ bấm từng từ nghe đọc mẫu!
  */
 
 import { diagAIService } from './diag-ai.js';
@@ -16,70 +19,87 @@ export class DiagSpeakingEngine {
     this.containerId = options.containerId || 'speakingQuestionsMount';
     this.testId = "test_01";
     this.isFullTest = false;
+    this.isReviewMode = false;
+
+    this.data = null;
+    this.flatItems = [];       // [{ id, partNum, partTitle, isCueCard, text, subPrompts }]
+    this.userAnswers = {};     // { [qId]: 'transcript text' }
+    this.recordedAudios = {};  // { [qId]: { base64, mimeType, url, durationSec } }
+    this.cueNotes = {};        // { [qId]: 'prep notes' }
+
+    // Trạng thái phòng thi Take-Test
+    this.viewMode = 'setup';   // 'setup' | 'active' | 'summary' | 'fallback_list'
+    this.activeIdx = 0;
+    this.activePhase = 'examiner'; // 'examiner' | 'prep' | 'recording'
+    this.questionRevealed = false;
+    this.selectedVoiceName = '';
+
+    // MediaRecorder + SpeechRecognition + Timers
     this.speechRecognition = null;
     this.mediaRecorder = null;
     this.mediaStream = null;
     this.audioChunks = [];
     this.isRecording = false;
-    this.activeRecordingTarget = null;
-    this.isReviewMode = false;
-
-    this.data = null;
-    this.userAnswers = {};      // { [qId]: 'transcript text' }
-    this.recordedAudios = {};   // { [qId]: { base64, mimeType, url } }
-    this.prepTimers = {};       // { [cueId]: intervalId }
+    this.recSeconds = 0;
+    this.recInterval = null;
+    this.prepSeconds = 60;
+    this.prepInterval = null;
+    this._spaceBound = false;
   }
 
+  // =========================================================================
+  // 1. NẠP DỮ LIỆU JSON & LÀM PHẲNG DANH SÁCH CÂU HỎI PHÒNG THI
+  // =========================================================================
   async loadTestFromJson(jsonUrl) {
     try {
       const res = await fetch(`${jsonUrl}?t=${Date.now()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}: Không thể tải ${jsonUrl}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       this.data = await res.json();
       this.testId = this.data.testId || this.testId;
-      this.userAnswers = {};
-      this.recordedAudios = {};
-      return true;
     } catch (err) {
-      console.warn("[DiagSpeakingEngine] Lỗi nạp JSON Speaking, dùng bộ câu hỏi an toàn:", err);
+      console.warn("[DiagSpeakingEngine] Lỗi nạp JSON Speaking, dùng bộ dự phòng:", err);
       this.data = this.getFallbackData();
-      return false;
     }
+
+    this.userAnswers = {};
+    this.recordedAudios = {};
+    this.cueNotes = {};
+    this.viewMode = 'setup';
+    this.activeIdx = 0;
+    this.buildFlatItems();
+    return true;
+  }
+
+  buildFlatItems() {
+    this.flatItems = [];
+    (this.data?.parts || []).forEach(part => {
+      if (Array.isArray(part.questions)) {
+        part.questions.forEach((q, idx) => {
+          this.flatItems.push({
+            id: q.id || `spk_q_${part.partNum}_${idx + 1}`,
+            partNum: part.partNum || 1,
+            partTitle: part.title || `Part ${part.partNum || 1}`,
+            isCueCard: false,
+            text: q.text || `Question ${idx + 1}`,
+            subPrompts: []
+          });
+        });
+      }
+      if (part.cueCard) {
+        const cue = part.cueCard;
+        this.flatItems.push({
+          id: cue.id || `spk_cue_${part.partNum || 2}`,
+          partNum: part.partNum || 2,
+          partTitle: part.title || 'Part 2: Cue Card',
+          isCueCard: true,
+          text: cue.prompt || '',
+          subPrompts: cue.subPrompts || []
+        });
+      }
+    });
   }
 
   getFallbackData() {
-    if (this.isFullTest) {
-      return {
-        testId: "fulltest_01",
-        title: "IELTS Speaking Full Mock Test",
-        parts: [
-          {
-            partNum: 1,
-            title: "Part 1: Phỏng vấn giao tiếp",
-            questions: [
-              { id: "ft_spk_fb_1", num: 1, text: "Do you work or are you a student? What do you like most about it?" },
-              { id: "ft_spk_fb_2", num: 2, text: "What is your typical daily morning routine?" }
-            ]
-          },
-          {
-            partNum: 2,
-            title: "Part 2: Thuyết trình Cue Card",
-            cueCard: {
-              id: "ft_spk_fb_cue",
-              prompt: "Describe an important decision you made in your life.",
-              subPrompts: ["What it was", "Why you made it", "How difficult it was", "And how you felt about it"]
-            }
-          },
-          {
-            partNum: 3,
-            title: "Part 3: Phản biện chuyên sâu",
-            questions: [
-              { id: "ft_spk_fb_3", num: 1, text: "How has artificial intelligence changed the way people make decisions today?" }
-            ]
-          }
-        ]
-      };
-    }
-
     return {
       testId: this.testId,
       title: "Speaking Diagnostic",
@@ -102,189 +122,629 @@ export class DiagSpeakingEngine {
     this.isFullTest = isFullTest;
     this.testId = testId;
     this.initSpeechRecognition();
+    this.bindSpacebarShortcut();
   }
 
-  // Giám khảo AI đọc câu hỏi bằng giọng tiếng Anh tự nhiên
-  speakExaminerQuestion(text) {
+  bindSpacebarShortcut() {
+    if (this._spaceBound) return;
+    this._spaceBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' || this.isReviewMode) return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
+      const sec = document.getElementById('section_speaking');
+      if (sec && sec.style.display === 'none') return;
+      if (this.viewMode === 'active' && this.activePhase === 'recording') {
+        e.preventDefault();
+        this.submitActiveAnswer();
+      }
+    });
+  }
+
+  getEnglishVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    const en = all.filter(v => /^en/i.test(v.lang));
+    return en.length > 0 ? en : all;
+  }
+
+  speakText(text, onEnd = null) {
     if (!('speechSynthesis' in window)) {
-      showToast("Trình duyệt không hỗ trợ giọng đọc tự động.");
+      if (typeof onEnd === 'function') setTimeout(onEnd, 400);
       return;
     }
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(String(text || ''));
-      const voices = window.speechSynthesis.getVoices() || [];
-      const enVoice = voices.find(v => /en-GB|en-US/i.test(v.lang) && /Natural|Google|Samantha|Daniel/i.test(v.name))
-        || voices.find(v => /^en/i.test(v.lang));
-      if (enVoice) utter.voice = enVoice;
-      utter.lang = enVoice?.lang || 'en-GB';
+      const voices = this.getEnglishVoices();
+      const chosen = voices.find(v => v.name === this.selectedVoiceName)
+        || voices.find(v => /en-GB|en-US/i.test(v.lang) && /Natural|Google|Samantha|Daniel/i.test(v.name))
+        || voices[0];
+      if (chosen) utter.voice = chosen;
+      utter.lang = chosen?.lang || 'en-GB';
       utter.rate = 0.96;
+      if (typeof onEnd === 'function') {
+        let called = false;
+        const done = () => { if (!called) { called = true; onEnd(); } };
+        utter.onend = done;
+        utter.onerror = done;
+        // Safety fallback nếu trình duyệt chặn autoplay TTS
+        setTimeout(done, Math.max(3500, Math.min(12000, String(text || '').length * 75)));
+      }
       window.speechSynthesis.speak(utter);
-    } catch (e) {}
+    } catch (e) {
+      if (typeof onEnd === 'function') setTimeout(onEnd, 400);
+    }
   }
 
-  // Đồng hồ chuẩn bị 60 giây cho Part 2 Cue Card
-  startCuePrepTimer(cueId) {
-    if (this.prepTimers[cueId]) {
-      clearInterval(this.prepTimers[cueId]);
-      delete this.prepTimers[cueId];
+  previewExaminerVoice() {
+    const sel = document.getElementById('diagVoiceSelect');
+    if (sel) this.selectedVoiceName = sel.value;
+    this.speakText("Hello! Welcome to your IELTS Speaking test. Please speak clearly and naturally.");
+  }
+
+  speakSingleWord(word) {
+    this.speakText(String(word || '').replace(/[^a-zA-Z' -]/g, ''));
+  }
+
+  // =========================================================================
+  // 2. RENDER GIAO DIỆN PHÒNG THI (MÔ PHỎNG Y HỆT LUYỆN NÓI)
+  // =========================================================================
+  getMount() {
+    return document.getElementById('speakingQuestionsMount')
+      || document.getElementById('ftSpeakingMount')
+      || document.getElementById(this.containerId)
+      || document.getElementById('section_speaking');
+  }
+
+  render() {
+    const mount = this.getMount();
+    if (!mount) return;
+    if (!this.data) {
+      this.data = this.getFallbackData();
+      this.buildFlatItems();
     }
-    let remain = 60;
-    const badge = document.getElementById(`prep_timer_${cueId}`);
-    if (badge) {
-      badge.style.display = 'inline-flex';
-      badge.innerText = `⏳ Chuẩn bị: 01:00`;
+
+    let inner = '';
+    if (this.viewMode === 'active') {
+      inner = this.buildActiveRoomHtml();
+    } else if (this.viewMode === 'summary' || this.isReviewMode) {
+      inner = this.buildSummaryRoomHtml();
+    } else if (this.viewMode === 'fallback_list') {
+      inner = this.buildFallbackManualListHtml();
+    } else {
+      inner = this.buildSetupRoomHtml();
     }
-    this.prepTimers[cueId] = setInterval(() => {
-      remain--;
-      if (badge) {
-        const s = String(Math.max(0, remain)).padStart(2, '0');
-        badge.innerText = remain > 0 ? `⏳ Chuẩn bị: 00:${s}` : `🔔 Hết 60s chuẩn bị — Bắt đầu nói!`;
-        if (remain <= 10) badge.style.color = '#DC2626';
+
+    // Giữ nguyên phiếu AI nếu đã chấm
+    const existingAiHtml = document.getElementById('inlineSpeakingAiMount')?.innerHTML || '';
+    mount.innerHTML = `${inner}<div id="inlineSpeakingAiMount">${existingAiHtml}</div>`;
+
+    if (this.viewMode === 'setup') {
+      this.populateVoiceDropdown();
+    }
+    this.ensureSubmitButtonExists();
+  }
+
+  populateVoiceDropdown() {
+    const sel = document.getElementById('diagVoiceSelect');
+    if (!sel) return;
+    const fill = () => {
+      const voices = this.getEnglishVoices();
+      if (voices.length === 0) {
+        sel.innerHTML = `<option value="">Giọng tiếng Anh mặc định (en-GB)</option>`;
+        return;
       }
-      if (remain <= 0) {
-        clearInterval(this.prepTimers[cueId]);
-        delete this.prepTimers[cueId];
-      }
+      sel.innerHTML = voices.slice(0, 12).map(v =>
+        `<option value="${v.name}" ${v.name === this.selectedVoiceName ? 'selected' : ''}>${v.name} (${v.lang})</option>`
+      ).join('');
+      if (!this.selectedVoiceName && voices[0]) this.selectedVoiceName = voices[0].name;
+    };
+    fill();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = fill;
+    }
+  }
+
+  // --- MÀN HÌNH 1: PRE-TEST SETUP (Y HỆT LUYỆN NÓI #takeTestSetup) ---
+  buildSetupRoomHtml() {
+    const answeredCount = this.flatItems.filter(it => !!(this.userAnswers[it.id] || this.recordedAudios[it.id])).length;
+    return `
+      <div class="dspk-card">
+        <div style="text-align:center; margin-bottom:20px;">
+          <span style="font-size:11.5px; font-weight:900; background:#FDF2F2; color:#8B1518; border:1.5px solid #F8B4B7; padding:4px 12px; border-radius:999px;">
+            🎙️ PHÒNG THI SPEAKING MÔ PHỎNG CHUẨN IELTS (GIỐNG LUYỆN NÓI)
+          </span>
+          <h3 style="margin:8px 0 4px 0; font-size:21px; font-weight:900; color:var(--diag-text);">
+            ${this.data.title || 'Phòng Phỏng Vấn Speaking'}
+          </h3>
+          <div style="font-size:13px; color:var(--diag-muted); font-weight:700;">
+            Giám khảo AI sẽ hỏi từng câu một, thu âm thật bằng Micro để chấm chuẩn phát âm /IPA/ và độ trôi chảy.
+          </div>
+        </div>
+
+        <div class="dspk-setup-grid">
+          <div>
+            <div style="font-size:12.5px; font-weight:900; color:#8B1518; margin-bottom:8px; text-transform:uppercase;">
+              📋 Nội dung phỏng vấn (${this.flatItems.length} câu hỏi):
+            </div>
+            ${this.flatItems.map((it, idx) => {
+              const done = !!(this.userAnswers[it.id] || this.recordedAudios[it.id]);
+              return `
+                <div class="dspk-q-preview-row">
+                  <span class="dspk-q-num" style="${done ? 'background:#DCFCE7; color:#166534;' : ''}">${done ? '✓' : idx + 1}</span>
+                  <div style="flex:1;">
+                    <span style="font-size:11px; font-weight:900; color:#0284C7; margin-right:6px;">PART ${it.partNum}</span>
+                    <span>${it.isCueCard ? `Cue Card: ${it.text}` : `Câu hỏi phỏng vấn số ${idx + 1} (Ẩn trước khi thi như phòng thi thật)`}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="dspk-voice-box">
+            <label style="font-size:13px; font-weight:900; color:var(--diag-text);">🔊 Chọn Giọng Giám Khảo:</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="dspk-play-circle" onclick="window.diagSpeakingEngine.previewExaminerVoice()" title="Nghe thử giọng giám khảo">▶</button>
+              <select id="diagVoiceSelect" onchange="window.diagSpeakingEngine.selectedVoiceName=this.value" style="flex:1; padding:9px 12px; border-radius:12px; border:1.5px solid var(--diag-border); font-size:13px; font-weight:700; background:var(--diag-surface); color:var(--diag-text);"></select>
+            </div>
+            <div style="font-size:12px; color:var(--diag-muted); line-height:1.55; margin-top:4px;">
+              • Đeo tai nghe hoặc nói gần Micro máy tính để AI nghe rõ âm cuối (/s/, /t/, /d/).<br>
+              • Có thể bấm phím <b>Space</b> để kết thúc câu trả lời và chuyển ngay sang câu kế tiếp.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:20px;">
+          <button type="button" onclick="window.diagSpeakingEngine.switchToFallbackList()" class="dspk-mini-pill">
+            ⌨️ Máy không có Micro? Chuyển chế độ gõ tay
+          </button>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            ${answeredCount > 0 ? `
+              <button type="button" onclick="window.diagSpeakingEngine.openSummaryView()" class="btn-3d btn-3d-white" style="padding:10px 16px; font-size:13px;">
+                🎧 Xem lại ${answeredCount}/${this.flatItems.length} câu đã thu
+              </button>
+            ` : ''}
+            <button type="button" onclick="window.diagSpeakingEngine.beginExamRoom(0)" class="btn-3d btn-3d-red" style="padding:12px 26px; font-size:14.5px;">
+              🎙️ BẮT ĐẦU PHÒNG THI NÓI &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // --- MÀN HÌNH 2: ACTIVE EXAM ROOM (Y HỆT LUYỆN NÓI #takeTestActive) ---
+  buildActiveRoomHtml() {
+    const item = this.flatItems[this.activeIdx];
+    if (!item) return this.buildSummaryRoomHtml();
+
+    const dotsHtml = this.flatItems.map((it, idx) => {
+      const isDone = !!(this.userAnswers[it.id] || this.recordedAudios[it.id]);
+      const cls = idx === this.activeIdx ? 'active' : (isDone ? 'done' : '');
+      return `<span class="dspk-dot ${cls}"></span>`;
+    }).join('');
+
+    let centerHtml = '';
+    if (item.isCueCard) {
+      centerHtml = `
+        <div class="dspk-p2-grid">
+          <div style="background:#FFFDF7; border:2px solid #FCD34D; border-radius:16px; padding:16px;">
+            <div style="font-size:11.5px; font-weight:900; color:#B45309; margin-bottom:6px;">📌 PART 2 CUE CARD</div>
+            <div style="font-size:15.5px; font-weight:900; color:#78350F; margin-bottom:8px;">${item.text}</div>
+            <div style="font-size:12.5px; font-weight:800; color:#92400E;">You should say:</div>
+            <ul style="margin:4px 0 0 18px; padding:0; font-size:13px; color:#78350F; line-height:1.65;">
+              ${(item.subPrompts || []).map(sp => `<li>${sp}</li>`).join('')}
+            </ul>
+          </div>
+          <textarea id="dspkCueNotesInput" class="diag-textarea" style="height:100%; min-height:185px; margin-top:0;" placeholder="Ghi chú từ khóa chuẩn bị 60s ở đây (không chấm điểm)..." oninput="window.diagSpeakingEngine.cueNotes['${item.id}']=this.value">${this.cueNotes[item.id] || ''}</textarea>
+        </div>
+      `;
+    } else {
+      centerHtml = `
+        <div class="dspk-stage-body">
+          <p style="font-size:13.5px; color:var(--diag-muted); font-weight:700; margin:0 0 12px 0;">
+            *Lắng nghe Giám khảo hỏi, trả lời tự nhiên bằng tiếng Anh, sau đó nhấn <b>Ghi nhận câu trả lời</b> để qua câu tiếp theo.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" class="dspk-mini-pill" onclick="window.diagSpeakingEngine.replayActiveQuestion()">🔊 Nghe lại câu hỏi</button>
+            <button type="button" class="dspk-mini-pill" onclick="window.diagSpeakingEngine.toggleRevealQuestion()">
+              ${this.questionRevealed ? '🙈 Ẩn chữ câu hỏi' : 'Aa Hiện chữ câu hỏi'}
+            </button>
+          </div>
+          <div id="dspkRevealedBox" class="dspk-revealed-q" style="display:${this.questionRevealed ? 'block' : 'none'};">
+            "${item.text}"
+          </div>
+          <div id="dspkLiveTranscriptPreview" style="margin-top:12px; font-size:12.5px; color:var(--diag-muted); font-style:italic; max-width:640px;">
+            ${this.userAnswers[item.id] ? `📝 Đang nhận giọng: "${this.userAnswers[item.id]}"` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    let bottomHtml = '';
+    if (this.activePhase === 'examiner') {
+      bottomHtml = `
+        <div style="display:flex; align-items:center; gap:10px; font-weight:800; color:#8B1518;">
+          <span style="letter-spacing:2px; font-weight:900;">▮▮▮</span> Giám khảo đang đọc câu hỏi...
+        </div>
+        <button type="button" onclick="window.diagSpeakingEngine.forceStartRecording()" class="dspk-mini-pill">
+          ⏭ Bắt đầu nói ngay
+        </button>
+      `;
+    } else if (this.activePhase === 'prep') {
+      bottomHtml = `
+        <div style="font-size:14px; font-weight:800; color:#B45309;">
+          ⏳ Đang có <b id="dspkPrepSecLabel">${this.prepSeconds}</b> giây để chuẩn bị ghi chú Part 2...
+        </div>
+        <button type="button" onclick="window.diagSpeakingEngine.finishPrepAndRecord()" class="btn-3d btn-3d-blue" style="padding:10px 20px; font-size:13px;">
+          🎙️ Đã chuẩn bị xong — Bắt đầu nói
+        </button>
+      `;
+    } else {
+      bottomHtml = `
+        <div style="display:flex; align-items:center; gap:10px; font-weight:800; color:#DC2626;">
+          <span class="dspk-red-dot"></span> Đang ghi âm giọng thật...
+        </div>
+        <div class="dspk-rec-ring" id="dspkRecTimerRing">${this.recSeconds}s</div>
+        <button type="button" onclick="window.diagSpeakingEngine.submitActiveAnswer()" class="btn-3d btn-3d-red" style="padding:11px 22px; font-size:13.5px;">
+          Ghi nhận câu trả lời <span style="background:rgba(255,255,255,0.22); border-radius:6px; padding:1px 7px; font-size:11px;">Space</span>
+        </button>
+      `;
+    }
+
+    return `
+      <div class="dspk-card">
+        <div class="dspk-active-top">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span style="background:#FDF2F2; color:#8B1518; border:1.5px solid #F8B4B7; font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px;">PART ${item.partNum}</span>
+            <b style="font-size:14px;">Câu ${this.activeIdx + 1}/${this.flatItems.length}</b>
+            <div class="dspk-dots">${dotsHtml}</div>
+          </div>
+          <button type="button" onclick="window.diagSpeakingEngine.exitActiveRoom()" class="dspk-mini-pill">
+            ← Thoát phòng phỏng vấn
+          </button>
+        </div>
+
+        ${centerHtml}
+
+        <div class="dspk-bottom-bar">
+          ${bottomHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  // --- MÀN HÌNH 3: SUMMARY & REPLAY (SAU KHI HOÀN THÀNH PHÒNG THI HOẶC REVIEW MODE) ---
+  buildSummaryRoomHtml() {
+    const doneCount = this.flatItems.filter(it => !!(this.userAnswers[it.id] || this.recordedAudios[it.id])).length;
+    const audioCount = Object.keys(this.recordedAudios).length;
+
+    return `
+      <div class="dspk-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1.5px dashed var(--diag-border); padding-bottom:14px; margin-bottom:16px;">
+          <div>
+            <h3 style="margin:0; font-size:18px; font-weight:900; color:#059669;">
+              ${this.isReviewMode ? '📜 BÀI NÓI SPEAKING ĐÃ NỘP' : `✅ Đã ghi nhận ${doneCount}/${this.flatItems.length} câu Speaking (${audioCount} file Audio thật)`}
+            </h3>
+            <div style="font-size:12.5px; color:var(--diag-muted); font-weight:700; margin-top:3px;">
+              ${this.isReviewMode ? 'Em có thể xem lại từng câu hỏi, transcript và phiếu chấm AI bên dưới.' : 'Em có thể nghe lại giọng mình, thu lại bất kỳ câu nào, rồi bấm Nộp bài Chẩn đoán bên dưới.'}
+            </div>
+          </div>
+          ${!this.isReviewMode ? `
+            <button type="button" onclick="window.diagSpeakingEngine.beginExamRoom(0)" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">
+              🔄 Thi lại từ đầu
+            </button>
+          ` : ''}
+        </div>
+
+        ${this.flatItems.map((it, idx) => {
+          const aud = this.recordedAudios[it.id];
+          const txt = this.userAnswers[it.id] || '';
+          return `
+            <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px 16px; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                <div style="font-size:13.5px; font-weight:800; color:var(--diag-text);">
+                  <span style="color:#8B1518;">Part ${it.partNum} • Câu ${idx + 1}:</span> "${it.text}"
+                </div>
+                ${!this.isReviewMode ? `
+                  <button type="button" onclick="window.diagSpeakingEngine.beginExamRoom(${idx})" class="dspk-mini-pill">
+                    🎙️ Thu lại câu này
+                  </button>
+                ` : ''}
+              </div>
+              ${aud?.url ? `
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                  <span style="font-size:11px; font-weight:900; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px;">🎙️ Audio thật (${aud.durationSec || 0}s)</span>
+                  <audio controls src="${aud.url}" style="height:32px; flex:1; max-width:340px;"></audio>
+                </div>
+              ` : ''}
+              <div style="font-size:13px; color:var(--diag-muted); font-weight:600; background:var(--diag-surface); border:1px solid var(--diag-border); border-radius:10px; padding:8px 12px;">
+                ${txt ? `📝 "${txt}"` : (aud ? '<i>(Đã có file Audio thật — AI sẽ nghe trực tiếp để chấm)</i>' : '<i>(Chưa trả lời câu này)</i>')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // --- CHẾ ĐỘ GÕ TAY DỰ PHÒNG (KHI MÁY KHÔNG CÓ MICRO) ---
+  buildFallbackManualListHtml() {
+    return `
+      <div class="dspk-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <b style="font-size:15.5px; color:#B45309;">⌨️ Chế độ gõ câu trả lời dự phòng (không có Micro)</b>
+            <div style="font-size:12px; color:var(--diag-muted); font-weight:700;">Lưu ý: Không có Audio thật nên AI chỉ chấm được Fluency/Vocab/Grammar, phần Pronunciation sẽ ghi chú ước lượng tạm.</div>
+          </div>
+          <button type="button" onclick="window.diagSpeakingEngine.viewMode='setup'; window.diagSpeakingEngine.render();" class="dspk-mini-pill">
+            🎙️ Quay lại Phòng thi Nói
+          </button>
+        </div>
+        ${this.flatItems.map((it, idx) => `
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px; margin-bottom:10px;">
+            <div style="font-size:13.5px; font-weight:800; margin-bottom:6px;">
+              <span style="color:#8B1518;">Part ${it.partNum} • Câu ${idx + 1}:</span> "${it.text}"
+            </div>
+            <textarea id="inp_${it.id}" class="diag-textarea" style="height:70px; margin-top:4px;" placeholder="Gõ câu trả lời tiếng Anh của em..." oninput="window.diagSpeakingEngine.recordText('${it.id}', this.value)">${this.userAnswers[it.id] || ''}</textarea>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 3. ĐIỀU KHIỂN LUỒNG PHÒNG THI TAKE-TEST (EXAMINER -> PREP -> RECORD -> NEXT)
+  // =========================================================================
+  switchToFallbackList() {
+    this.stopAllRecordingAndTimers();
+    this.viewMode = 'fallback_list';
+    this.render();
+  }
+
+  openSummaryView() {
+    this.stopAllRecordingAndTimers();
+    this.viewMode = 'summary';
+    this.render();
+  }
+
+  exitActiveRoom() {
+    this.stopAllRecordingAndTimers();
+    this.viewMode = 'setup';
+    this.render();
+  }
+
+  beginExamRoom(startIdx = 0) {
+    if (this.isReviewMode) return;
+    this.stopAllRecordingAndTimers();
+    this.viewMode = 'active';
+    this.runStep(startIdx);
+  }
+
+  runStep(idx) {
+    this.stopAllRecordingAndTimers();
+    if (idx >= this.flatItems.length) {
+      this.viewMode = 'summary';
+      this.render();
+      window.diagEngine?.updateProgressUI?.();
+      showToast('✅ Em đã hoàn thành toàn bộ câu hỏi Speaking! Bấm Nộp bài bên dưới để AI chấm điểm.');
+      return;
+    }
+
+    this.activeIdx = idx;
+    this.questionRevealed = false;
+    const item = this.flatItems[idx];
+
+    if (item.isCueCard) {
+      // Part 2: Chạy đồng hồ chuẩn bị 60s
+      this.activePhase = 'prep';
+      this.prepSeconds = 60;
+      this.render();
+      this.speakText(`Now, for Part 2, you have one minute to prepare. ${item.text}`);
+      this.prepInterval = setInterval(() => {
+        this.prepSeconds--;
+        const el = document.getElementById('dspkPrepSecLabel');
+        if (el) el.innerText = String(Math.max(0, this.prepSeconds));
+        if (this.prepSeconds <= 0) {
+          clearInterval(this.prepInterval);
+          this.prepInterval = null;
+          this.startRecordingPhase();
+        }
+      }, 1000);
+    } else {
+      // Part 1 / Part 3: Giám khảo đọc câu hỏi xong tự bật ghi âm
+      this.activePhase = 'examiner';
+      this.render();
+      this.speakText(item.text, () => {
+        if (this.viewMode === 'active' && this.activeIdx === idx && this.activePhase === 'examiner') {
+          this.startRecordingPhase();
+        }
+      });
+    }
+  }
+
+  replayActiveQuestion() {
+    const item = this.flatItems[this.activeIdx];
+    if (item) this.speakText(item.text);
+  }
+
+  toggleRevealQuestion() {
+    this.questionRevealed = !this.questionRevealed;
+    const box = document.getElementById('dspkRevealedBox');
+    if (box) box.style.display = this.questionRevealed ? 'block' : 'none';
+    this.render();
+  }
+
+  forceStartRecording() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    this.startRecordingPhase();
+  }
+
+  finishPrepAndRecord() {
+    clearInterval(this.prepInterval);
+    this.prepInterval = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    this.startRecordingPhase();
+  }
+
+  async startRecordingPhase() {
+    const item = this.flatItems[this.activeIdx];
+    if (!item) return;
+
+    this.activePhase = 'recording';
+    this.recSeconds = 0;
+    this.render();
+
+    const micOk = await this.startMicCapture(item.id);
+    if (!micOk && !this.speechRecognition) {
+      showToast('⚠️ Không mở được Micro — chuyển sang chế độ gõ tay dự phòng nhé!');
+      this.switchToFallbackList();
+      return;
+    }
+
+    clearInterval(this.recInterval);
+    this.recInterval = setInterval(() => {
+      this.recSeconds++;
+      const ring = document.getElementById('dspkRecTimerRing');
+      if (ring) ring.innerText = `${this.recSeconds}s`;
     }, 1000);
   }
 
-  render(containerId) {
-    let mount = document.getElementById('speakingQuestionsMount')
-      || document.getElementById('ftSpeakingMount')
-      || (containerId && containerId !== 'section_speaking' ? document.getElementById(containerId) : null)
-      || document.getElementById('section_speaking');
+  submitActiveAnswer() {
+    if (this.viewMode !== 'active' || this.activePhase !== 'recording') return;
+    const item = this.flatItems[this.activeIdx];
+    const nextIdx = this.activeIdx + 1;
+    const dur = this.recSeconds;
 
-    if (!mount) return;
-    if (!this.data) this.data = this.getFallbackData();
+    clearInterval(this.recInterval);
+    this.recInterval = null;
 
-    let html = `
-      <div style="border-bottom: 2px solid #F4EFEB; padding-bottom: 12px; margin-bottom: 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <h3 style="margin: 0; color: #D97706; font-size: 18px; font-weight: 900;">
-            <i class="fa-solid fa-microphone"></i> ${this.data.title || 'PHẦN THI NÓI (SPEAKING PHÒNG THI THẬT)'}
-          </h3>
-          <p style="margin: 4px 0 0 0; font-size: 13px; font-weight: 700; color: #64748B;">
-            Nghe Giám khảo đọc câu hỏi ➔ Bấm Micro ghi âm thật để AI nghe trực tiếp giọng nói, chấm phát âm /IPA/ từng từ và độ trôi chảy.
-          </p>
-        </div>
-        <span style="font-size:11.5px; font-weight:900; background:#FEF3C7; color:#92400E; padding:4px 10px; border-radius:999px; border:1px solid #FCD34D;">
-          🎙️ Chấm Audio thật + IPA
-        </span>
-      </div>
-    `;
+    if (this.speechRecognition) {
+      try { this.speechRecognition.stop(); } catch (e) {}
+    }
 
-    (this.data.parts || []).forEach(part => {
-      html += `
-        <div style="margin-bottom: 22px; background: #FFFFFF; border: 2px solid #E8E2D8; border-radius: 18px; padding: 18px 20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; border-bottom: 1.5px dashed #E8E2D8; padding-bottom: 8px; flex-wrap:wrap; gap:6px;">
-            <b style="font-size: 15.5px; color: #92400E; text-transform: uppercase;">${part.title}</b>
-            ${part.instructions ? `<span style="font-size: 12px; color: #64748B; font-weight: 700;">${part.instructions}</span>` : ''}
-          </div>
-      `;
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      const finalMime = (this.mediaRecorder.mimeType || 'audio/webm').split(';')[0];
+      this.mediaRecorder.onstop = () => {
+        const blob = new Blob(this.audioChunks, { type: finalMime });
+        if (this.mediaStream) {
+          this.mediaStream.getTracks().forEach(t => t.stop());
+          this.mediaStream = null;
+        }
+        if (blob.size > 0) {
+          const url = URL.createObjectURL(blob);
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = String(reader.result || '').split(',')[1] || '';
+            this.recordedAudios[item.id] = { base64, mimeType: finalMime, url, durationSec: dur };
+            this.isRecording = false;
+            window.diagEngine?.updateProgressUI?.();
+            this.runStep(nextIdx);
+          };
+          reader.readAsDataURL(blob);
+        } else {
+          this.isRecording = false;
+          this.runStep(nextIdx);
+        }
+      };
+      this.mediaRecorder.stop();
+    } else {
+      this.isRecording = false;
+      this.runStep(nextIdx);
+    }
+  }
 
-      if (Array.isArray(part.questions) && part.questions.length > 0) {
-        part.questions.forEach((q, idx) => {
-          const qId = q.id || `spk_q_${part.partNum}_${idx + 1}`;
-          const safeQ = String(q.text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-          html += `
-            <div class="q-item-box" id="box_${qId}" style="background:#FAF7F2; border:1.5px solid #E8E2D8; border-radius:14px; padding:16px; margin-bottom:14px;">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
-                <div style="font-size:14.5px; font-weight:900; color:#1E293B; line-height:1.5;">
-                  <span style="color:#D97706;">Câu ${q.num || idx + 1}:</span> "${q.text}"
-                </div>
-                <button type="button" onclick="window.diagSpeakingEngine.speakExaminerQuestion('${safeQ}')" class="btn-3d btn-3d-white" style="padding:6px 12px; font-size:11.5px; flex-shrink:0;" title="Nghe Giám khảo đọc câu hỏi">
-                  🔊 Nghe câu hỏi
-                </button>
-              </div>
+  // =========================================================================
+  // 4. MEDIARECORDER + WEB SPEECH API
+  // =========================================================================
+  initSpeechRecognition() {
+    window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!window.SpeechRecognition) return;
+    this.speechRecognition = new window.SpeechRecognition();
+    this.speechRecognition.continuous = true;
+    this.speechRecognition.interimResults = true;
+    this.speechRecognition.lang = 'en-US';
+  }
 
-              <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
-                <button type="button"
-                        id="btn_rec_${qId}"
-                        onclick="window.diagSpeakingEngine.toggleSpeech('${qId}', 'btn_rec_${qId}', 'status_${qId}')"
-                        class="btn-3d btn-3d-red"
-                        style="padding:8px 16px; font-size:12.5px;">
-                  <i class="fa-solid fa-microphone"></i> Ghi âm trả lời
-                </button>
-                <span id="status_${qId}" style="font-size:12px; font-weight:800; color:#64748B;">Chưa ghi âm (0 từ)</span>
-              </div>
-
-              <div id="audio_playback_${qId}" style="display:none; margin-bottom:8px;"></div>
-
-              <textarea id="inp_${qId}"
-                        class="diag-textarea"
-                        style="height:68px; margin-top:4px;"
-                        placeholder="Bản ký âm tự động hiện tại đây (hoặc gõ dự phòng nếu máy không có micro)..."
-                        oninput="window.diagSpeakingEngine.recordText('${qId}', this.value, 'status_${qId}')"></textarea>
-            </div>
-          `;
-        });
+  async startMicCapture(qId) {
+    let micOk = false;
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const pref = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+        this.audioChunks = [];
+        this.mediaRecorder = pref
+          ? new MediaRecorder(this.mediaStream, { mimeType: pref })
+          : new MediaRecorder(this.mediaStream);
+        this.mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) this.audioChunks.push(ev.data);
+        };
+        this.mediaRecorder.start();
+        micOk = true;
+      } catch (e) {
+        console.warn('[DiagSpeakingEngine] Micro bị từ chối:', e.message);
       }
+    }
 
-      if (part.cueCard) {
-        const cue = part.cueCard;
-        const cueId = cue.id || `spk_cue_${part.partNum}`;
-        const safeCue = String(cue.prompt || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        html += `
-          <div class="q-item-box" id="box_${cueId}" style="background:#FFFDF7; border:2.5px solid #FCD34D; border-radius:16px; padding:18px; margin-bottom:14px;">
-            <div style="background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                <b style="font-size:15px; color:#B45309; display:block; margin-bottom:6px;">
-                  📌 CUE CARD PART 2: "${cue.prompt}"
-                </b>
-                <button type="button" onclick="window.diagSpeakingEngine.speakExaminerQuestion('${safeCue}')" class="btn-3d btn-3d-white" style="padding:5px 10px; font-size:11.5px; flex-shrink:0;">
-                  🔊 Nghe đề
-                </button>
-              </div>
-              <div style="font-size:13px; color:#92400E; font-weight:700;">Em nên nói về:</div>
-              <ul style="margin:4px 0 0 18px; padding:0; font-size:13px; color:#78350F; line-height:1.6;">
-                ${(cue.subPrompts || []).map(sp => `<li>${sp}</li>`).join('')}
-              </ul>
-            </div>
+    if (this.speechRecognition) {
+      try {
+        this.speechRecognition.onresult = (e) => {
+          let txt = '';
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
+          const clean = txt.trim();
+          this.userAnswers[qId] = clean;
+          const prev = document.getElementById('dspkLiveTranscriptPreview');
+          if (prev) prev.innerText = clean ? `📝 Đang nhận giọng: "${clean}"` : '';
+        };
+        this.speechRecognition.onerror = () => {};
+        this.speechRecognition.start();
+      } catch (e) {}
+    }
 
-            <!-- CHUẨN BỊ 60 GIÂY + NOTE NHÁP NHƯ PHÒNG THI THẬT -->
-            <div style="background:#FFFFFF; border:1.5px dashed #F59E0B; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                <span style="font-size:12px; font-weight:900; color:#92400E;">📝 Giấy nháp 60 giây chuẩn bị (không chấm điểm):</span>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span id="prep_timer_${cueId}" style="display:none; font-size:12.5px; font-weight:900; color:#B45309;"></span>
-                  <button type="button" onclick="window.diagSpeakingEngine.startCuePrepTimer('${cueId}')" class="btn-3d btn-3d-white" style="padding:4px 10px; font-size:11.5px;">
-                    ⏱️ Bấm giờ 60s chuẩn bị
-                  </button>
-                </div>
-              </div>
-              <input type="text" id="note_${cueId}" class="diag-input" style="margin-top:0; padding:7px 10px; font-size:12.5px;" placeholder="Ghi nhanh vài từ khóa: Who / When / Why / Feeling...">
-            </div>
+    this.isRecording = micOk || !!this.speechRecognition;
+    return micOk;
+  }
 
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap;">
-              <button type="button"
-                      id="btn_rec_${cueId}"
-                      onclick="window.diagSpeakingEngine.toggleSpeech('${cueId}', 'btn_rec_${cueId}', 'status_${cueId}')"
-                      class="btn-3d btn-3d-red"
-                      style="padding:10px 20px; font-size:13.5px;">
-                <i class="fa-solid fa-microphone"></i> Bấm ghi âm Part 2 (1–2 phút)
-              </button>
-              <span id="status_${cueId}" style="font-size:12.5px; font-weight:800; color:#64748B;">Chưa ghi âm (0 từ)</span>
-            </div>
+  stopAllRecordingAndTimers() {
+    clearInterval(this.recInterval);
+    clearInterval(this.prepInterval);
+    this.recInterval = null;
+    this.prepInterval = null;
+    this.isRecording = false;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    try {
+      if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') this.mediaRecorder.stop();
+    } catch (e) {}
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(t => t.stop());
+      this.mediaStream = null;
+    }
+    try { if (this.speechRecognition) this.speechRecognition.stop(); } catch (e) {}
+  }
 
-            <div id="audio_playback_${cueId}" style="display:none; margin-bottom:8px;"></div>
+  recordText(qId, val) {
+    this.userAnswers[qId] = String(val || '').trim();
+    window.diagEngine?.updateProgressUI?.();
+  }
 
-            <textarea id="inp_${cueId}"
-                      class="diag-textarea"
-                      style="height:95px; margin-top:4px;"
-                      placeholder="Bản ký âm bài thuyết trình Part 2 sẽ xuất hiện tại đây..."
-                      oninput="window.diagSpeakingEngine.recordText('${cueId}', this.value, 'status_${cueId}')"></textarea>
-          </div>
-        `;
-      }
+  restoreUserTranscripts() {
+    // Khôi phục từ draft — nếu đã có câu trả lời thì giữ sẵn trong userAnswers
+    if (this.viewMode === 'fallback_list') {
+      Object.entries(this.userAnswers).forEach(([qId, val]) => {
+        const el = document.getElementById(`inp_${qId}`);
+        if (el) el.value = val;
+      });
+    }
+  }
 
-      html += `</div>`;
-    });
-
-    html += `<div id="inlineSpeakingAiMount"></div>`;
-    mount.innerHTML = html;
-    this.restoreUserTranscripts();
-    this.ensureSubmitButtonExists();
+  countWords(str) {
+    if (!str || typeof str !== 'string') return 0;
+    const cleaned = str.replace(/[\r\n\t]+/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
+    return cleaned ? cleaned.split(/\s+/).filter(Boolean).length : 0;
   }
 
   ensureSubmitButtonExists() {
@@ -295,220 +755,30 @@ export class DiagSpeakingEngine {
       footer.id = 'speakingDynamicFooter';
       footer.style.cssText = 'margin-top: 28px; border-top: 2px dashed #E8E2D8; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;';
       footer.innerHTML = `
-        <button type="button" onclick="window.switchSkillSection('writing')" class="btn-3d btn-3d-white">
-          &larr; Quay lại Writing
-        </button>
-        <button type="button" id="btnSubmitFullDiagnostic" onclick="window.submitDiagnosticExam()" class="btn-3d btn-3d-red" style="padding: 14px 28px; font-size: 15px; box-shadow: 0 4px 14px rgba(139, 21, 24, 0.35);">
-          🏁 HOÀN THÀNH & NỘP BÀI CHẨN ĐOÁN
-        </button>
+        <button type="button" onclick="window.switchSkillSection('writing')" class="btn-3d btn-3d-white">&larr; Quay lại Writing</button>
+        <button type="button" id="btnSubmitFullDiagnostic" onclick="window.submitDiagnosticExam()" class="btn-3d btn-3d-red" style="padding: 14px 28px; font-size: 15px;">🏁 HOÀN THÀNH & NỘP BÀI CHẨN ĐOÁN</button>
       `;
       sec.appendChild(footer);
     }
   }
 
-  countWords(str) {
-    if (!str || typeof str !== 'string') return 0;
-    const cleaned = str.replace(/[\r\n\t]+/g, ' ').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
-    if (!cleaned) return 0;
-    return cleaned.split(/\s+/).filter(Boolean).length;
-  }
-
-  initSpeechRecognition() {
-    window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!window.SpeechRecognition) return;
-    this.speechRecognition = new window.SpeechRecognition();
-    this.speechRecognition.continuous = true;
-    this.speechRecognition.interimResults = true;
-    this.speechRecognition.lang = 'en-US';
-  }
-
-  async startMediaRecorder(qId) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-    try {
-      this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
-      this.audioChunks = [];
-      this.mediaRecorder = preferredMime
-        ? new MediaRecorder(this.mediaStream, { mimeType: preferredMime })
-        : new MediaRecorder(this.mediaStream);
-
-      const finalMime = this.mediaRecorder.mimeType || 'audio/webm';
-      this.mediaRecorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) this.audioChunks.push(ev.data);
-      };
-      this.mediaRecorder.onstop = () => {
-        const blob = new Blob(this.audioChunks, { type: finalMime });
-        if (blob.size > 0) {
-          const url = URL.createObjectURL(blob);
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const base64 = String(reader.result || '').split(',')[1] || '';
-            this.recordedAudios[qId] = { base64, mimeType: finalMime.split(';')[0] || 'audio/webm', url };
-            this.renderAudioPlayback(qId, url);
-          };
-          reader.readAsDataURL(blob);
-        }
-        if (this.mediaStream) {
-          this.mediaStream.getTracks().forEach(t => t.stop());
-          this.mediaStream = null;
-        }
-      };
-      this.mediaRecorder.start();
-      return true;
-    } catch (e) {
-      console.warn("[DiagSpeakingEngine] Không mở được MediaRecorder:", e.message);
-      return false;
-    }
-  }
-
-  renderAudioPlayback(qId, url) {
-    const box = document.getElementById(`audio_playback_${qId}`);
-    if (!box || !url) return;
-    box.style.display = 'flex';
-    box.style.alignItems = 'center';
-    box.style.gap = '8px';
-    box.innerHTML = `
-      <span style="font-size:11.5px; font-weight:900; color:#059669; background:#DCFCE7; padding:3px 8px; border-radius:6px;">🎙️ Đã thu Audio thật</span>
-      <audio controls src="${url}" style="height:32px; flex:1; max-width:340px;"></audio>
-    `;
-  }
-
-  async toggleSpeech(qId, btnId, statusId) {
-    if (this.isReviewMode) return;
-    const btn = document.getElementById(btnId);
-    const area = document.getElementById(`inp_${qId}`);
-    const statusEl = document.getElementById(statusId);
-
-    // Nếu đang ghi câu khác -> dừng trước
-    if (this.isRecording && this.activeRecordingTarget && this.activeRecordingTarget !== qId) {
-      this.stopActiveRecording();
-    }
-
-    if (!this.isRecording) {
-      const micOk = await this.startMediaRecorder(qId);
-      if (!micOk && !this.speechRecognition) {
-        showToast("⚠️ Không tìm thấy Micro. Em hãy gõ trực tiếp câu trả lời vào ô bên dưới nhé!");
-        return;
-      }
-
-      this.isRecording = true;
-      this.activeRecordingTarget = qId;
-      if (btn) btn.innerHTML = `<i class="fa-solid fa-stop"></i> Đang ghi âm... Bấm dừng`;
-      if (statusEl) {
-        statusEl.style.color = "#DC2626";
-        statusEl.innerText = micOk ? "● Đang thu Audio thật + ký âm..." : "● Đang nhận diện giọng nói...";
-      }
-
-      if (this.speechRecognition) {
-        try {
-          this.speechRecognition.onresult = (e) => {
-            let str = '';
-            for (let i = 0; i < e.results.length; ++i) str += e.results[i][0].transcript + ' ';
-            const fullText = str.trim();
-            if (area) {
-              area.value = fullText;
-              this.userAnswers[qId] = fullText;
-              const words = this.countWords(fullText);
-              if (statusEl) {
-                statusEl.style.color = "#059669";
-                statusEl.innerText = `✓ Đã ghi nhận: ${words} từ`;
-              }
-            }
-          };
-          this.speechRecognition.onerror = () => {};
-          this.speechRecognition.start();
-        } catch (e) {}
-      }
-    } else {
-      this.stopActiveRecording();
-      if (btn) btn.innerHTML = `<i class="fa-solid fa-microphone"></i> Ghi âm lại`;
-      if (statusEl && area) {
-        const words = this.countWords(area.value);
-        const hasAud = !!this.recordedAudios[qId] || this.audioChunks.length > 0;
-        statusEl.style.color = (words > 0 || hasAud) ? "#059669" : "#64748B";
-        statusEl.innerText = hasAud
-          ? `✓ Đã lưu Audio thật (${words} từ)`
-          : (words > 0 ? `✓ Hoàn thành: ${words} từ` : "Chưa ghi âm");
-      }
-    }
-  }
-
-  stopActiveRecording() {
-    this.isRecording = false;
-    this.activeRecordingTarget = null;
-    try {
-      if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-        this.mediaRecorder.stop();
-      }
-    } catch (e) {}
-    try {
-      if (this.speechRecognition) this.speechRecognition.stop();
-    } catch (e) {}
-  }
-
-  recordText(qId, val, statusId) {
-    this.userAnswers[qId] = String(val).trim();
-    const statusEl = document.getElementById(statusId);
-    if (statusEl) {
-      const words = this.countWords(val);
-      statusEl.style.color = words > 0 ? "#059669" : "#64748B";
-      statusEl.innerText = words > 0 ? `✓ Đã nhập: ${words} từ` : "Chưa ghi âm (0 từ)";
-    }
-    if (window.diagEngine?.updateProgressUI) {
-      window.diagEngine.updateProgressUI();
-    }
-  }
-
-  restoreUserTranscripts() {
-    Object.entries(this.userAnswers).forEach(([qId, val]) => {
-      const el = document.getElementById(`inp_${qId}`);
-      if (el) el.value = val;
-      const statusEl = document.getElementById(`status_${qId}`);
-      if (statusEl) {
-        const words = this.countWords(val);
-        statusEl.innerText = words > 0 ? `✓ Đã lưu: ${words} từ` : "Chưa ghi âm";
-      }
-    });
-  }
-
+  // =========================================================================
+  // 5. THU THẬP DỮ LIỆU & CHẤM AI STUDIO (MULTIMODAL AUDIO + IPA + DIFF)
+  // =========================================================================
   getSpeakingSubmissionData() {
     const questionsList = [];
     const transcriptsList = [];
     const audioList = [];
 
-    (this.data?.parts || []).forEach(part => {
-      if (Array.isArray(part.questions)) {
-        part.questions.forEach((q, idx) => {
-          const qId = q.id || `spk_q_${part.partNum}_${idx + 1}`;
-          const text = q.text || `Câu hỏi ${idx + 1}`;
-          const trans = this.userAnswers[qId] || document.getElementById(`inp_${qId}`)?.value || '';
-          questionsList.push(text);
-          transcriptsList.push(trans.trim());
-          if (this.recordedAudios[qId]?.base64) {
-            audioList.push({
-              questionIndex: questionsList.length - 1,
-              mimeType: this.recordedAudios[qId].mimeType,
-              base64: this.recordedAudios[qId].base64
-            });
-          }
+    this.flatItems.forEach((it, idx) => {
+      questionsList.push(it.isCueCard ? `Part 2 Cue Card: ${it.text}` : it.text);
+      transcriptsList.push((this.userAnswers[it.id] || '').trim());
+      if (this.recordedAudios[it.id]?.base64) {
+        audioList.push({
+          questionIndex: idx,
+          mimeType: this.recordedAudios[it.id].mimeType,
+          base64: this.recordedAudios[it.id].base64
         });
-      }
-      if (part.cueCard) {
-        const cue = part.cueCard;
-        const cueId = cue.id || `spk_cue_${part.partNum}`;
-        const cueText = `Part 2 Cue Card: ${cue.prompt}`;
-        const trans = this.userAnswers[cueId] || document.getElementById(`inp_${cueId}`)?.value || '';
-        questionsList.push(cueText);
-        transcriptsList.push(trans.trim());
-        if (this.recordedAudios[cueId]?.base64) {
-          audioList.push({
-            questionIndex: questionsList.length - 1,
-            mimeType: this.recordedAudios[cueId].mimeType,
-            base64: this.recordedAudios[cueId].base64
-          });
-        }
       }
     });
 
@@ -523,7 +793,6 @@ export class DiagSpeakingEngine {
 
   getSpeakingSnapshot() {
     const sub = this.getSpeakingSubmissionData();
-    // Không lưu base64 nặng vào localStorage draft
     return {
       questionsList: sub.questionsList,
       transcriptsList: sub.transcriptsList,
@@ -532,24 +801,28 @@ export class DiagSpeakingEngine {
     };
   }
 
-  buildSpeakingAiReportHtml(result) {
+  buildSpeakingStudioReportHtml(result) {
     const prBadge = result.hasAudio
-      ? `<span style="font-size:11px; font-weight:900; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px;">🎙️ Chấm từ Audio thật</span>`
-      : `<span style="font-size:11px; font-weight:900; background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:999px;">⌨️ Chế độ gõ chữ (Chưa có audio)</span>`;
+      ? `<span style="font-size:11.5px; font-weight:900; background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:999px;">🎙️ Chấm trực tiếp từ Audio thật</span>`
+      : `<span style="font-size:11.5px; font-weight:900; background:#FEF3C7; color:#92400E; padding:3px 10px; border-radius:999px;">⌨️ Chế độ gõ tay (Pronunciation ước lượng tạm)</span>`;
 
     const words = Array.isArray(result.pronunciationWords) ? result.pronunciationWords : [];
     const ipaHtml = words.length > 0 ? `
-      <div style="background:#FFFDF7; border:1.5px solid #FDE68A; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-        <b style="font-size:13px; color:#92400E; display:block; margin-bottom:8px;">🗣️ Soi Phát Âm /IPA/ Từng Từ:</b>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+      <div style="background:var(--diag-surface); border:1.5px solid #FDE68A; border-radius:14px; padding:14px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+          <b style="font-size:13.5px; color:#92400E;">🗣️ Bản đồ Phát âm /IPA/ Từng Từ</b>
+          <span style="font-size:11.5px; color:var(--diag-muted); font-weight:700;">▷ Chạm bất kỳ từ nào để nghe đọc chuẩn</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:7px;">
           ${words.map(w => {
             const st = (w.status || 'ok').toLowerCase();
-            const bg = st === 'major' ? '#FEE2E2' : (st === 'minor' ? '#FEF3C7' : '#DCFCE7');
-            const fg = st === 'major' ? '#991B1B' : (st === 'minor' ? '#92400E' : '#166534');
-            const border = st === 'major' ? '#FCA5A5' : (st === 'minor' ? '#FCD34D' : '#86EFAC');
-            return `<span title="${w.note || ''}" style="background:${bg}; color:${fg}; border:1px solid ${border}; padding:4px 9px; border-radius:8px; font-size:12.5px; font-weight:800;">
-              ${w.word} ${w.ipa ? `<span style="font-weight:600; opacity:0.85;">${w.ipa}</span>` : ''}
-              ${w.note ? `<small style="display:block; font-size:11px; font-weight:600;">${w.note}</small>` : ''}
+            const bg = st === 'major' ? '#FEE2E2' : (st === 'minor' ? '#FEF3C7' : '#ECFDF5');
+            const fg = st === 'major' ? '#991B1B' : (st === 'minor' ? '#92400E' : '#065F46');
+            const bd = st === 'major' ? '#FCA5A5' : (st === 'minor' ? '#FCD34D' : '#A7F3D0');
+            const safeW = String(w.word || '').replace(/'/g, "\\'");
+            return `<span class="dspk-word-chip" onclick="window.diagSpeakingEngine.speakSingleWord('${safeW}')" title="${w.note || 'Bấm để nghe phát âm chuẩn'}" style="background:${bg}; color:${fg}; border:1.5px solid ${bd};">
+              <span>${w.word} ${w.ipa ? `<span style="font-weight:600; opacity:0.85;">${w.ipa}</span>` : ''}</span>
+              ${w.note ? `<small style="font-size:10.5px; font-weight:700; opacity:0.9;">${w.note}</small>` : ''}
             </span>`;
           }).join('')}
         </div>
@@ -558,12 +831,12 @@ export class DiagSpeakingEngine {
 
     const diffArr = Array.isArray(result.transcriptDiff) ? result.transcriptDiff : [];
     const diffHtml = diffArr.length > 0 ? `
-      <div style="background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13.5px; line-height:1.8;">
-        <b style="color:#1E293B; display:block; margin-bottom:4px;">✏️ Sửa diễn đạt tự nhiên (Transcript Diff):</b>
+      <div style="background:var(--diag-surface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px 16px; margin-bottom:14px; font-size:14px; line-height:1.85;">
+        <b style="color:var(--diag-text); display:block; margin-bottom:6px;">✏️ Sửa lỗi diễn đạt tự nhiên (Transcript Diff):</b>
         <div>
           ${diffArr.map(seg => {
             if (seg.type === 'fix') {
-              return `<del style="background:#FEE2E2; color:#991B1B; padding:1px 4px; border-radius:4px;">${seg.wrong || ''}</del> ➔ <ins style="background:#DCFCE7; color:#166534; text-decoration:none; font-weight:800; padding:1px 5px; border-radius:4px;" title="${seg.reason || ''}">${seg.right || ''}</ins> `;
+              return `<del style="background:#FEE2E2; color:#991B1B; padding:1px 5px; border-radius:5px;">${seg.wrong || ''}</del> ➔ <ins style="background:#DCFCE7; color:#166534; text-decoration:none; font-weight:800; padding:1px 6px; border-radius:5px;" title="${seg.reason || ''}">${seg.right || ''}</ins> `;
             }
             return `<span>${seg.text || ''}</span> `;
           }).join('')}
@@ -572,54 +845,41 @@ export class DiagSpeakingEngine {
     ` : '';
 
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <span style="font-size:14px; font-weight:900; color:#92400E;">🏆 TỔNG SPEAKING: BAND ${result.overallBand || '0.0'}</span>
-        ${prBadge}
+      <div class="dspk-studio-score">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px; font-weight:900; color:#8B1518; text-transform:uppercase;">🎙️ PHIẾU CHẤM SPEAKING STUDIO (4 TIÊU CHÍ IELTS)</div>
+            <div style="margin-top:6px;">${prBadge}</div>
+          </div>
+          <div class="dspk-overall-circle" title="Overall Speaking Band">${result.overallBand || '0.0'}</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
+          <div class="dspk-crit-pill"><span>Trôi chảy (FC)</span><b style="color:#0D9488; font-size:15px;">${result.fc || result.overallBand || '0.0'}</b></div>
+          <div class="dspk-crit-pill"><span>Từ vựng (LR)</span><b style="color:#0D9488; font-size:15px;">${result.lr || result.overallBand || '0.0'}</b></div>
+          <div class="dspk-crit-pill"><span>Ngữ pháp (GRA)</span><b style="color:#0D9488; font-size:15px;">${result.gra || result.overallBand || '0.0'}</b></div>
+          <div class="dspk-crit-pill"><span>Phát âm (PR)</span><b style="color:#0D9488; font-size:15px;">${result.pr || result.overallBand || '0.0'}</b></div>
+        </div>
+
+        <div style="background:#FEF3C7; border:1.5px solid #FCD34D; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13.5px; line-height:1.6; color:#78350F; font-weight:600;">
+          ${result.rubricSummary || ''}
+        </div>
+
+        ${diffHtml}
+        ${ipaHtml}
+
+        ${result.critique ? `<div style="margin-bottom:12px; font-size:13.5px; line-height:1.6;"><b>🔧 Tập trung sửa lỗi ưu tiên:</b> ${result.critique}</div>` : ''}
+        ${result.improvedAnswer ? `
+          <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.6; color:#166534;">
+            <b>🚀 Câu trả lời mẫu tự nhiên (Band 7.5+):</b><br>"${result.improvedAnswer}"
+          </div>
+        ` : ''}
       </div>
-
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin-bottom:14px;">
-        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; padding:10px; border-radius:10px; text-align:center;">
-          <div style="font-size:11px; font-weight:800; color:#92400E;">FLUENCY (FC)</div>
-          <b style="font-size:18px; color:#D97706;">Band ${result.fc || result.overallBand || '0.0'}</b>
-        </div>
-        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; padding:10px; border-radius:10px; text-align:center;">
-          <div style="font-size:11px; font-weight:800; color:#92400E;">VOCABULARY (LR)</div>
-          <b style="font-size:18px; color:#D97706;">Band ${result.lr || result.overallBand || '0.0'}</b>
-        </div>
-        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; padding:10px; border-radius:10px; text-align:center;">
-          <div style="font-size:11px; font-weight:800; color:#92400E;">GRAMMAR (GRA)</div>
-          <b style="font-size:18px; color:#D97706;">Band ${result.gra || result.overallBand || '0.0'}</b>
-        </div>
-        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; padding:10px; border-radius:10px; text-align:center;">
-          <div style="font-size:11px; font-weight:800; color:#92400E;">PRONUNCIATION (PR)</div>
-          <b style="font-size:18px; color:#D97706;">Band ${result.pr || result.overallBand || '0.0'}</b>
-        </div>
-      </div>
-
-      <div style="background:#FEF3C7; border:1.5px solid #FCD34D; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13.5px; line-height:1.6; color:#78350F;">
-        ${result.rubricSummary || ''}
-      </div>
-
-      ${ipaHtml}
-      ${diffHtml}
-
-      ${result.critique ? `
-        <div style="margin-bottom:12px; font-size:13.5px; line-height:1.6; color:#1E293B;">
-          <b>🔍 Điểm cần ưu tiên khắc phục:</b> ${result.critique}
-        </div>
-      ` : ''}
-
-      ${result.improvedAnswer ? `
-        <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; color:#166534;">
-          <b>🚀 Câu trả lời mẫu tự nhiên (Band 7.5+):</b><br>
-          "${result.improvedAnswer}"
-        </div>
-      ` : ''}
     `;
   }
 
   async evaluateAndRenderInlineAI() {
-    this.stopActiveRecording();
+    this.stopAllRecordingAndTimers();
     const sub = this.getSpeakingSubmissionData();
     const mount = document.getElementById('inlineSpeakingAiMount');
     if (!mount) return { overallBand: "0.0" };
@@ -627,30 +887,20 @@ export class DiagSpeakingEngine {
     const totalWords = this.countWords(sub.transcriptsList.join(' '));
     if (totalWords === 0 && !sub.hasAudio) {
       mount.innerHTML = `
-        <div style="background:#FEF2F2; border:2.5px solid #EF4444; border-radius:18px; padding:20px; margin-top:24px;">
-          <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:16px; font-weight:900;">
-            🎤 PHIẾU CHẤM ĐIỂM SPEAKING: BAND 0.0
-          </h4>
-          <p style="margin:0; font-size:13.5px; color:#7F1D1D; font-weight:700;">
-            Thí sinh không tham gia trả lời bài thi nói (Không có bản ghi âm hoặc câu trả lời).
-          </p>
+        <div style="background:#FEF2F2; border:2.5px solid #EF4444; border-radius:18px; padding:18px; margin-top:20px;">
+          <h4 style="color:#991B1B; margin:0 0 4px 0; font-size:16px; font-weight:900;">🎤 SPEAKING: BAND 0.0</h4>
+          <div style="font-size:13.5px; color:#7F1D1D; font-weight:700;">Thí sinh chưa thu âm hoặc nhập câu trả lời Speaking nào.</div>
         </div>
       `;
       return { overallBand: "0.0", fc: "0.0", lr: "0.0", gra: "0.0", pr: "0.0", weakCriteria: ["FC_SHORT_RESPONSE"] };
     }
 
     mount.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #D97706; border-radius:18px; padding:22px; margin-top:24px; box-shadow:0 8px 24px rgba(217, 119, 6, 0.12);">
-        <h4 style="color:#B45309; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🎤 PHIẾU CHẤM ĐIỂM SPEAKING TRỰC TIẾP TỪ AI GEMINI
-        </h4>
-        <div id="speakingAiEvaluationStream">
-          ⏳ <b>AI Gemini đang ${sub.hasAudio ? `nghe trực tiếp ${sub.audioList.length} file ghi âm thật để phân tích phát âm /IPA/` : `phân tích câu trả lời (${totalWords} từ)`}...</b>
-        </div>
+      <div class="dspk-studio-score">
+        <b>⏳ Giám khảo AI đang ${sub.hasAudio ? `nghe trực tiếp ${sub.audioList.length} file ghi âm thật để chấm /IPA/ từng từ` : `phân tích câu trả lời (${totalWords} từ)`}...</b>
       </div>
     `;
 
-    const streamBox = document.getElementById('speakingAiEvaluationStream');
     try {
       const result = await diagAIService.evaluateSpeakingDiagnostic(
         this.testId,
@@ -658,10 +908,10 @@ export class DiagSpeakingEngine {
         sub.transcriptsList,
         sub.audioList
       );
-      streamBox.innerHTML = this.buildSpeakingAiReportHtml(result);
+      mount.innerHTML = this.buildSpeakingStudioReportHtml(result);
       return result;
     } catch (e) {
-      streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối AI: ${e.message}</span>`;
+      mount.innerHTML = `<div style="color:#DC2626; font-weight:800; padding:16px;">❌ Lỗi kết nối AI Speaking: ${e.message}</div>`;
       return { overallBand: "0.0" };
     }
   }
@@ -673,32 +923,17 @@ export class DiagSpeakingEngine {
     if (typeof savedFeedback === 'string') {
       try { parsed = JSON.parse(savedFeedback); } catch (e) { return; }
     }
-    mount.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #D97706; border-radius:18px; padding:22px; margin-top:24px; box-shadow:0 8px 24px rgba(217, 119, 6, 0.12);">
-        <h4 style="color:#B45309; margin:0 0 12px 0; font-size:17px; font-weight:900;">
-          🎤 PHIẾU CHẤM ĐIỂM SPEAKING ĐÃ LƯU
-        </h4>
-        ${this.buildSpeakingAiReportHtml(parsed)}
-      </div>
-    `;
+    mount.innerHTML = this.buildSpeakingStudioReportHtml(parsed);
   }
 
   renderReviewMode(savedData) {
     this.isReviewMode = true;
-    this.stopActiveRecording();
+    this.stopAllRecordingAndTimers();
     if (savedData?.answersSnapshot) {
       this.userAnswers = savedData.answersSnapshot;
-      this.restoreUserTranscripts();
     }
-    document.querySelectorAll('#section_speaking textarea, #ftSpeakingMount textarea, #speakingQuestionsMount textarea').forEach(tx => {
-      tx.disabled = true;
-      tx.style.backgroundColor = '#F8FAFC';
-    });
-    document.querySelectorAll('#section_speaking button, #ftSpeakingMount button').forEach(btn => {
-      if (!btn.id.includes('Tab') && !btn.id.includes('Submit') && !btn.innerText.includes('Nghe')) {
-        btn.disabled = true;
-      }
-    });
+    this.viewMode = 'summary';
+    this.render();
   }
 }
 
