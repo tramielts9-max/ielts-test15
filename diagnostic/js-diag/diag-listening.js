@@ -545,6 +545,9 @@ export class DiagListeningEngine {
   recordAnswer(qId, val) {
     if (this.isReviewMode) return;
     this.userAnswers[qId] = String(val).trim();
+    if (window.diagEngine?.updateProgressUI) {
+      window.diagEngine.updateProgressUI();
+    }
   }
 
   restoreUserInputsUI(part) {
@@ -599,7 +602,8 @@ export class DiagListeningEngine {
   // =========================================================================
   // 7. CHẤM ĐIỂM CHUẨN XÁC TUYỆT ĐỐI (EVALUATE)
   // =========================================================================
-  evaluate() {
+  evaluate(overrideAnswers = null) {
+    const ansMap = overrideAnswers || this.userAnswers || {};
     let score = 0;
     let total = 0;
     const wrongList = [];
@@ -612,7 +616,7 @@ export class DiagListeningEngine {
 
       qKeys.forEach(qId => {
         const expected = answersMap[qId];
-        const userVal = (this.userAnswers[qId] || '').trim();
+        const userVal = (ansMap[qId] || '').trim();
         let isCorrect = false;
 
         if (userVal && expected) {
@@ -641,9 +645,11 @@ export class DiagListeningEngine {
         if (!isCorrect) {
           wrongList.push({
             num: part.questions?.[qId]?.num || qId,
+            partNum: part.partNum || 1,
             q: `${part.title || 'Listening'} - ${qTitle}`,
             chosen: userVal || "(Bỏ trống)",
-            expected: expStr
+            expected: expStr,
+            explanation: item.explanation
           });
         }
       });
@@ -654,7 +660,7 @@ export class DiagListeningEngine {
       total,
       wrongList,
       details,
-      answersSnapshot: this.userAnswers
+      answersSnapshot: { ...ansMap }
     };
   }
 
@@ -687,10 +693,12 @@ export class DiagListeningEngine {
         dz.style.backgroundColor = item.isCorrect ? '#F0FDF4' : '#FEF2F2';
       }
       if (box) {
+        box.dataset.isCorrect = item.isCorrect ? 'true' : 'false';
         box.style.border = `2px solid ${item.isCorrect ? '#22C55E' : '#EF4444'}`;
         box.style.background = item.isCorrect ? '#F0FDF4' : '#FEF2F2';
       }
       if (row) {
+        row.dataset.isCorrect = item.isCorrect ? 'true' : 'false';
         row.style.backgroundColor = item.isCorrect ? '#F0FDF4' : '#FEF2F2';
       }
       if (fb) {
@@ -698,7 +706,7 @@ export class DiagListeningEngine {
         fb.style.color = item.isCorrect ? '#166534' : '#DC2626';
         fb.innerHTML = `
           <div>${item.isCorrect ? '✓ Đúng' : `✗ Sai (Đáp án chuẩn: <b>${item.expectedAnswer}</b>)`}</div>
-          ${item.explanation ? `<div style="font-size:11.5px; margin-top:2px; font-weight:normal; color:#475569;">💡 ${item.explanation}</div>` : ''}
+          ${item.explanation ? `<div style="font-size:12px; margin-top:4px; font-weight:700; color:#334155; background:#FFFBEB; padding:6px 10px; border-radius:8px; border-left:3px solid #F59E0B;">💡 Bẫy cần tránh / Lý do đúng: ${item.explanation}</div>` : ''}
         `;
       }
     });

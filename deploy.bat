@@ -9,11 +9,13 @@ echo      CHON REPO DE DAY CODE LEN GITHUB
 echo ==========================================
 echo   [1] Day len ielts-test13
 echo   [2] Day len ielts-test14
+echo   [3] Day len ielts-test15
 echo   [0] Thoat
 echo ==========================================
-choice /c 120 /n /m "Bam phim chon (1, 2 hoac 0): "
+choice /c 1230 /n /m "Bam phim chon (1, 2, 3 hoac 0): "
 
-if errorlevel 3 goto EXIT
+if errorlevel 4 goto EXIT
+if errorlevel 3 set "REPO=ielts-test15" & goto DEPLOY
 if errorlevel 2 set "REPO=ielts-test14" & goto DEPLOY
 if errorlevel 1 set "REPO=ielts-test13" & goto DEPLOY
 

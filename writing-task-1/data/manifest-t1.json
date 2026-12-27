@@ -140,63 +140,6 @@
     "image": "images_task1/task1_img_104.jpeg"
   },
   {
-    "id": "01.21",
-    "type": "Line Graph",
-    "title": "[01.21] Line - [06.05] Tiêu thụ nhiên liệu tại Mỹ (1980–2030)",
-    "file": "data/line-t1/01-21-line-us-fuel-consumption-t1.json",
-    "image": "images_task1/task1_img_111.jpeg"
-  },
-  {
-    "id": "01.22",
-    "type": "Line Graph",
-    "title": "[01.22] Line - [13.05] Khối lượng hàng hóa vận chuyển qua 4 phương tiện ở Anh",
-    "file": "data/line-t1/01-22-line-goods-transported-uk-t1.json",
-    "image": "images_task1/task1_img_117.jpeg"
-  },
-  {
-    "id": "01.23",
-    "type": "Line Graph",
-    "title": "[01.23] Line - [05.04] Số người tham gia 4 môn thể thao (1985–2005)",
-    "file": "data/line-t1/01-23-line-sports-participation-t1.json",
-    "image": "images_task1/task1_img_125.jpeg"
-  },
-  {
-    "id": "01.24",
-    "type": "Line Graph",
-    "title": "[01.24] Line - [14.04] Tỉ lệ tội phạm khu vực nội thành Newport (2003–2012)",
-    "file": "data/line-t1/01-24-line-crime-rates-inner-city-t1.json",
-    "image": "images_task1/task1_img_133.jpeg"
-  },
-  {
-    "id": "01.25",
-    "type": "Line Graph",
-    "title": "[01.25] Line - [14.04] Thời gian sản xuất xe hơi của 4 hãng xe Mỹ",
-    "file": "data/line-t1/01-25-line-vehicle-production-time-t1.json",
-    "image": "images_task1/task1_img_134.jpeg"
-  },
-  {
-    "id": "01.26",
-    "type": "Line Graph",
-    "title": "[01.26] Line - [04.03] Tỉ lệ xuất khẩu của Úc sang 4 quốc gia (1990–2012)",
-    "file": "data/line-t1/01-26-line-australian-exports-t1.json",
-    "image": "images_task1/task1_img_139.jpeg"
-  },
-  {
-    "id": "01.27",
-    "type": "Line Graph",
-    "title": "[01.27] Line - [23.03] Các nguồn ô nhiễm không khí tại Anh (Dữ liệu điều chỉnh)",
-    "file": "data/line-t1/01-27-line-uk-air-pollutants-adj-t1.json",
-    "image": "images_task1/task1_img_145.jpeg"
-  },
-  {
-    "id": "01.28",
-    "type": "Line Graph",
-    "title": "[01.28] Line - [25.01] Lượng khí thải CO2 của 5 khu vực và dự báo (2000–2040)",
-    "file": "data/line-t1/01-28-line-co2-emissions-regions-t1.json",
-    "image": "images_task1/task1_img_171.jpeg"
-  },
-
-  {
     "id": "02.01",
     "type": "Bar Chart",
     "title": "[02.01] Bar - [24.11] Tỉ lệ phim phát hành & vé bán ra (1996 & 2000)",
@@ -337,105 +280,6 @@
     "image": "images_task1/task1_img_119.jpeg"
   },
   {
-    "id": "02.21",
-    "type": "Bar Chart",
-    "title": "[02.21] Bar - [17.05] Tỉ lệ người ăn 5 khẩu phần rau củ/ngày tại Anh",
-    "file": "data/bar-t1/02-21-bar-fruit-veg-consumption-t1.json",
-    "image": "images_task1/task1_img_122.jpeg"
-  },
-  {
-    "id": "02.22",
-    "type": "Bar Chart",
-    "title": "[02.22] Bar - [05.04] Độ tuổi nghỉ hưu trung bình nam nữ ở 7 quốc gia",
-    "file": "data/bar-t1/02-22-bar-retirement-age-gender-t1.json",
-    "image": "images_task1/task1_img_124.jpeg"
-  },
-  {
-    "id": "02.23",
-    "type": "Bar Chart",
-    "title": "[02.23] Bar - [06.04] Lượng khách tham quan bảo tàng theo nhóm đối tượng",
-    "file": "data/bar-t1/02-23-bar-museum-visitors-t1.json",
-    "image": "images_task1/task1_img_126.jpeg"
-  },
-  {
-    "id": "02.24",
-    "type": "Bar Chart",
-    "title": "[02.24] Bar - [09.04] Tỉ lệ tham gia 3 loại sự kiện âm nhạc tại Úc (2006)",
-    "file": "data/bar-t1/02-24-bar-music-events-attendance-t1.json",
-    "image": "images_task1/task1_img_128.jpeg"
-  },
-  {
-    "id": "02.25",
-    "type": "Bar Chart",
-    "title": "[02.25] Bar - [09.04] Tỉ trọng dân số / sản lượng thế giới (1840–2000)",
-    "file": "data/bar-t1/02-25-bar-world-production-share-t1.json",
-    "image": "images_task1/task1_img_129.jpeg"
-  },
-  {
-    "id": "02.26",
-    "type": "Bar Chart",
-    "title": "[02.26] Bar - [12.04] Mục đích & số chuyến đi xe ô tô nam nữ ở châu Âu",
-    "file": "data/bar-t1/02-26-bar-car-trips-purposes-t1.json",
-    "image": "images_task1/task1_img_130.jpeg"
-  },
-  {
-    "id": "02.27",
-    "type": "Bar Chart",
-    "title": "[02.27] Bar - [13.04] Quãng đường di chuyển theo mục đích của nam và nữ",
-    "file": "data/bar-t1/02-27-bar-mileage-trips-gender-t1.json",
-    "image": "images_task1/task1_img_131.jpeg"
-  },
-  {
-    "id": "02.28",
-    "type": "Bar Chart",
-    "title": "[02.28] Bar - [14.04] Nam nữ Úc tập thể dục thường xuyên theo nhóm tuổi",
-    "file": "data/bar-t1/02-28-bar-physical-activity-age-t1.json",
-    "image": "images_task1/task1_img_132.jpeg"
-  },
-  {
-    "id": "02.29",
-    "type": "Bar Chart",
-    "title": "[02.29] Bar - [24.04] Thời gian cha mẹ dành giúp đỡ con cái trong hoạt động",
-    "file": "data/bar-t1/02-29-bar-parental-time-children-t1.json",
-    "image": "images_task1/task1_img_137.jpeg"
-  },
-  {
-    "id": "02.30",
-    "type": "Bar Chart",
-    "title": "[02.30] Bar - [06.03] Chi tiêu của thanh niên 18–30 tuổi tại Nhật & Mỹ",
-    "file": "data/bar-t1/02-30-bar-youth-spending-japan-us-t1.json",
-    "image": "images_task1/task1_img_140.jpeg"
-  },
-  {
-    "id": "02.31",
-    "type": "Bar Chart",
-    "title": "[02.31] Bar - [29.03] Thời gian đọc sách và nghe nhạc giải trí ở New Zealand",
-    "file": "data/bar-t1/02-31-bar-reading-music-leisure-t1.json",
-    "image": "images_task1/task1_img_147.jpeg"
-  },
-  {
-    "id": "02.32",
-    "type": "Bar Chart",
-    "title": "[02.32] Bar - [07.02] Tỉ trọng sản lượng của châu Á, châu Âu & phần còn lại",
-    "file": "data/bar-t1/02-32-bar-world-output-regions-t1.json",
-    "image": "images_task1/task1_img_148.jpeg"
-  },
-  {
-    "id": "02.33",
-    "type": "Bar Chart",
-    "title": "[02.33] Bar - [22.02] Tỉ lệ tham gia giáo dục cấp 2 và đại học theo giới",
-    "file": "data/bar-t1/02-33-bar-education-gender-regions-t1.json",
-    "image": "images_task1/task1_img_157.jpeg"
-  },
-  {
-    "id": "02.34",
-    "type": "Bar Chart",
-    "title": "[02.34] Bar - [04.01] Lượng tiền quyên góp cho 6 quỹ từ thiện của công ty",
-    "file": "data/bar-t1/02-34-bar-charity-donations-t1.json",
-    "image": "images_task1/task1_img_161.jpeg"
-  },
-
-  {
     "id": "03.01",
     "type": "Pie Chart",
     "title": "[03.01] Pie - [07.11] Đánh giá cơ sở vật chất của sinh viên ĐH (2007)",
@@ -554,7 +398,6 @@
     "file": "data/pie-t1/03-17-pie-social-media-jamestown-t1.json",
     "image": "images_task1/task1_img_166.jpeg"
   },
-
   {
     "id": "04.01",
     "type": "Table",
@@ -696,119 +539,6 @@
     "image": "images_task1/task1_img_79.jpeg"
   },
   {
-    "id": "04.21",
-    "type": "Table",
-    "title": "[04.21] Table - [14.07] Sinh viên năm nhất đánh giá tài nguyên trường học",
-    "file": "data/table-t1/04-21-table-first-year-ratings-courses-t1.json",
-    "image": "images_task1/task1_img_83.jpeg"
-  },
-  {
-    "id": "04.22",
-    "type": "Table",
-    "title": "[04.22] Table - [05.07] Lượng người đi du lịch quốc tế giai đoạn 1990–2005",
-    "file": "data/table-t1/04-22-table-international-travel-decade-t1.json",
-    "image": "images_task1/task1_img_88.jpeg"
-  },
-  {
-    "id": "04.23",
-    "type": "Table",
-    "title": "[04.23] Table - [01.06] Lao động nam và nữ trong các ngành nghề (1986–2006)",
-    "file": "data/table-t1/04-23-table-workforce-sectors-gender-t1.json",
-    "image": "images_task1/task1_img_91.jpeg"
-  },
-  {
-    "id": "04.24",
-    "type": "Table",
-    "title": "[04.24] Table - [03.05] So sánh đánh bắt cá biển quy mô lớn và quy mô nhỏ",
-    "file": "data/table-t1/04-24-table-marine-fishing-scales-t1.json",
-    "image": "images_task1/task1_img_108.jpeg"
-  },
-  {
-    "id": "04.25",
-    "type": "Table",
-    "title": "[04.25] Table - [03.05] Ngành đánh bắt cá biển công nghiệp vs thuyền nhỏ",
-    "file": "data/table-t1/04-25-table-marine-fishing-comparison-t1.json",
-    "image": "images_task1/task1_img_109.jpeg"
-  },
-  {
-    "id": "04.26",
-    "type": "Table",
-    "title": "[04.26] Table - [06.05] Dân số New Zealand từ năm 2011 đến 2012 theo độ tuổi",
-    "file": "data/table-t1/04-26-table-population-age-newzealand-t1.json",
-    "image": "images_task1/task1_img_112.jpeg"
-  },
-  {
-    "id": "04.27",
-    "type": "Table",
-    "title": "[04.27] Table - [11.05] Trao đổi sinh viên giữa ĐH châu Âu và Úc (2007/2009)",
-    "file": "data/table-t1/04-27-table-exchange-students-europe-aus-t1.json",
-    "image": "images_task1/task1_img_115.jpeg"
-  },
-  {
-    "id": "04.28",
-    "type": "Table",
-    "title": "[04.28] Table - [16.05] Cửa hàng bách hóa truyền thống vs cửa hàng online ở Úc",
-    "file": "data/table-t1/04-28-table-department-online-stores-t1.json",
-    "image": "images_task1/task1_img_120.jpeg"
-  },
-  {
-    "id": "04.29",
-    "type": "Table",
-    "title": "[04.29] Table - [22.03] Xu hướng việc làm nam nữ tại New Zealand (1993/2003)",
-    "file": "data/table-t1/04-29-table-employment-patterns-nz-1993-t1.json",
-    "image": "images_task1/task1_img_144.jpeg"
-  },
-  {
-    "id": "04.30",
-    "type": "Table",
-    "title": "[04.30] Table - [13.02] Đánh giá sinh viên năm nhất về cơ sở vật chất 3 ngành",
-    "file": "data/table-t1/04-30-table-student-satisfaction-resources-t1.json",
-    "image": "images_task1/task1_img_154.jpeg"
-  },
-  {
-    "id": "04.31",
-    "type": "Table",
-    "title": "[04.31] Table - [15.02] Thống kê ngành đánh bắt hải sản quy mô lớn và nhỏ",
-    "file": "data/table-t1/04-31-table-marine-industry-statistics-t1.json",
-    "image": "images_task1/task1_img_155.jpeg"
-  },
-  {
-    "id": "04.32",
-    "type": "Table",
-    "title": "[04.32] Table - [18.02] 4 dạng nhiên liệu sản xuất điện tại 5 nước châu Á",
-    "file": "data/table-t1/04-32-table-fuel-electricity-asian-countries-t1.json",
-    "image": "images_task1/task1_img_156.jpeg"
-  },
-  {
-    "id": "04.33",
-    "type": "Table",
-    "title": "[04.33] Table - [05.01] Sản lượng rác thải ở 6 quốc gia qua giai đoạn 20 năm",
-    "file": "data/table-t1/04-33-table-waste-production-six-nations-t1.json",
-    "image": "images_task1/task1_img_162.jpeg"
-  },
-  {
-    "id": "04.34",
-    "type": "Table",
-    "title": "[04.34] Table - [10.01] Người lớn nông thôn & thành thị trong 4 hoạt động giải trí",
-    "file": "data/table-t1/04-34-table-free-time-urban-rural-t1.json",
-    "image": "images_task1/task1_img_164.jpeg"
-  },
-  {
-    "id": "04.35",
-    "type": "Table",
-    "title": "[04.35] Table - [14.01] Cơ cấu nghề nghiệp nam/nữ tại New Zealand",
-    "file": "data/table-t1/04-35-table-employment-gender-nz-t1.json",
-    "image": "images_task1/task1_img_168.jpeg"
-  },
-  {
-    "id": "04.36",
-    "type": "Table",
-    "title": "[04.36] Table - [16.01] Tỉ lệ luật sư làm việc trong các lĩnh vực (2001–2016)",
-    "file": "data/table-t1/04-36-table-lawyers-industry-sectors-t1.json",
-    "image": "images_task1/task1_img_169.jpeg"
-  },
-
-  {
     "id": "05.01",
     "type": "Mixed Charts",
     "title": "[05.01] Đường + Cột - [11.12] Nhiệt độ & số ngày mưa ở 2 thành phố Úc",
@@ -885,7 +615,6 @@
     "file": "data/mixed-t1/05-11-mixed-australia-tourists-travels-t1.json",
     "image": "images_task1/task1_img_170.jpeg"
   },
-
   {
     "id": "06.01",
     "type": "Map",
@@ -1005,7 +734,6 @@
     "file": "data/map-t1/06-17-map-shalton-village-renovation-t1.json",
     "image": "images_task1/task1_img_165.jpeg"
   },
-
   {
     "id": "07.01",
     "type": "Floor Plan",
@@ -1076,7 +804,6 @@
     "file": "data/floor-t1/07-10-floor-library-1975-now-t1.json",
     "image": "images_task1/task1_img_167.jpeg"
   },
-
   {
     "id": "08.01",
     "type": "Process",
@@ -1155,13 +882,6 @@
     "image": "images_task1/task1_img_105.jpeg"
   },
   {
-    "id": "08.12",
-    "type": "Process",
-    "title": "[08.12] Process - [14.05] Quy trình nung khí hóa than để phát điện",
-    "file": "data/process-t1/08-12-process-coal-gasification-electricity-t1.json",
-    "image": "images_task1/task1_img_118.jpeg"
-  },
-  {
     "id": "08.13",
     "type": "Process",
     "title": "[08.13] Process - [17.05] Bơm nước ngầm năng lượng mặt trời & lọc nước",
@@ -1181,13 +901,6 @@
     "title": "[08.15] Process - [15.04] Cấu tạo bình lọc nước đơn giản (cát, than, sỏi)",
     "file": "data/process-t1/08-15-process-simple-water-filter-t1.json",
     "image": "images_task1/task1_img_135.jpeg"
-  },
-  {
-    "id": "08.16",
-    "type": "Process",
-    "title": "[08.16] Process - [10.02] Sơ đồ cấu trúc buồng xông khói tại nhà",
-    "file": "data/process-t1/08-16-process-smokery-box-t1.json",
-    "image": "images_task1/task1_img_150.jpeg"
   },
   {
     "id": "08.17",

@@ -200,18 +200,34 @@ export class TestEvaluatorReading {
   }
 
   renderPostSubmissionControls() {
+    // Hiện ngay cụm nút Lưu sau sửa & Làm lại ở Header trên cùng (không cần cuộn xuống đáy)
+    const topPostSave = document.getElementById('btnTopSavePost');
+    if (topPostSave) {
+      topPostSave.style.display = 'inline-flex';
+      topPostSave.onclick = () => this.savePostReviewUpdate();
+    }
+    const topReset = document.getElementById('btnTopResetTest');
+    if (topReset) {
+      topReset.onclick = () => {
+        if (confirm('⚠️ Em có chắc muốn xóa hết đáp án để làm lại bài này không?')) {
+          stateManager.clearProgress();
+          window.location.href = window.location.pathname + window.location.search;
+        }
+      };
+    }
+
     if (document.getElementById('btnPostSaveContainer')) return;
     const questionBox = document.querySelector('.question-box');
     if (!questionBox) return;
 
     const postBox = document.createElement('div');
     postBox.id = 'btnPostSaveContainer';
-    postBox.style.cssText = 'margin-top: 25px; padding: 16px; background: var(--bg-subcard); border: 1.5px solid var(--border-color); border-radius: 8px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;';
+    postBox.style.cssText = 'margin: 24px 0 88px 0; padding: 16px; background: var(--bg-subcard); border: 2px solid var(--border-color); border-bottom: 4px solid var(--border-shadow); border-radius: 16px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;';
     postBox.innerHTML = `
-      <button type="button" id="btnPostSave" style="background: #16a34a; color: white; border: none; padding: 10px 18px; font-weight: 700; font-size: 14px; border-radius: 6px; cursor: pointer;">
+      <button type="button" id="btnPostSave" class="duo-btn duo-btn-green" style="padding: 10px 18px; font-size: 13.5px;">
         💾 Lưu vào lịch sử (Bản Sau sửa)
       </button>
-      <button type="button" id="btnResetTest" style="background: #ef4444; color: white; border: none; padding: 10px 18px; font-weight: 700; font-size: 14px; border-radius: 6px; cursor: pointer;">
+      <button type="button" id="btnResetTest" class="duo-btn duo-btn-red" style="padding: 10px 18px; font-size: 13.5px;">
         🔄 Xóa hết để làm lại từ đầu
       </button>
     `;

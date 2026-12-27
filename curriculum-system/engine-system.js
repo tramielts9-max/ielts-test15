@@ -157,14 +157,17 @@ export class CurriculumEngineSystem {
   }
 
   /**
-   * BẮC CẦU TỰ ĐỘNG TỪ BÀI THI DIAGNOSTIC SANG LỘ TRÌNH 5 CHẶNG
-   * Sinh payload chuẩn trạng thái "approved" và mở khóa sẵn cho học viên vào học ngay
+   * BẮC CẦU TỰ ĐỘNG MINH BẠCH TỪ BÀI THI DIAGNOSTIC SANG LỘ TRÌNH 5 CHẶNG
+   * - Tôn trọng targetBand & dailyStudyHours từ bước Khảo sát Đầu vào (Intake)
+   * - Nhận đúng wrongGrammarTags chuẩn (G_*), weakWritingCriteria, weakSpeakingCriteria & cờ includeCore3000
+   * - Xuất khối roadmapRationale giải thích minh bạch "Vì sao hệ thống xếp lộ trình này cho em?"
    */
   generateRoadmapFromDiagnostic(attemptSnapshot = {}) {
     const details = attemptSnapshot.details || {};
     const blueprintProfile = details.blueprintProfile || {};
+    const intake = attemptSnapshot.intakeProfile || details.intakeProfile || {};
 
-    // 1. Xác định điểm xuất phát: Ưu tiên potentialBand -> officialBand -> score -> mặc định 4.0
+    // 1. Xác định điểm xuất phát: Ưu tiên officialBand (hoặc potentialBand) -> score -> 4.0
     let startBand = 4.0;
     if (details.potentialBand && !isNaN(parseFloat(details.potentialBand))) {
       startBand = parseFloat(details.potentialBand);
@@ -176,16 +179,48 @@ export class CurriculumEngineSystem {
     }
     startBand = Math.round(startBand * 2) / 2;
 
-    // 2. Tự động đề xuất mục tiêu: startBand + 1.5 Band (trần tối đa 7.0)
-    let targetBand = Math.min(7.0, Math.round((startBand + 1.5) * 2) / 2);
-    if (targetBand <= startBand) {
-      targetBand = Math.min(7.0, startBand + 0.5);
+    // 2. KHÓA ĐÚNG TARGET BAND TỪ KHẢO SÁT INTAKE (thay vì bỏ qua và ép cứng +1.5)
+    const rawTargetStr = String(intake.targetBand || attemptSnapshot.targetBand || details.targetBand || '').replace('+', '').trim();
+    let targetBand = parseFloat(rawTargetStr);
+    if (isNaN(targetBand) || targetBand <= startBand) {
+      targetBand = Math.min(7.5, Math.round((startBand + 1.5) * 2) / 2);
+      if (targetBand <= startBand) targetBand = Math.min(8.0, startBand + 0.5);
     }
+    targetBand = Math.round(targetBand * 2) / 2;
 
-    // 3. Đóng gói các lựa chọn AI & Chính sách hạn ngạch
+    // 3. KHÓA ĐÚNG DAILY STUDY HOURS TỪ KHẢO SÁT INTAKE
+    let dailyHours = 1.5;
+    const rawHours = String(intake.dailyStudyHours || '').toLowerCase();
+    if (rawHours.includes('2') || rawHours.includes('3')) dailyHours = 2.5;
+    else if (rawHours.includes('1.5')) dailyHours = 1.5;
+    else if (rawHours.includes('1')) dailyHours = 1.0;
+
+    // 4. TỰ ĐỘNG BẬT / TẮT BỘ 3000 TỪ CƠ BẢN (CORE 3000) DỰA TRÊN BÀI KIỂM TRA TỪ VỰNG
+    const includeCore3000 = typeof blueprintProfile.includeCore3000 === 'boolean'
+      ? blueprintProfile.includeCore3000
+      : (startBand < 4.5);
+
+    const wrongG = blueprintProfile.wrongGrammarTags || [];
+    const weakR = blueprintProfile.failedReadingSkills || [];
+    const weakW = blueprintProfile.weakWritingCriteria || [];
+    const weakS = blueprintProfile.weakSpeakingCriteria || [];
+
+    const waivedParts = [];
+    if (!includeCore3000) waivedParts.push("Miễn bộ 3000 Từ Cơ Bản (đã đạt ngưỡng vốn từ nền)");
+    if (startBand >= 5.0) waivedParts.push("Miễn các bài vỡ lòng A1/Chặng 1 cơ bản");
+
+    const prioritizedFixes = [];
+    if (includeCore3000) prioritizedFixes.push("Bật bộ 3000 Từ Cơ Bản (Core 3000) để vá gốc từ vựng");
+    if (wrongG.length > 0) prioritizedFixes.push(`Đặc trị ${wrongG.length} chuyên đề Ngữ pháp vừa sai (${wrongG.slice(0, 4).join(', ')})`);
+    if (weakR.length > 0) prioritizedFixes.push(`Cứu dạng Reading yếu (${weakR.slice(0, 4).join(', ')})`);
+    if (weakW.length > 0) prioritizedFixes.push(`Cải thiện tiêu chí Writing (${weakW.slice(0, 3).join(', ')})`);
+    if (weakS.length > 0) prioritizedFixes.push(`Luyện phản xạ Speaking (${weakS.slice(0, 3).join(', ')})`);
+
+    // 5. Đóng gói lựa chọn AI & Chính sách hạn ngạch
     const aiOptions = {
       schedule_mode: 'SEQUENTIAL_PHASES',
       vocab_requirement: 'FULL_100_PERCENT',
+      includeCore3000,
       quota_policy: {
         max_pre_skill_ratio: 0.25,
         min_official_exam_ratio: 0.75,
@@ -193,14 +228,22 @@ export class CurriculumEngineSystem {
         review_interval_days: 3,
         review_skills: ["READING", "LISTENING"]
       },
-      academic_summary: `Lộ trình thích ứng sinh tự động từ bài thi chẩn đoán [${attemptSnapshot.testTitle || 'Diagnostic'}]. Điểm chuẩn giờ: Band ${details.officialBand || startBand} | Tiềm năng: Band ${details.potentialBand || startBand}. Hệ thống đã hòa mạng Video Chiến thuật Thầy Phúc và nạp trực tiếp danh sách câu sai vào Chặng 1 & 2 để cứu bài.`,
+      roadmapRationale: {
+        startBand,
+        targetBand,
+        dailyHours,
+        includeCore3000,
+        waivedParts,
+        prioritizedFixes
+      },
+      academic_summary: `Lộ trình cá nhân hóa từ Band ${startBand} ➔ mục tiêu Band ${targetBand} (${dailyHours} tiếng/ngày). ${prioritizedFixes.join(' • ')}.`,
       blueprintProfile: blueprintProfile
     };
 
-    // 4. Lọc kho bài tập (Cứu bài khẩn cấp 100% câu sai + Video lý thuyết)
+    // 6. Lọc kho bài tập (Cứu bài khẩn cấp 100% câu sai + Bài nghe giảng)
     const retainedNodes = this.pruneCurriculumByBands(startBand, targetBand, aiOptions);
-    const totals = this.calculateTotals(retainedNodes, 'normal', 1.5, startBand, targetBand);
-    const scheduleData = this.generateDailyCalendar(retainedNodes, 'normal', 1.5, startBand, targetBand, aiOptions);
+    const totals = this.calculateTotals(retainedNodes, 'normal', dailyHours, startBand, targetBand);
+    const scheduleData = this.generateDailyCalendar(retainedNodes, 'normal', dailyHours, startBand, targetBand, aiOptions);
 
     const studentEmail = (attemptSnapshot.studentEmail || 'guest').toLowerCase().trim();
 
@@ -209,19 +252,18 @@ export class CurriculumEngineSystem {
       studentEmail: studentEmail,
       startBand: startBand,
       targetBand: targetBand,
-      speedProfile: 'normal',
-      dailyHours: 1.5,
+      speedProfile: dailyHours >= 2.0 ? 'fast' : (dailyHours <= 1.0 ? 'relaxed' : 'normal'),
+      dailyHours: dailyHours,
+      includeCore3000: includeCore3000,
       currentDay: 1,
       totals: totals,
       schedule: scheduleData.dailySchedule,
       completedNodeIds: [],
       aiDiagnosticData: aiOptions,
 
-      // TRẠNG THÁI MỞ KHÓA TỰ DO (ĐÃ GỠ CỔNG KHÓA ADMIN GATE):
       approvalStatus: "approved",
       isLockedByAdmin: false,
 
-      // Metadata nguồn gốc bài thi Diagnostic
       diagnosticSource: {
         attemptId: attemptSnapshot.id || null,
         testTitle: attemptSnapshot.testTitle || "TEST CHẨN ĐOÁN",
@@ -230,7 +272,8 @@ export class CurriculumEngineSystem {
         overallScore: details.overallScore || attemptSnapshot.score || "N/A",
         timeSpent: attemptSnapshot.timeSpent || "N/A",
         completedAt: attemptSnapshot.timestamp || new Date().toISOString(),
-        blueprintProfile: blueprintProfile
+        blueprintProfile: blueprintProfile,
+        roadmapRationale: aiOptions.roadmapRationale
       }
     };
   }

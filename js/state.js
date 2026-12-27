@@ -125,17 +125,18 @@ export class StateManager {
     try {
       const history = this.getLocalHistory();
       const newAttempt = {
+        ...attemptData,
         id: attemptData.id || `att_${Date.now()}`,
         testTitle: attemptData.testTitle || 'Bài luyện tập',
         moduleType: attemptData.moduleType || this.detectModuleType(attemptData.pageUrl, attemptData.testTitle),
         score: attemptData.score || 'Đã nộp',
         timeSpent: attemptData.timeSpent || 'N/A',
         timestamp: attemptData.timestamp || this.getCurrentFormattedTimestamp(),
-        epochTime: Date.now(),
+        epochTime: attemptData.epochTime || Date.now(),
         pageUrl: attemptData.pageUrl || window.location.pathname + window.location.search,
         studentName: attemptData.studentName || this.getUser().name,
         studentEmail: (attemptData.studentEmail || this.getUser().email).toLowerCase(),
-        details: attemptData.details || null
+        details: attemptData.details !== undefined ? attemptData.details : null
       };
 
       // Đẩy lên đầu danh sách

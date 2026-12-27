@@ -1256,7 +1256,7 @@ CHUẨN CHẤM ĐIỂM IELTS SPEAKING CHÍNH THỨC (BAND 0–9) — CHẤM NGHI
 - Band 1: Gần như không có ngôn ngữ; chỉ vài từ rời rạc không tạo thành nghĩa; không thể giao tiếp; phát âm phần lớn không hiểu được (unintelligible).
 - Band 2: Ngập ngừng rất lâu trước hầu hết mọi từ; chỉ có từ đơn lẻ hoặc câu học vẹt ngắn, hầu như không có giá trị giao tiếp; không có cấu trúc câu cơ bản; mẫu nói quá ngắn/thiếu dữ liệu (insufficient sample); đa số từ/âm vị phát âm sai, thường xuyên không hiểu được.
 - Band 3: Ngập ngừng thường xuyên và lâu để tìm từ; rất hạn chế khả năng nối câu đơn và KHÔNG thể mở rộng quá câu trả lời đơn giản (chỉ trả lời cụt lủn 3–8 từ, không giải thích/phát triển ý); thường xuyên không truyền đạt được thông điệp cơ bản; từ vựng chỉ đủ thông tin cá nhân sơ đẳng; lỗi ngữ pháp dày đặc ngay cả ở câu đơn; phát âm có một số nét band 2 và một phần nhỏ band 4.
-- Band 4: Không thể nói liên tục mà không ngắt quãng rõ rệt; lượt nói ngắn, cấu trúc lặp lại, lỗi ngữ pháp thường xuyên (chỉ một số câu ngắn đúng); dùng sai từ thường xuyên; phát âm sai nhiều từ/âm vị khiến người nghe phải nỗ lực mới hiểu và có những đoạn không thể hiểu được (hoặc STT nhận nhầm nặng).
+- Band 4: Không thể nói liên tục mà không ngắt quãng rõ rệt; lượt nói ngắn, cấu trúc lặp lại, lỗi ngữ pháp thường xuyên (chỉ một số câu ngắn đúng); dùng sai từ thường xuyên; phát âm sai nhiều từ/âm vị trong audio khiến người nghe phải nỗ lực mới hiểu và có những đoạn không thể hiểu được.
 - Band 5: Duy trì nói được nhưng phụ thuộc lặp từ/tự sửa hoặc nói chậm; ngập ngừng giữa câu tìm từ/ngữ pháp cơ bản; câu đơn khá ổn nhưng câu phức hạn chế và hầu như luôn có lỗi; phát âm đôi lúc thiếu rõ ràng nhưng nhìn chung hiểu được.
 - Band 6: Sẵn sàng nói lượt dài dù đôi lúc mất mạch lạc do ngập ngừng/lặp từ; đủ từ vựng bàn luận dài và biết paraphrase; kết hợp câu đơn & câu phức (câu phức hay lỗi nhưng không cản trở hiểu); phát âm nhìn chung dễ hiểu.
 - Band 7: Nói trôi chảy lượt dài ít tốn sức; câu đúng ngữ pháp xuất hiện thường xuyên; dùng từ vựng ít phổ biến/idiomatic khá linh hoạt; phát âm rõ ràng, kiểm soát trọng âm/ngữ điệu tốt.
@@ -1264,8 +1264,9 @@ CHUẨN CHẤM ĐIỂM IELTS SPEAKING CHÍNH THỨC (BAND 0–9) — CHẤM NGHI
 
 QUY TẮC BẮT BUỘC KHI CHẤM (BẮT BUỘC TUÂN THỦ):
 1. Kiểm tra ĐỘ DÀI & MỨC ĐỘ ĐỦ MẪU (Sample Sufficiency): Nếu học sinh chỉ nói 1 câu cực ngắn/cụt lủn (dưới ~10 từ, không phát triển ý) hoặc gần như không trả lời được, KHÔNG ĐƯỢC cho 4.5–5.0; Fluency, Lexical, Grammar chỉ nằm trong khoảng 1.0–3.0 (hoặc 0.0 nếu im lặng hoàn toàn; 1.0–2.0 nếu chỉ có vài từ rời rạc/học vẹt).
-2. Nếu bài nói dài hơn nhưng phát âm sai nặng khiến nhiều đoạn khó/không hiểu được (hoặc STT nhận sai hàng loạt từ) kèm lỗi ngữ pháp cơ bản liên tục: chấm đúng khung Band 2.5–4.0 theo mức độ thực tế, không tự động đẩy lên 4.0 nếu chưa đạt các đặc điểm tích cực của Band 4.
-3. Mỗi tiêu chí (fluency, lexical, grammar, pronunciation) chấm từ 0.0 đến 9.0 (bước nhảy 0.5 hoặc 1.0). Overall = trung bình cộng 4 tiêu chí làm tròn đến 0.5 gần nhất (.25 -> .5, .75 -> tăng 1.0).
+2. Nếu bài nói dài hơn nhưng phát âm trong audio sai nặng khiến nhiều đoạn khó/không hiểu được kèm lỗi ngữ pháp cơ bản liên tục: chấm đúng khung Band 2.5–4.0 theo mức độ thực tế, không tự động đẩy lên 4.0 nếu chưa đạt các đặc điểm tích cực của Band 4.
+3. BẢO VỆ GIỌNG ĐỌC TỰ NHIÊN (NON-NATIVE ACCENT — CHUẨN IDP/BC): TUYỆT ĐỐI KHÔNG trừ điểm vì học sinh có accent Việt/non-native nhẹ nếu phát âm rõ ràng và người nghe dễ hiểu (accent nhẹ nhưng dễ hiểu hoàn toàn vẫn đạt Pronunciation 7.0–7.5+ bình thường). TUYỆT ĐỐI KHÔNG vin vào lỗi nhận diện của Web Speech API (STT) để trừ điểm phát âm; chỉ đánh giá dựa trên file Audio thật đính kèm. Chỉ gắn status='major' cho những từ phát âm sai âm vị/trọng âm làm người nghe thực sự khó hiểu hoặc hiểu nhầm sang từ khác.
+4. Mỗi tiêu chí (fluency, lexical, grammar, pronunciation) chấm từ 0.0 đến 9.0 (bước nhảy 0.5 hoặc 1.0). Overall = trung bình cộng 4 tiêu chí làm tròn đến 0.5 gần nhất (.25 -> .5, .75 -> tăng 1.0).
 `.trim();
 
 function computeIeltsOverall(scores, fallback = 0) {
@@ -1285,15 +1286,16 @@ function computeIeltsOverall(scores, fallback = 0) {
 
 // ==================== GEMINI GRADING (STRUCTURED IPA + DIFF) ====================
 async function callGeminiStructured(apiKey, parts) {
+  // Ưu tiên bản Flash chuẩn trước Flash Lite để phân tích âm vị Audio chính xác, tránh ảo giác lỗi
   const modelsQueue = [
+    'gemini-2.5-flash',
+    'gemini-3.5-flash',
+    'gemini-3.6-flash',
+    'gemini-3.7-flash',
+    'gemini-3.8-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-3.8-flash',
-    'gemini-3.7-flash',
-    'gemini-3.6-flash',
-    'gemini-3.5-flash',
-    'gemini-2.5-flash'
+    'gemini-2.5-flash-lite'
   ];
   let lastError = null;
   for (const model of modelsQueue) {
@@ -1323,14 +1325,14 @@ async function callGeminiStructured(apiKey, parts) {
 
 async function streamGeminiDirect(apiKey, parts, onChunk) {
   const modelsQueue = [
+    'gemini-2.5-flash',
+    'gemini-3.5-flash',
+    'gemini-3.6-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
     'gemini-2.5-flash-lite',
-    'gemini-3.8-flash',
     'gemini-3.7-flash',
-    'gemini-3.6-flash',
-    'gemini-3.5-flash',
-    'gemini-2.5-flash'
+    'gemini-3.8-flash'
   ];
   let lastError = null;
   for (const model of modelsQueue) {
@@ -1377,8 +1379,8 @@ window.startGrading = async () => {
   statusBar.innerHTML = "⏳ AI đang nghe file ghi âm, phân tích từng lỗi phát âm IPA & chấm điểm...";
 
   const hasAudioNote = base64Audio
-    ? "CÓ FILE AUDIO ĐÍNH KÈM: Hãy NGHE TRỰC TIẾP từng từ trong audio để bắt lỗi nuốt âm cuối (/s/, /z/, /t/, /d/, /ɪd/), sai nguyên âm, sai trọng âm, hoặc từ phát âm sai khiến STT nhận nhầm."
-    : "CHỈ CÓ TEXT (không có audio): Đánh giá ngữ pháp, từ vựng và đánh dấu các từ dễ phát âm sai bằng status='minor'.";
+    ? "CÓ FILE AUDIO ĐÍNH KÈM: Hãy NGHE TRỰC TIẾP file audio để đánh giá phát âm chính xác (âm cuối /s/, /z/, /t/, /d/, /ɪd/, nguyên âm, trọng âm, ngữ điệu). Bỏ qua mọi lỗi gõ/nhận diện sai của Transcript STT; chỉ chấm dựa trên âm thanh thật. Nếu học sinh nói rõ ràng, dễ hiểu dù còn accent Việt nhẹ thì vẫn đánh status='ok' và không trừ điểm oan."
+    : "CHỈ CÓ TEXT (không có audio): Đánh giá ngữ pháp, từ vựng; ghi rõ chưa có audio nên không đánh giá sâu Pronunciation, chỉ gợi ý các từ dễ đọc nhầm.";
 
   const prompt = `
 Bạn là Giám khảo IELTS Speaking & Chuyên gia Ngữ âm học (Phonetics). Xưng "Anh", gọi học sinh là "Em".

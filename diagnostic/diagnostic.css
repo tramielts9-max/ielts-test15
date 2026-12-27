@@ -1,0 +1,341 @@
+/* ==========================================================================
+   diagnostic/diagnostic.css
+   HỆ THỐNG GIAO DIỆN PHÒNG THI CHẨN ĐOÁN ĐỒNG BỘ DUOLINGO UNIFIED + DARK MODE
+   ========================================================================== */
+
+:root {
+  --diag-red: #8B1518;
+  --diag-red-dark: #5E0C0E;
+  --diag-green: #16A34A;
+  --diag-blue: #0284C7;
+  --diag-amber: #D97706;
+  --diag-border: #E8E2D8;
+  --diag-shadow: #D3CBC0;
+  --diag-surface: #FFFFFF;
+  --diag-subsurface: #FAF7F2;
+  --diag-text: #1E293B;
+  --diag-muted: #64748B;
+}
+
+/* ===== THANH TIẾN ĐỘ 2 TẦNG (TỔNG BÀI THI + TỪNG CÂU HỎI) ===== */
+.diag-progress-shell {
+  background: var(--diag-surface);
+  border: 2px solid var(--diag-border);
+  border-bottom: 4px solid var(--diag-shadow);
+  border-radius: 18px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+}
+
+.diag-overall-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.diag-overall-track {
+  flex: 1;
+  height: 12px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.diag-overall-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #16A34A, #22C55E);
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+
+.diag-stepper-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 2px 2px;
+}
+
+.diag-step-dot {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1.5px solid var(--diag-border);
+  border-bottom: 3px solid var(--diag-shadow);
+  background: var(--diag-subsurface);
+  color: var(--diag-text);
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.diag-step-dot:hover {
+  border-color: var(--diag-blue);
+  transform: translateY(-1px);
+}
+
+.diag-step-dot.is-answered {
+  background: #E0F2FE;
+  border-color: #38BDF8;
+  border-bottom-color: #0284C7;
+  color: #0369A1;
+}
+
+.diag-step-dot.is-correct {
+  background: #22C55E !important;
+  border-color: #16A34A !important;
+  border-bottom-color: #15803D !important;
+  color: #FFFFFF !important;
+}
+
+.diag-step-dot.is-wrong {
+  background: #EF4444 !important;
+  border-color: #DC2626 !important;
+  border-bottom-color: #991B1B !important;
+  color: #FFFFFF !important;
+}
+
+/* ===== ĐỒNG HỒ ĐẾM NGƯỢC & CHẠY XUỐNG ÂM (-01:25) ===== */
+.timer-badge.is-warning {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+  border-color: #F59E0B !important;
+}
+
+.timer-badge.is-overtime {
+  background: #FEE2E2 !important;
+  color: #DC2626 !important;
+  border-color: #EF4444 !important;
+  animation: diagPulseRed 1.4s infinite ease-in-out;
+}
+
+@keyframes diagPulseRed {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+}
+
+/* ===== CHẾ ĐỘ LỌC [CHỈ XEM CÂU SAI] ===== */
+body.diag-only-wrong .q-item-box[data-is-correct="true"] {
+  display: none !important;
+}
+
+/* ===== EXECUTIVE REPORT DASHBOARD ===== */
+.diag-exec-report {
+  background: var(--diag-surface);
+  border: 3px solid #059669;
+  border-bottom: 6px solid #047857;
+  border-radius: 24px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 10px 30px rgba(5, 150, 105, 0.12);
+}
+
+.diag-bar-row {
+  margin-bottom: 10px;
+}
+
+.diag-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-bottom: 4px;
+  color: var(--diag-text);
+}
+
+.diag-bar-track {
+  position: relative;
+  height: 12px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: visible;
+}
+
+.diag-bar-current {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.diag-bar-target-pin {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 18px;
+  background: #0F172A;
+  border-radius: 2px;
+}
+
+/* ===== GAME TUTORIAL PHÁ ĐỀ (SPLIT-SCREEN SPOTLIGHT) ===== */
+.boost-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999995;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.boost-modal-shell {
+  width: 100%;
+  max-width: 1280px;
+  height: 92vh;
+  background: var(--diag-surface);
+  border: 3px solid var(--diag-border);
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.boost-split-body {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px;
+  background: var(--diag-subsurface);
+}
+
+@media (max-width: 900px) {
+  .boost-split-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.boost-passage-pane,
+.boost-coach-pane {
+  background: var(--diag-surface);
+  border: 2px solid var(--diag-border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.boost-para {
+  padding: 8px 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  line-height: 1.8;
+  font-size: 14.5px;
+  transition: opacity 0.35s ease, background 0.35s ease, transform 0.35s ease;
+}
+
+.boost-para.is-dimmed {
+  opacity: 0.28;
+}
+
+.boost-para.is-spotlight {
+  opacity: 1;
+  background: #FFFBEB;
+  border-left: 5px solid #F59E0B;
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.18);
+}
+
+.boost-evidence-glow {
+  background: #FEF08A;
+  color: #713F12;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #FACC15;
+}
+
+.boost-anchor-pill {
+  display: inline-block;
+  background: #DBEAFE;
+  color: #1E40AF;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 900;
+}
+
+.boost-trap-pill {
+  display: inline-block;
+  background: #FEE2E2;
+  color: #991B1B;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 900;
+  text-decoration: underline wavy #EF4444;
+}
+
+/* ===== DARK MODE OVERRIDES FOR DIAGNOSTIC ===== */
+html.dark-theme {
+  --diag-surface: #131F24;
+  --diag-subsurface: #1A2B33;
+  --diag-border: #2B3E47;
+  --diag-shadow: #0B1317;
+  --diag-text: #F1F5F9;
+  --diag-muted: #94A3B8;
+}
+
+html.dark-theme .runner-header,
+html.dark-theme .exam-section-card,
+html.dark-theme .diag-progress-shell,
+html.dark-theme .diag-exec-report,
+html.dark-theme .boost-modal-shell,
+html.dark-theme .boost-passage-pane,
+html.dark-theme .boost-coach-pane {
+  background: #131F24 !important;
+  border-color: #2B3E47 !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark-theme .q-item-box,
+html.dark-theme .option-label,
+html.dark-theme .intake-pill-btn {
+  background: #1A2B33 !important;
+  border-color: #2E444F !important;
+  color: #F1F5F9 !important;
+}
+
+html.dark-theme .option-label:hover {
+  background: #203744 !important;
+  border-color: #38BDF8 !important;
+}
+
+html.dark-theme .diag-input,
+html.dark-theme .diag-textarea {
+  background: #0F191E !important;
+  border-color: #334E5B !important;
+  color: #F8FAFC !important;
+}
+
+html.dark-theme #diagLeftPane,
+html.dark-theme #listeningTranscriptContainer {
+  background: #131F24 !important;
+  color: #F1F5F9 !important;
+  border-color: #2B3E47 !important;
+}
+
+html.dark-theme .ielts-user-highlight {
+  background: #F59E0B !important;
+  color: #0F172A !important;
+  font-weight: 800;
+}
+
+html.dark-theme .boost-para.is-spotlight {
+  background: #292514 !important;
+  border-left-color: #FBBF24 !important;
+}
+
+html.dark-theme .boost-evidence-glow {
+  background: #F59E0B !important;
+  color: #0F172A !important;
+}

@@ -110,27 +110,38 @@ export class DiagGrammarEngine {
 
     this.questions.forEach((q, idx) => {
       this.initQuestionMetric(q.id, now);
+      const isFill = q.type === 'fill' || !Array.isArray(q.options) || q.options.length === 0;
+      const promptHtml = (q.prompt || q.question || '').replace(/\[blank\]/g, '<span style="display:inline-block; min-width:72px; border-bottom:2px dashed #059669; text-align:center; color:#059669; font-weight:900;">___</span>');
 
       html += `
-        <div class="q-item-box" id="box_${q.id}" style="background:#FAF7F2; border:2px solid #E8E2D8; border-radius:16px; padding:18px; margin-bottom:14px;">
+        <div class="q-item-box" id="box_${q.id}" data-skill="grammar" data-qid="${q.id}" style="background:#FAF7F2; border:2px solid #E8E2D8; border-radius:16px; padding:18px; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; gap:8px;">
             <b style="font-size:14.5px; color:#1E293B; line-height:1.5;">
-              Câu ${idx + 1}. ${q.prompt || q.question || ''}
+              Câu ${idx + 1}. ${promptHtml}
             </b>
-            ${q.topic ? `<span style="font-size:11.5px; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:6px; font-weight:800; white-space:nowrap;">${q.topic}</span>` : ''}
+            <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+              ${isFill ? `<span style="font-size:11px; background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:6px; font-weight:800;">Điền / Sửa lỗi</span>` : ''}
+              ${q.topic ? `<span style="font-size:11.5px; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:6px; font-weight:800; white-space:nowrap;">${q.topic}</span>` : ''}
+            </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-top:8px;">
-            ${(q.options || []).map(opt => {
-              const letter = opt.charAt(0);
-              return `
-                <label class="option-label" id="label_${q.id}_${letter}" onclick="window.diagGrammarEngine.recordChoice('${q.id}', '${letter}')">
-                  <input type="radio" name="ans_${q.id}" value="${letter}">
-                  <span>${opt}</span>
-                </label>
-              `;
-            }).join('')}
-          </div>
+          ${isFill ? `
+            <div style="margin-top:8px;">
+              <input type="text" class="diag-input" id="inp_g_${q.id}" placeholder="Gõ đáp án chuẩn vào đây..." oninput="window.diagGrammarEngine.recordChoice('${q.id}', this.value)" style="margin-top:0;">
+            </div>
+          ` : `
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-top:8px;">
+              ${(q.options || []).map(opt => {
+                const letter = opt.charAt(0);
+                return `
+                  <label class="option-label" id="label_${q.id}_${letter}" onclick="window.diagGrammarEngine.recordChoice('${q.id}', '${letter}')">
+                    <input type="radio" name="ans_${q.id}" value="${letter}">
+                    <span>${opt}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          `}
 
           <div id="fb_${q.id}" style="display:none; font-size:13px; font-weight:700; margin-top:10px; padding:10px 14px; border-radius:10px; line-height:1.6;"></div>
         </div>
@@ -246,6 +257,12 @@ export class DiagGrammarEngine {
       }
       m.chosenValues.push(val);
     }
+    if (window.diagTelemetry?.recordAnswerEvent) {
+      window.diagTelemetry.recordAnswerEvent('grammar', qId, this.userAnswers[qId]);
+    }
+    if (window.diagEngine?.updateProgressUI) {
+      window.diagEngine.updateProgressUI();
+    }
   }
 
   restoreUserInputsUI() {
@@ -260,17 +277,18 @@ export class DiagGrammarEngine {
   // =========================================================================
   // 4. CHẤM ĐIỂM CHUẨN XÁC
   // =========================================================================
-  evaluate() {
+  evaluate(overrideAnswers = null) {
+    const ansMap = overrideAnswers || this.userAnswers || {};
     let score = 0;
     const total = this.questions.length;
     const wrongList = [];
     const details = [];
 
     this.questions.forEach((q, idx) => {
-      const chosen = (this.userAnswers[q.id] || "").trim();
+      const chosen = (ansMap[q.id] || "").trim();
       let isCorrect = false;
 
-      if (q.type === 'choice' || q.options) {
+      if (q.type === 'choice' || (Array.isArray(q.options) && q.options.length > 0)) {
         const expected = (q.answer || "").trim().toUpperCase();
         isCorrect = chosen.toUpperCase() === expected;
       } else {
@@ -281,7 +299,7 @@ export class DiagGrammarEngine {
         for (const ans of answersList) {
           const cleanAns = ExerciseEngine.clean(ans);
           const strippedAns = ExerciseEngine.clean(ExerciseEngine.stripTargetStart(ans, q.targetStart || ""));
-          if (cleanUser === cleanAns || strippedUser === strippedAns || cleanUser === strippedAns || strippedUser === cleanAns) {
+          if (cleanUser && (cleanUser === cleanAns || strippedUser === strippedAns || cleanUser === strippedAns || strippedUser === cleanAns)) {
             isCorrect = true;
             break;
           }
@@ -290,13 +308,16 @@ export class DiagGrammarEngine {
 
       if (isCorrect) score++;
 
-      const expStr = q.type === 'choice' ? q.answer : (q.answers ? q.answers.join(' / ') : q.answer);
+      const expStr = (q.type === 'choice' || (Array.isArray(q.options) && q.options.length > 0))
+        ? q.answer
+        : (q.answers ? q.answers.join(' / ') : q.answer);
       const d = {
         num: q.num || idx + 1,
         questionId: q.id,
         userAnswer: chosen || "(Bỏ trống)",
         expectedAnswer: expStr,
         isCorrect: isCorrect,
+        grammarTag: q.grammarTag || "",
         topic: q.topic || "",
         explanation: q.explanation || ""
       };
@@ -313,7 +334,7 @@ export class DiagGrammarEngine {
       scorePercent: Math.round((score / (total || 1)) * 100),
       wrongList,
       details,
-      answersSnapshot: this.userAnswers
+      answersSnapshot: { ...ansMap }
     };
   }
 
@@ -331,6 +352,7 @@ export class DiagGrammarEngine {
       const inp = document.getElementById(`inp_g_${d.questionId}`);
 
       if (box) {
+        box.dataset.isCorrect = d.isCorrect ? 'true' : 'false';
         box.style.borderColor = d.isCorrect ? '#22C55E' : '#EF4444';
         box.style.background = d.isCorrect ? '#F0FDF4' : '#FEF2F2';
       }

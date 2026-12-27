@@ -126,18 +126,6 @@
     "file": "data/opinion-t2/21-opinion-urban-trees-vs-housing-t2.json"
   },
   {
-    "id": "01.22",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.22] Opinion - [05.10] Học đại học là quyền cơ bản và cần miễn phí vô điều kiện?",
-    "file": "data/opinion-t2/22-opinion-higher-ed-basic-right-t2.json"
-  },
-  {
-    "id": "01.23",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.23] Opinion - [04.10] Nhà nước nên chi trả 100% học phí cho mọi sinh viên?",
-    "file": "data/opinion-t2/23-opinion-government-pay-course-fees-t2.json"
-  },
-  {
     "id": "01.24",
     "type": "Opinion (Agree/Disagree)",
     "title": "[01.24] Opinion - [15.09] Nhà ở là quyền cơ bản, chính phủ phải cấp nhà miễn phí?",
@@ -179,217 +167,6 @@
     "title": "[01.30] Opinion - [14.08] Tăng tuổi lái xe tối thiểu là cách tốt nhất cải thiện an toàn?",
     "file": "data/opinion-t2/30-opinion-raise-driving-age-t2.json"
   },
-  {
-    "id": "01.31",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.31] Opinion - [11.08] Hầu hết vấn đề khẩn cấp chỉ giải quyết được qua hợp tác quốc tế?",
-    "file": "data/opinion-t2/31-opinion-international-cooperation-urgent-issues-t2.json"
-  },
-  {
-    "id": "01.32",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.32] Opinion - [02.08] Cha mẹ nên bị phạt nếu con cái vi phạm pháp luật?",
-    "file": "data/opinion-t2/32-opinion-punish-parents-for-children-crimes-t2.json"
-  },
-  {
-    "id": "01.33",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.33] Opinion - [30.07] Khi đến trường, thầy cô ảnh hưởng lớn hơn cha mẹ?",
-    "file": "data/opinion-t2/33-opinion-teachers-vs-parents-influence-t2.json"
-  },
-  {
-    "id": "01.34",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.34] Opinion - [29.07] Dùng điện thoại và máy tính khiến con người mất khả năng giao tiếp trực tiếp?",
-    "file": "data/opinion-t2/34-opinion-loss-face-to-face-communication-t2.json"
-  },
-  {
-    "id": "01.35",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.35] Opinion - [23.07] Chỉ có hành động của chính phủ mới giải quyết được khủng hoảng nhà ở?",
-    "file": "data/opinion-t2/35-opinion-only-government-solves-housing-crisis-t2.json"
-  },
-  {
-    "id": "01.36",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.36] Opinion - [20.07] Cá nhân không làm được gì cho môi trường, chỉ chính phủ và tập đoàn lớn?",
-    "file": "data/opinion-t2/36-opinion-individual-vs-corporate-environment-t2.json"
-  },
-  {
-    "id": "01.37",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.37] Opinion - [16.07] Xu hướng bắt chước lẫn nhau thể hiện rõ qua thời trang và tiêu dùng?",
-    "file": "data/opinion-t2/37-opinion-human-tendency-copy-fashion-t2.json"
-  },
-  {
-    "id": "01.38",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.38] Opinion - [14.07] Báo chí truyền thông nên đăng tải nhiều tin tức tích cực hơn?",
-    "file": "data/opinion-t2/38-opinion-media-report-good-news-t2.json"
-  },
-  {
-    "id": "01.39",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.39] Opinion - [13.07] Nên hạn chế các chuyến bay không cần thiết thay vì cấm ô tô?",
-    "file": "data/opinion-t2/39-opinion-discourage-flights-over-cars-t2.json"
-  },
-  {
-    "id": "01.40",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.40] Opinion - [05.07] Chi tiền phòng bệnh lối sống quan trọng hơn chi tiền chữa bệnh?",
-    "file": "data/opinion-t2/40-opinion-preventive-vs-curative-healthcare-t2.json"
-  },
-  {
-    "id": "01.41",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.41] Opinion - [03.06] Việc giết động vật lấy thịt hay làm đồ da là không còn cần thiết?",
-    "file": "data/opinion-t2/41-opinion-animals-food-products-obsolete-t2.json"
-  },
-  {
-    "id": "01.42",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.42] Opinion - [03.06] Bảo tàng chỉ nên trưng bày lịch sử dân tộc thay vì thế giới?",
-    "file": "data/opinion-t2/42-opinion-museums-national-vs-international-history-t2.json"
-  },
-  {
-    "id": "01.43",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.43] Opinion - [08.06] Không nên ép học sinh học ngoại ngữ nếu không có năng khiếu?",
-    "file": "data/opinion-t2/43-opinion-mandatory-foreign-languages-aptitude-t2.json"
-  },
-  {
-    "id": "01.44",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.44] Opinion - [11.06] Nên đầu tư tiền cho các môn khoa học nhiều hơn các môn khác?",
-    "file": "data/opinion-t2/44-opinion-invest-science-over-other-subjects-t2.json"
-  },
-  {
-    "id": "01.45",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.45] Opinion - [14.06] Mối quan hệ tốt giữa các quốc gia ngày nay quan trọng hơn bao giờ hết?",
-    "file": "data/opinion-t2/45-opinion-good-international-relations-importance-t2.json"
-  },
-  {
-    "id": "01.46",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.46] Opinion - [26.06] Giá trị lớn nhất của việc giàu có là cơ hội giúp đỡ người khác?",
-    "file": "data/opinion-t2/46-opinion-rich-opportunity-to-help-others-t2.json"
-  },
-  {
-    "id": "01.47",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.47] Opinion - [03.05] Không khả thi và vô ích khi phổ cập đại học cho toàn dân?",
-    "file": "data/opinion-t2/47-opinion-universal-higher-education-unfeasible-t2.json"
-  },
-  {
-    "id": "01.48",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.48] Opinion - [04.05] Sinh viên nên học đa dạng môn học thay vì chỉ một môn chuyên sâu?",
-    "file": "data/opinion-t2/48-opinion-study-range-of-subjects-at-university-t2.json"
-  },
-  {
-    "id": "01.49",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.49] Opinion - [06.05] Người trẻ tuổi làm lãnh đạo và giám đốc sẽ tốt hơn người lớn tuổi?",
-    "file": "data/opinion-t2/49-opinion-young-leaders-better-than-older-t2.json"
-  },
-  {
-    "id": "01.50",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.50] Opinion - [06.05] Bảo tàng thực tế sẽ biến mất vì mọi người xem tranh qua máy tính?",
-    "file": "data/opinion-t2/50-opinion-digital-museums-replace-physical-t2.json"
-  },
-  {
-    "id": "01.51",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.51] Opinion - [08.05] Kỹ năng xã hội quan trọng ngang ngửa bằng cấp chuyên môn khi tuyển dụng?",
-    "file": "data/opinion-t2/51-opinion-social-skills-vs-qualifications-hiring-t2.json"
-  },
-  {
-    "id": "01.52",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.52] Opinion - [17.05] Phụ nữ làm lãnh đạo trong doanh nghiệp và chính phủ tốt hơn nam giới?",
-    "file": "data/opinion-t2/52-opinion-women-make-better-leaders-than-men-t2.json"
-  },
-  {
-    "id": "01.53",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.53] Opinion - [17.05] Thói quen mua sắm phụ thuộc vào độ tuổi nhiều hơn các yếu tố khác?",
-    "file": "data/opinion-t2/53-opinion-shopping-habits-depend-on-age-group-t2.json"
-  },
-  {
-    "id": "01.54",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.54] Opinion - [25.05] Cách tốt nhất để có gia đình hạnh phúc là bắt cha mẹ học nuôi dạy con?",
-    "file": "data/opinion-t2/54-opinion-mandatory-parenting-courses-t2.json"
-  },
-  {
-    "id": "01.55",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.55] Opinion - [03.04] Trí thông minh là phẩm chất quan trọng nhất của người lãnh đạo?",
-    "file": "data/opinion-t2/55-opinion-intelligence-most-important-leadership-t2.json"
-  },
-  {
-    "id": "01.56",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.56] Opinion - [06.04] Bác sĩ và giáo viên nên được trả lương cao hơn ngôi sao giải trí?",
-    "file": "data/opinion-t2/56-opinion-doctors-teachers-paid-more-celebrities-t2.json"
-  },
-  {
-    "id": "01.57",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.57] Opinion - [07.04] Có nên cấm các cửa hàng bán đồ ăn thức uống gây hại sức khỏe?",
-    "file": "data/opinion-t2/57-opinion-ban-unhealthy-food-beverage-shops-t2.json"
-  },
-  {
-    "id": "01.58",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.58] Opinion - [13.04] Phỏng vấn không phải là cách đáng tin cậy để tuyển dụng nhân viên?",
-    "file": "data/opinion-t2/58-opinion-interviews-unreliable-recruitment-method-t2.json"
-  },
-  {
-    "id": "01.59",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.59] Opinion - [14.04] Giờ làm việc kéo dài mang lại kinh tế nhưng hủy hoại xã hội?",
-    "file": "data/opinion-t2/59-opinion-long-working-hours-social-consequences-t2.json"
-  },
-  {
-    "id": "01.60",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.60] Opinion - [28.04] Lối sống truyền thống của thế hệ trước không còn hữu ích cho giới trẻ?",
-    "file": "data/opinion-t2/60-opinion-traditional-ideas-useless-modern-youth-t2.json"
-  },
-  {
-    "id": "01.61",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.61] Opinion - [29.04] Giáo dục tốt hơn là giải pháp hiệu quả hơn việc tống tù tội phạm?",
-    "file": "data/opinion-t2/61-opinion-education-better-than-prison-reducing-crime-t2.json"
-  },
-  {
-    "id": "01.62",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.62] Opinion - [30.04] Không thể nào trở thành một 'khách du lịch có trách nhiệm'?",
-    "file": "data/opinion-t2/62-opinion-responsible-tourism-impossible-t2.json"
-  },
-  {
-    "id": "01.63",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.63] Opinion - [23.03] Internet là phát minh vĩ đại và quan trọng nhất lịch sử nhân loại?",
-    "file": "data/opinion-t2/63-opinion-internet-most-important-invention-t2.json"
-  },
-  {
-    "id": "01.64",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.64] Opinion - [25.02] Trò chơi điện tử trên thiết bị cầm tay gây hại cho cá nhân và xã hội?",
-    "file": "data/opinion-t2/64-opinion-portable-video-games-harmful-society-t2.json"
-  },
-  {
-    "id": "01.65",
-    "type": "Opinion (Agree/Disagree)",
-    "title": "[01.65] Opinion - [11.01] Sinh viên phải chịu 100% học phí vì đại học chỉ có lợi cho cá nhân họ?",
-    "file": "data/opinion-t2/65-opinion-students-pay-all-tuition-individual-benefit-t2.json"
-  },
-
   {
     "id": "02.01",
     "type": "Discuss Both Views",
@@ -473,12 +250,6 @@
     "type": "Discuss Both Views",
     "title": "[02.14] Discussion - [20.09] Dạy phân loại rác & tái chế: Trách nhiệm của Trường học hay Gia đình?",
     "file": "data/discussion-t2/14-discussion-teach-waste-recycling-home-vs-school-t2.json"
-  },
-  {
-    "id": "02.15",
-    "type": "Discuss Both Views",
-    "title": "[02.15] Discussion - [17.09] Tổ chức từ thiện: Chỉ giúp người trong nước hay viện trợ toàn cầu?",
-    "file": "data/discussion-t2/15-discussion-charity-aid-domestic-vs-international-t2.json"
   },
   {
     "id": "02.16",
@@ -570,43 +341,6 @@
     "title": "[02.30] Discussion - [08.02] Giảm thiểu bao bì nhựa: Trách nhiệm Siêu thị hay Quyết định Người tiêu dùng?",
     "file": "data/discussion-t2/30-discussion-reducing-packaging-supermarkets-vs-consumers-t2.json"
   },
-  {
-    "id": "02.31",
-    "type": "Discuss Both Views",
-    "title": "[02.31] Discussion - [15.02] Thể thao đồng đội (Bóng đá) hay Thể thao cá nhân (Bơi lội) tốt hơn?",
-    "file": "data/discussion-t2/31-discussion-team-sports-vs-individual-sports-benefits-t2.json"
-  },
-  {
-    "id": "02.32",
-    "type": "Discuss Both Views",
-    "title": "[02.32] Discussion - [22.02] Giảm tội phạm: Tăng án phạt tù hay tìm kiếm giải pháp cải tạo thay thế?",
-    "file": "data/discussion-t2/32-discussion-longer-prison-sentences-vs-alternative-reforms-t2.json"
-  },
-  {
-    "id": "02.33",
-    "type": "Discuss Both Views",
-    "title": "[02.33] Discussion - [24.02] Khí thải từ giao thông vận tải: Trách nhiệm Nhà nước hay Lối sống Cá nhân?",
-    "file": "data/discussion-t2/33-discussion-transport-pollution-government-vs-individual-duty-t2.json"
-  },
-  {
-    "id": "02.34",
-    "type": "Discuss Both Views",
-    "title": "[02.34] Discussion - [02.01] Đưa tin tức quốc tế thành môn học ở trường: Cần thiết hay Lãng phí giờ học?",
-    "file": "data/discussion-t2/34-discussion-international-news-school-subject-or-waste-t2.json"
-  },
-  {
-    "id": "02.35",
-    "type": "Discuss Both Views",
-    "title": "[02.35] Discussion - [10.01] Phụ nữ trong quân đội & cảnh sát: Bình đẳng tuyệt đối hay Không phù hợp thể lực?",
-    "file": "data/discussion-t2/35-discussion-women-in-police-military-roles-equality-t2.json"
-  },
-  {
-    "id": "02.36",
-    "type": "Discuss Both Views",
-    "title": "[02.36] Discussion - [14.01] Bác sĩ & giáo viên trẻ: Có nên bắt buộc về vùng nông thôn công tác vài năm?",
-    "file": "data/discussion-t2/36-discussion-mandatory-rural-service-doctors-teachers-t2.json"
-  },
-
   {
     "id": "03.01",
     "type": "Advantage & Disadvantage",
@@ -751,116 +485,294 @@
     "title": "[03.24] Outweigh - [15.03] Giới trẻ rời quê lên thành phố lớn tìm kiếm cơ hội học tập và việc làm?",
     "file": "data/advantage-disadvantage-t2/24-outweigh-rural-to-urban-youth-migration-t2.json"
   },
-
-  {
-    "id": "04.01",
-    "type": "Cause & Effect / Solution",
-    "title": "[04.01] Cause/Effect - [Mẫu] Tội phạm gia tăng dù pháp luật nghiêm khắc: Nguyên nhân & Hệ quả",
-    "file": "data/cause-solution-t2/01-cause-effect-crime-despite-harsh-laws-t2.json"
-  },
   {
     "id": "04.02",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.02] Cause/Solution - [28.07] Tù nhân tái phạm tội sau khi được thả: Nguyên nhân & Giải pháp",
     "file": "data/cause-solution-t2/02-cause-solution-prisoner-recidivism-rates-t2.json"
   },
   {
     "id": "04.03",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.03] Cause/Solution - [07.07] Nhu cầu lương thực toàn cầu tăng vọt: Nguyên nhân & Biện pháp",
     "file": "data/cause-solution-t2/03-cause-solution-global-food-demand-supply-t2.json"
   },
   {
     "id": "04.04",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.04] Cause/Solution - [06.07] Sinh viên thấy học đại học khó hơn thời phổ thông: Lý do & Giải pháp",
     "file": "data/cause-solution-t2/04-cause-solution-academic-difficulties-higher-education-t2.json"
   },
   {
     "id": "04.05",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.05] Problem/Solution - [02.06] Thách thức mà giới trẻ gặp phải khi sống ở đô thị lớn và Cách tháo gỡ",
     "file": "data/cause-solution-t2/05-problem-solution-youth-problems-living-in-cities-t2.json"
   },
   {
     "id": "04.06",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.06] Cause/Solution - [15.06] Khó khăn khi chăm sóc người già trong gia đình: Lý do & Biện pháp",
     "file": "data/cause-solution-t2/06-cause-solution-caring-for-elderly-relatives-busy-lives-t2.json"
   },
   {
     "id": "04.07",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.07] Problem/Solution - [21.06] Khó khăn để đạt được cân bằng công việc - cuộc sống & Giải pháp",
     "file": "data/cause-solution-t2/07-problem-solution-achieving-work-life-balance-t2.json"
   },
   {
-    "id": "04.08",
-    "type": "Cause & Effect / Solution",
-    "title": "[04.08] Cause/Effect - [03.05] Xu hướng sống xa gia đình của người lao động: Nguyên nhân & Tác động",
-    "file": "data/cause-solution-t2/08-cause-effect-living-away-from-family-members-t2.json"
-  },
-  {
     "id": "04.09",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.09] Cause/Solution - [08.05] Trẻ vị thành niên phạm tội ngày càng nhiều: Nguyên nhân & Hình phạt",
     "file": "data/cause-solution-t2/09-cause-solution-juvenile-delinquency-punishment-methods-t2.json"
   },
   {
-    "id": "04.10",
-    "type": "Cause & Effect / Solution",
-    "title": "[04.10] Direct Effects - [12.05] Gia tăng dân số trẻ dưới 15 tuổi: Hệ quả hiện tại và Tương lai",
-    "file": "data/cause-solution-t2/10-effects-surge-in-child-population-under-15-t2.json"
-  },
-  {
-    "id": "04.11",
-    "type": "Cause & Effect / Solution",
-    "title": "[04.11] Cause/Effect - [12.05] Xu hướng sinh con muộn: Lý do & Ảnh hưởng đến gia đình, xã hội",
-    "file": "data/cause-solution-t2/11-cause-effect-delayed-parenthood-society-family-t2.json"
-  },
-  {
     "id": "04.12",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.12] Cause/Solution - [04.04] Động thực vật tuyệt chủng do con người: Nguyên nhân & Biện pháp",
     "file": "data/cause-solution-t2/12-cause-solution-species-extinction-human-activity-t2.json"
   },
   {
     "id": "04.13",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.13] Cause/Solution - [09.04] Suy giảm số lượng động thực vật hoang dã: Lý do & Cách khắc phục",
     "file": "data/cause-solution-t2/13-cause-solution-declining-wild-flora-fauna-populations-t2.json"
   },
   {
     "id": "04.14",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.14] Cause/Solution - [14.04] Giới trẻ hiểu ngôi sao pop hơn nhân vật lịch sử nước nhà: Tại sao & Giải pháp",
     "file": "data/cause-solution-t2/14-cause-solution-youth-know-celebrities-over-history-t2.json"
   },
   {
     "id": "04.15",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.15] Cause/Solution - [17.03] Trẻ em mất tập trung chú ý khi học ở trường: Nguyên nhân & Giải pháp",
     "file": "data/cause-solution-t2/15-cause-solution-children-lack-of-focus-in-schools-t2.json"
   },
   {
-    "id": "04.16",
-    "type": "Cause & Effect / Solution",
-    "title": "[04.16] Cause/Effect - [13.02] Con người ngày càng ít dành thời gian ở nhà: Nguyên nhân & Hệ quả",
-    "file": "data/cause-solution-t2/16-cause-effect-people-spending-less-time-at-home-t2.json"
-  },
-  {
     "id": "04.17",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.17] Cause/Solution - [11.01] Rác thải bao bì thực phẩm gia đình ngày càng tăng: Lý do & Biện pháp",
     "file": "data/cause-solution-t2/17-cause-solution-escalating-household-packaging-waste-t2.json"
   },
   {
     "id": "04.18",
-    "type": "Cause & Effect / Solution",
+    "type": "Problem & Solution",
     "title": "[04.18] Cause/Solution - [25.01] Giới trẻ ngày càng ít tương tác với người lớn tuổi: Lý do & Cách cải thiện",
     "file": "data/cause-solution-t2/18-cause-solution-declining-interaction-young-and-elderly-t2.json"
   },
-
+  {
+    "id": "04.19",
+    "type": "Problem & Solution",
+    "title": "[04.19] Problem/Solution - [Transport] Ùn tắc giao thông nghiêm trọng tại các siêu đô thị",
+    "file": "data/problem-solution-t2/19-ps-urban-traffic-congestion-t2.json"
+  },
+  {
+    "id": "04.20",
+    "type": "Problem & Solution",
+    "title": "[04.20] Problem/Solution - [Environment] Ô nhiễm rác thải nhựa đại dương & Biện pháp giảm thiểu",
+    "file": "data/problem-solution-t2/20-ps-plastic-ocean-pollution-t2.json"
+  },
+  {
+    "id": "04.21",
+    "type": "Problem & Solution",
+    "title": "[04.21] Problem/Solution - [Economy/Work] Sinh viên tốt nghiệp đại học khó tìm việc làm phù hợp",
+    "file": "data/problem-solution-t2/21-ps-youth-unemployment-graduates-t2.json"
+  },
+  {
+    "id": "04.22",
+    "type": "Problem & Solution",
+    "title": "[04.22] Problem/Solution - [Urbanization] Giá nhà ở đô thị tăng vọt vượt khả năng chi trả",
+    "file": "data/problem-solution-t2/22-ps-housing-affordability-cities-t2.json"
+  },
+  {
+    "id": "04.23",
+    "type": "Problem & Solution",
+    "title": "[04.23] Problem/Solution - [Media/Tech] Tin giả lan tràn trên mạng xã hội & Cách kiểm soát",
+    "file": "data/problem-solution-t2/23-ps-misinformation-social-media-t2.json"
+  },
+  {
+    "id": "04.24",
+    "type": "Problem & Solution",
+    "title": "[04.24] Problem/Solution - [Health] Lối sống ít vận động và béo phì gia tăng ở mọi lứa tuổi",
+    "file": "data/problem-solution-t2/24-ps-sedentary-lifestyle-obesity-t2.json"
+  },
+  {
+    "id": "04.25",
+    "type": "Problem & Solution",
+    "title": "[04.25] Problem/Solution - [Culture/Tourism] Du lịch quá tải tàn phá di tích lịch sử và đời sống bản địa",
+    "file": "data/problem-solution-t2/25-ps-overtourism-historic-sites-t2.json"
+  },
+  {
+    "id": "04.26",
+    "type": "Problem & Solution",
+    "title": "[04.26] Problem/Solution - [Education] Thiếu hụt giáo viên chất lượng tại các trường công lập",
+    "file": "data/problem-solution-t2/26-ps-teacher-shortage-schools-t2.json"
+  },
+  {
+    "id": "04.27",
+    "type": "Problem & Solution",
+    "title": "[04.27] Problem/Solution - [Technology/Crime] Lừa đảo trực tuyến và tội phạm mạng nhắm vào người dùng",
+    "file": "data/problem-solution-t2/27-ps-cybercrime-online-scams-t2.json"
+  },
+  {
+    "id": "04.28",
+    "type": "Problem & Solution",
+    "title": "[04.28] Problem/Solution - [Environment/Society] Lãng phí thực phẩm quy mô lớn ở siêu thị và hộ gia đình",
+    "file": "data/problem-solution-t2/28-ps-food-waste-supermarkets-t2.json"
+  },
+  {
+    "id": "04.29",
+    "type": "Problem & Solution",
+    "title": "[04.29] Problem/Solution - [Urbanization/Health] Ô nhiễm tiếng ồn ngày càng tăng ở khu dân cư đô thị",
+    "file": "data/problem-solution-t2/29-ps-noise-pollution-cities-t2.json"
+  },
+  {
+    "id": "04.30",
+    "type": "Problem & Solution",
+    "title": "[04.30] Problem/Solution - [Culture] Nguy cơ biến mất của hàng trăm ngôn ngữ thiểu số trên thế giới",
+    "file": "data/problem-solution-t2/30-ps-endangered-languages-loss-t2.json"
+  },
+  {
+    "id": "04.01",
+    "type": "Cause & Effect",
+    "title": "[04.01] Cause/Effect - [Mẫu] Tội phạm gia tăng dù pháp luật nghiêm khắc: Nguyên nhân & Hệ quả",
+    "file": "data/cause-solution-t2/01-cause-effect-crime-despite-harsh-laws-t2.json"
+  },
+  {
+    "id": "04.08",
+    "type": "Cause & Effect",
+    "title": "[04.08] Cause/Effect - [03.05] Xu hướng sống xa gia đình của người lao động: Nguyên nhân & Tác động",
+    "file": "data/cause-solution-t2/08-cause-effect-living-away-from-family-members-t2.json"
+  },
+  {
+    "id": "04.10",
+    "type": "Cause & Effect",
+    "title": "[04.10] Direct Effects - [12.05] Gia tăng dân số trẻ dưới 15 tuổi: Hệ quả hiện tại và Tương lai",
+    "file": "data/cause-solution-t2/10-effects-surge-in-child-population-under-15-t2.json"
+  },
+  {
+    "id": "04.11",
+    "type": "Cause & Effect",
+    "title": "[04.11] Cause/Effect - [12.05] Xu hướng sinh con muộn: Lý do & Ảnh hưởng đến gia đình, xã hội",
+    "file": "data/cause-solution-t2/11-cause-effect-delayed-parenthood-society-family-t2.json"
+  },
+  {
+    "id": "04.16",
+    "type": "Cause & Effect",
+    "title": "[04.16] Cause/Effect - [13.02] Con người ngày càng ít dành thời gian ở nhà: Nguyên nhân & Hệ quả",
+    "file": "data/cause-solution-t2/16-cause-effect-people-spending-less-time-at-home-t2.json"
+  },
+  {
+    "id": "05.01",
+    "type": "Cause & Effect",
+    "title": "[05.01] Cause/Effect - [Work] Xu hướng làm việc từ xa (Remote Work) bùng nổ: Nguyên nhân & Tác động",
+    "file": "data/cause-effect-t2/01-ce-remote-work-trend-t2.json"
+  },
+  {
+    "id": "05.02",
+    "type": "Cause & Effect",
+    "title": "[05.02] Cause/Effect - [Urbanization] Làn sóng người trẻ rời nông thôn lên thành phố: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/02-ce-rural-to-urban-migration-t2.json"
+  },
+  {
+    "id": "05.03",
+    "type": "Cause & Effect",
+    "title": "[05.03] Cause/Effect - [Society/Demographics] Già hóa dân số tại nhiều quốc gia: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/03-ce-ageing-population-society-t2.json"
+  },
+  {
+    "id": "05.04",
+    "type": "Cause & Effect",
+    "title": "[05.04] Cause/Effect - [Environment/Economy] Thời trang nhanh (Fast Fashion) lên ngôi: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/04-ce-fast-fashion-consumption-t2.json"
+  },
+  {
+    "id": "05.05",
+    "type": "Cause & Effect",
+    "title": "[05.05] Cause/Effect - [Technology/Work] Trí tuệ nhân tạo (AI) thay thế nhiều công việc: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/05-ce-ai-automation-workplace-t2.json"
+  },
+  {
+    "id": "05.06",
+    "type": "Cause & Effect",
+    "title": "[05.06] Cause/Effect - [Media/Youth] Giới trẻ nghiện video ngắn (TikTok/Reels): Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/06-ce-short-form-video-attention-t2.json"
+  },
+  {
+    "id": "05.07",
+    "type": "Cause & Effect",
+    "title": "[05.07] Cause/Effect - [Economy/Tech] Xã hội không tiền mặt (Cashless Society): Nguyên nhân & Tác động",
+    "file": "data/cause-effect-t2/07-ce-cashless-society-transition-t2.json"
+  },
+  {
+    "id": "05.08",
+    "type": "Cause & Effect",
+    "title": "[05.08] Cause/Effect - [Economy/Urbanization] Mua sắm trực tuyến thay thế cửa hàng truyền thống: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/08-ce-online-shopping-high-streets-t2.json"
+  },
+  {
+    "id": "05.09",
+    "type": "Cause & Effect",
+    "title": "[05.09] Cause/Effect - [Education/Health] Áp lực học tập và thi cử nặng nề ở học sinh: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/09-ce-academic-pressure-teenagers-t2.json"
+  },
+  {
+    "id": "05.10",
+    "type": "Cause & Effect",
+    "title": "[05.10] Cause/Effect - [Health/Society] Thực phẩm chế biến sẵn thay thế bữa cơm gia đình: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/10-ce-processed-fast-food-diets-t2.json"
+  },
+  {
+    "id": "05.11",
+    "type": "Cause & Effect",
+    "title": "[05.11] Cause/Effect - [Education/Culture] Người dân ngày càng ít đọc sách giấy: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/11-ce-decline-reading-books-t2.json"
+  },
+  {
+    "id": "05.12",
+    "type": "Cause & Effect",
+    "title": "[05.12] Cause/Effect - [Transport/Environment] Tỷ lệ sở hữu ô tô cá nhân tăng mạnh: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/12-ce-private-car-ownership-rise-t2.json"
+  },
+  {
+    "id": "05.13",
+    "type": "Cause & Effect",
+    "title": "[05.13] Cause/Effect - [Society] Ngày càng nhiều người chọn sống một mình: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/13-ce-living-alone-trend-t2.json"
+  },
+  {
+    "id": "05.14",
+    "type": "Cause & Effect",
+    "title": "[05.14] Cause/Effect - [Environment] Thời tiết cực đoan xảy ra dày đặc hơn: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/14-ce-climate-change-extreme-weather-t2.json"
+  },
+  {
+    "id": "05.15",
+    "type": "Cause & Effect",
+    "title": "[05.15] Cause/Effect - [Education/Culture] Làn sóng du học nước ngoài gia tăng mạnh: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/15-ce-studying-abroad-boom-t2.json"
+  },
+  {
+    "id": "05.16",
+    "type": "Cause & Effect",
+    "title": "[05.16] Cause/Effect - [Media/Youth] Văn hóa thần tượng KOLs / Người có sức ảnh hưởng: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/16-ce-celebrity-influencer-culture-t2.json"
+  },
+  {
+    "id": "05.17",
+    "type": "Cause & Effect",
+    "title": "[05.17] Cause/Effect - [Work/Economy] Xu hướng nhảy việc liên tục của nhân sự trẻ: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/17-ce-frequent-job-hopping-t2.json"
+  },
+  {
+    "id": "05.18",
+    "type": "Cause & Effect",
+    "title": "[05.18] Cause/Effect - [Culture] Toàn cầu hóa làm các thành phố và văn hóa trở nên giống nhau: Nguyên nhân & Hệ quả",
+    "file": "data/cause-effect-t2/18-ce-globalization-local-cultures-t2.json"
+  },
   {
     "id": "05.01",
     "type": "Two-part Questions",

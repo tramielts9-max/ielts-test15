@@ -6,6 +6,7 @@ import '../../js/auth-lock.js';
 import { CONFIG } from '../../js/config.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { stateManager } from '../../js/state.js';
+import { FirebaseSync } from '../../js/firebase-sync.js';
 import { TestTimer } from '../../js/timer.js';
 import { initHighlighting } from '../../js/highlight.js';
 import { initResizer } from '../../js/resizer.js';
@@ -187,22 +188,32 @@ export async function initListeningApp() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const attemptId = urlParams.get('attemptId');
-  const emailParam = urlParams.get('email');
+  const emailParam = (urlParams.get('email') || stateManager.getUser().email || '').trim().toLowerCase();
 
-  if (attemptId && emailParam && CONFIG.DRIVE_STORAGE_URL) {
-    try {
-      const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "get_single_attempt", email: emailParam, attemptId: attemptId })
-      });
-      const data = await res.json();
-      if (data?.attempt) {
-        restoreReviewMode(data.attempt, timer, evaluator);
-        return;
+  if (attemptId) {
+    let foundAttempt = null;
+    if (emailParam) {
+      foundAttempt = await FirebaseSync.getAttemptById(emailParam, attemptId);
+    }
+    if (!foundAttempt) {
+      foundAttempt = stateManager.getLocalHistory().find(a => a.id === attemptId) || null;
+    }
+    if (!foundAttempt && emailParam && CONFIG.DRIVE_STORAGE_URL) {
+      try {
+        const res = await fetch(CONFIG.DRIVE_STORAGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "get_single_attempt", email: emailParam, attemptId: attemptId })
+        });
+        const data = await res.json();
+        if (data?.attempt) foundAttempt = data.attempt;
+      } catch (e) {
+        console.warn("Không thể tải bài làm từ Drive:", e);
       }
-    } catch (e) {
-      console.warn("Không thể tải bài làm từ Cloud:", e);
+    }
+    if (foundAttempt) {
+      restoreReviewMode(foundAttempt, timer, evaluator);
+      return;
     }
   }
 
@@ -319,6 +330,12 @@ function restoreReviewMode(attempt, timer, evaluator) {
       if (el) { el.value = val; el.disabled = true; }
     });
   }
+  if (attempt.dropzones && window.restoreDropzoneAnswer) {
+    Object.entries(attempt.dropzones).forEach(([qId, key]) => {
+      if (key) window.restoreDropzoneAnswer(qId, key);
+    });
+  }
+  if (window.restoreAllChooseTwoVisuals) window.restoreAllChooseTwoVisuals();
   if (attempt.thoughts) {
     Object.entries(attempt.thoughts).forEach(([id, val]) => {
       const el = document.getElementById(id);

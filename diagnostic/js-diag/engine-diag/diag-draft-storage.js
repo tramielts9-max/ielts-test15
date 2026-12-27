@@ -9,6 +9,7 @@
  */
 
 import { diagGrammarEngine } from '../diag-grammar.js';
+import { diagVocabEngine } from '../diag-vocab.js';
 import { diagListeningEngine } from '../diag-listening.js';
 import { diagReadingEngine } from '../diag-reading.js';
 import { diagWritingEngine } from '../diag-writing.js';
@@ -68,6 +69,7 @@ export class DiagDraftStorage {
         isSnapshotTaken: isSnapshotTaken,
         snapshotOfficialData: snapshotOfficialData,
         grammarAnswers: diagGrammarEngine?.userAnswers || {},
+        vocabAnswers: diagVocabEngine?.userAnswers || {},
         listeningAnswers: diagListeningEngine?.userAnswers || {},
         readingAnswers: diagReadingEngine?.userAnswers || {},
         writingAnswers: diagWritingEngine?.userAnswers || {},
@@ -111,6 +113,14 @@ export class DiagDraftStorage {
         diagGrammarEngine.userAnswers = draft.grammarAnswers;
         if (typeof diagGrammarEngine.restoreUserInputsUI === 'function') {
           diagGrammarEngine.restoreUserInputsUI();
+        }
+      }
+
+      // 2B. Phục hồi đáp án Từ vựng
+      if (draft.vocabAnswers && diagVocabEngine) {
+        diagVocabEngine.userAnswers = draft.vocabAnswers;
+        if (typeof diagVocabEngine.restoreUserInputsUI === 'function') {
+          diagVocabEngine.restoreUserInputsUI();
         }
       }
 
@@ -179,6 +189,7 @@ export class DiagDraftStorage {
       timerSeconds: currentSeconds,
       timeSpent: `${Math.round(currentSeconds / 60)} phút`,
       grammarAnswers: diagGrammarEngine?.userAnswers || {},
+      vocabAnswers: diagVocabEngine?.userAnswers || {},
       listeningAnswers: diagListeningEngine?.userAnswers || {},
       readingAnswers: diagReadingEngine?.userAnswers || {},
       writingSnapshot: (diagWritingEngine && typeof diagWritingEngine.getWritingSubmissionData === 'function')

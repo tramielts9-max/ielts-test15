@@ -17,7 +17,7 @@ export const HOMEWORK_FORM_CATEGORIES = [
   { key: 'reading', icon: '📖', label: 'Reading', pickerSkill: 'reading', pickerPack: 'reading_cam', placeholder: 'VD: Cam 21 Test 1 Passage 1, gạch chân keyword...' },
   { key: 'listening', icon: '🎧', label: 'Listening', pickerSkill: 'listening', pickerPack: 'listening_all', placeholder: 'VD: Cam 20 Test 2 Part 1-2, nghe chép chính tả...' },
   { key: 'grammar', icon: '📐', label: 'Ngữ pháp (Grammar)', pickerSkill: 'grammar', pickerPack: 'grammar_all', placeholder: 'VD: Ôn thì Hiện tại hoàn thành + làm bài tập...' },
-  { key: 'theory', icon: '🎬', label: 'Video Lý thuyết', pickerSkill: 'theory', pickerPack: 'theory_videos', placeholder: 'VD: Xem video chiến thuật T/F/NG và ghi chú...' },
+  { key: 'theory', icon: '🎧', label: 'Nghe giảng', pickerSkill: 'theory', pickerPack: 'theory_videos', placeholder: 'VD: Nghe giảng chiến thuật T/F/NG và ghi chú...' },
   { key: 'writing', icon: '✍️', label: 'Writing', pickerSkill: 'writing_t2', pickerPack: 'writing_t2', placeholder: 'VD: Viết dàn ý + Body 1 đề Task 2...' },
   { key: 'speaking', icon: '🗣️', label: 'Speaking', pickerSkill: 'speaking', pickerPack: 'speaking_all', placeholder: 'VD: Quay video trả lời 4 câu Part 1...' },
   { key: 'other', icon: '📦', label: 'Bài ngoài web / Khác', pickerSkill: 'pre_ielts', pickerPack: 'pre_ielts', placeholder: 'VD: Bài thử nghiệm PDF thầy gửi, video YouTube dài...' }
@@ -239,29 +239,41 @@ export class UILiveClassHub {
     this.context.smartPicker.openModalWithCallback(
       cat.pickerSkill,
       cat.pickerPack,
-      `Chọn bài cho mục ${cat.icon} ${cat.label}`,
-      (pickedNode) => {
+      `Chọn 1 hoặc nhiều bài cho mục ${cat.icon} ${cat.label} (hỗ trợ Chọn cả Full Đề)`,
+      (pickedInput) => {
+        const pickedList = Array.isArray(pickedInput) ? pickedInput : (pickedInput ? [pickedInput] : []);
+        if (pickedList.length === 0) return;
         const roadmap = this.context.getSavedRoadmap(email);
         const active = roadmap?.active_session;
         if (!active) return;
         const items = Array.isArray(active.hwDraft?.items) ? [...active.hwDraft.items] : [];
-        items.push({
-          id: `HWI_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          category: categoryKey,
-          mode: 'web',
-          nodeId: pickedNode.id || '',
-          title: pickedNode.title || pickedNode.id || 'Bài tập trên web',
-          url: pickedNode.url || '',
-          detail: '',
-          routeType: 'forward',
-          routeReason: ''
+        const existingIds = new Set(items.map(it => it.nodeId).filter(Boolean));
+        let addedCount = 0;
+        pickedList.forEach((pickedNode) => {
+          if (pickedNode.id && existingIds.has(pickedNode.id)) return;
+          existingIds.add(pickedNode.id);
+          items.push({
+            id: `HWI_${Date.now()}_${Math.random().toString(36).slice(2, 5)}_${addedCount}`,
+            category: categoryKey,
+            mode: 'web',
+            nodeId: pickedNode.id || '',
+            title: pickedNode.title || pickedNode.id || 'Bài tập trên web',
+            url: pickedNode.url || '',
+            detail: '',
+            routeType: 'forward',
+            routeReason: ''
+          });
+          addedCount++;
         });
         this.context.updateActiveLiveSessionDraft(email, {
           hwDraft: { ...(active.hwDraft || {}), noHomework: false, items }
         });
-        showToast(`✅ Đã thêm "${pickedNode.title}" vào mục ${cat.label}`);
+        showToast(addedCount > 1
+          ? `✅ Đã thêm ${addedCount} bài vào mục ${cat.label}!`
+          : `✅ Đã thêm "${pickedList[0].title}" vào mục ${cat.label}`);
         this.context.render();
       },
+      true,
       true
     );
   }
@@ -548,6 +560,18 @@ export class UILiveClassHub {
     } catch (e) {
       return `parent-report.html?email=${encodeURIComponent(email)}${cycleId ? `&cycle=${encodeURIComponent(cycleId)}` : ''}`;
     }
+  }
+
+  openLatestCycleReceipt(email, cycleId = '') {
+    const roadmap = this.context.getSavedRoadmap(email);
+    const normalized = LiveSessionStore.normalizeStudentRoadmap(roadmap, email);
+    const cycles = Array.isArray(normalized?.live_cycles) ? normalized.live_cycles : [];
+    const targetCycle = cycleId ? cycles.find(c => c.cycleId === cycleId) : cycles[0];
+    if (!targetCycle) {
+      showToast('⚠️ Chưa có buổi học nào được chốt để xuất phiếu ảnh.');
+      return;
+    }
+    this.showSessionReceiptModal(email, targetCycle);
   }
 
   getReceiptSnapshot(email, cycle) {
@@ -1524,6 +1548,11 @@ export class UILiveClassHub {
             ${!active && hasWeeklySchedule ? `
               <button type="button" data-keep-color onclick="window.curriculumUI.liveClassHub.handleStartSession('${email}')" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:10px 18px; border-radius:13px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;">
                 ▶ Bắt đầu buổi học
+              </button>
+            ` : ''}
+            ${(normalized?.live_cycles || []).length > 0 ? `
+              <button type="button" onclick="window.curriculumUI.liveClassHub.openLatestCycleReceipt('${email}')" style="background:var(--bg-card, #FFFFFF); color:#1899D6; border:2px solid #84D8FF; border-bottom:4px solid #1CB0F6; padding:9px 14px; border-radius:13px; font-weight:900; font-size:13px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px;" title="Xuất lại ảnh PNG hoặc Copy Zalo mới nhất sau khi chỉnh sửa">
+                📸 Xuất ảnh / Zalo
               </button>
             ` : ''}
             <details style="position:relative;">

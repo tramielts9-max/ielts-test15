@@ -328,6 +328,16 @@
     <div id="scoreBadge" style="display:none; background:#DCFCE7; color:#166534; border:1.5px solid #86EFAC; padding:6px 14px; border-radius:12px; font-weight:900; font-size:14px;">
       Điểm số: <span id="scoreText">0/10</span>
     </div>
+
+    <button type="button" id="btnTopSaveDraft" class="duo-btn duo-btn-outline-blue" style="padding:7px 12px; font-size:12.5px;" onclick="window.collectAndSaveListeningState && window.collectAndSaveListeningState(); window.showToast && window.showToast('💾 Đã lưu nháp bài Listening!');">
+      💾 Lưu nháp
+    </button>
+    <button type="button" id="btnTopSavePost" class="duo-btn duo-btn-green" style="display:none; padding:7px 12px; font-size:12.5px;">
+      💾 Lưu bản sau sửa
+    </button>
+    <button type="button" id="btnTopResetTest" class="duo-btn duo-btn-red" style="padding:7px 12px; font-size:12.5px;" onclick="if(confirm('⚠️ Xóa hết đáp án để làm lại bài nghe này?')){ window.stateManager && window.stateManager.clearProgress(); window.location.href = window.location.pathname + window.location.search; }">
+      🔄 Làm lại
+    </button>
   </div>
 </div>
 

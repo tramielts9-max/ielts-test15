@@ -465,90 +465,121 @@ export class DiagWritingEngine {
       // Gọi hàm AI đã nâng cấp với công thức chuẩn (T1*1 + T2*2)/3
       const result = await diagAIService.evaluateWritingDiagnostic(testId, promptCtx, sub.task1Text, sub.task2Text);
 
-      // CẢNH BÁO ĐỎ ĐỐI XỨNG CẢ 2 ĐẦU NẾU HỌC SINH BỎ TRỐNG 1 TRONG 2 TASK
-      let taskWarningHtml = '';
-      if (sub.task1Words === 0 && sub.task2Words > 0) {
-        taskWarningHtml = `
-          <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
-            ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống hoàn toàn Task 1 (0 từ). Theo quy chế IELTS, Task 1 chiếm 1/3 tổng số điểm viết. Việc bỏ trống Task 1 đã kéo tụt điểm tổng Writing xuống còn <b>Band ${result.overallBand}</b> dù Task 2 làm tốt!
-          </div>
-        `;
-      } else if (sub.task2Words === 0 && sub.task1Words > 0) {
-        taskWarningHtml = `
-          <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
-            ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống hoàn toàn Task 2 (0 từ). Theo quy chế IELTS, Task 2 chiếm 2/3 tổng số điểm viết. Việc bỏ trống Task 2 đã kéo tụt điểm tổng Writing xuống còn <b>Band ${result.overallBand}</b> dù Task 1 làm tốt!
-          </div>
-        `;
-      }
-
-      streamBox.innerHTML = `
-        ${taskWarningHtml}
-
-        <!-- 3 THẺ ĐIỂM CHI TIẾT THEO HỆ SỐ CHUẨN QUỐC TẾ -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px;">
-          <div style="background:${sub.task1Words === 0 ? '#FEF2F2' : '#EFF6FF'}; border:2px solid ${sub.task1Words === 0 ? '#FCA5A5' : '#93C5FD'}; padding:12px; border-radius:12px; text-align:center;">
-            <div style="font-size:11.5px; font-weight:900; color:${sub.task1Words === 0 ? '#DC2626' : '#1E40AF'}; text-transform:uppercase;">TASK 1 (Hệ số 1)</div>
-            <b style="font-size:22px; color:${sub.task1Words === 0 ? '#DC2626' : '#2563EB'};">Band ${result.task1Band || result.overallBand}</b>
-            <div style="font-size:11.5px; color:#64748B; font-weight:700;">(${sub.task1Words} từ)</div>
-          </div>
-
-          <div style="background:${sub.task2Words === 0 ? '#FEF2F2' : '#F5F3FF'}; border:2px solid ${sub.task2Words === 0 ? '#FCA5A5' : '#DDD6FE'}; padding:12px; border-radius:12px; text-align:center;">
-            <div style="font-size:11.5px; font-weight:900; color:${sub.task2Words === 0 ? '#DC2626' : '#6D28D9'}; text-transform:uppercase;">TASK 2 (Hệ số 2)</div>
-            <b style="font-size:22px; color:${sub.task2Words === 0 ? '#DC2626' : '#7C3AED'};">Band ${result.task2Band || '0.0'}</b>
-            <div style="font-size:11.5px; color:#64748B; font-weight:700;">(${sub.task2Words} từ)</div>
-          </div>
-
-          <div style="background:#ECFDF5; border:2.5px solid #10B981; padding:12px; border-radius:12px; text-align:center; box-shadow:0 4px 12px rgba(16, 185, 129, 0.15);">
-            <div style="font-size:11.5px; font-weight:900; color:#065F46; text-transform:uppercase;">TỔNG WRITING OVERALL</div>
-            <b style="font-size:24px; color:#059669;">Band ${result.overallBand}</b>
-            <div style="font-size:11px; color:#047857; font-weight:800;">(T1×1 + T2×2) / 3</div>
-          </div>
-        </div>
-
-        <!-- 4 TIÊU CHÍ BAND DESCRIPTORS -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:14px;">
-          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
-            <div style="font-size:10.5px; font-weight:800; color:#475569;">TASK RESPONSE</div>
-            <b style="font-size:15px; color:#1E293B;">${result.ta_tr || result.overallBand}</b>
-          </div>
-          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
-            <div style="font-size:10.5px; font-weight:800; color:#475569;">COHERENCE (CC)</div>
-            <b style="font-size:15px; color:#1E293B;">${result.cc || result.overallBand}</b>
-          </div>
-          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
-            <div style="font-size:10.5px; font-weight:800; color:#475569;">VOCABULARY (LR)</div>
-            <b style="font-size:15px; color:#1E293B;">${result.lr || result.overallBand}</b>
-          </div>
-          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
-            <div style="font-size:10.5px; font-weight:800; color:#475569;">GRAMMAR (GRA)</div>
-            <b style="font-size:15px; color:#1E293B;">${result.gra || result.overallBand}</b>
-          </div>
-        </div>
-
-        <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-size:13.5px; line-height:1.6; color:#1E40AF;">${result.rubricSummary || ''}</div>
-        </div>
-
-        ${result.keyMistakes && result.keyMistakes.length > 0 ? `
-          <div style="margin-bottom:12px; font-size:13.5px; line-height:1.6; color:#1E293B;">
-            <b>🔍 Các lỗi sai cần sửa gấp:</b>
-            <div style="margin-top:4px;">${result.keyMistakes.map(m => `• ${m}`).join('<br>')}</div>
-          </div>
-        ` : ''}
-
-        ${result.band8Upgrade ? `
-          <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; color:#166534;">
-            <b>💡 Đoạn văn nâng cấp mẫu (Band 8.0):</b><br>
-            "${result.band8Upgrade}"
-          </div>
-        ` : ''}
-      `;
-
+      streamBox.innerHTML = this.buildWritingAiReportHtml(result, sub.task1Words, sub.task2Words);
       return result;
     } catch (e) {
       streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối AI: ${e.message}</span>`;
       return { overallBand: "0.0", task1Band: "0.0", task2Band: "0.0" };
     }
+  }
+
+  buildWritingAiReportHtml(result, t1Words = 0, t2Words = 0) {
+    let taskWarningHtml = '';
+    if (t1Words === 0 && t2Words > 0) {
+      taskWarningHtml = `
+        <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
+          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 1 (0 từ). Task 2 của em vẫn được AI chấm độc lập (<b>Band ${result.task2Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 1/3 trọng số Task 1.
+        </div>
+      `;
+    } else if (t2Words === 0 && t1Words > 0) {
+      taskWarningHtml = `
+        <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
+          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 2 (0 từ). Task 1 của em vẫn được AI chấm độc lập (<b>Band ${result.task1Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 2/3 trọng số Task 2.
+        </div>
+      `;
+    }
+
+    const fixes = Array.isArray(result.sentenceFixes) ? result.sentenceFixes : [];
+    const fixesHtml = fixes.length > 0 ? `
+      <div style="margin-bottom:14px;">
+        <b style="color:#1E40AF; font-size:13.5px; display:block; margin-bottom:8px;">✏️ Sửa chi tiết từng câu (<del style="color:#DC2626;">lỗi sai</del> ➔ <ins style="color:#059669; text-decoration:none; font-weight:800;">sửa đúng</ins>):</b>
+        ${fixes.map((fx, i) => `
+          <div style="background:#F8FAFC; border:1.5px solid #E2E8F0; border-left:4px solid #2563EB; border-radius:10px; padding:10px 14px; margin-bottom:8px; font-size:13px; line-height:1.6;">
+            <div style="color:#64748B; font-size:12px; font-weight:700;">Câu ${i + 1} gốc: "${fx.original || ''}"</div>
+            <div style="margin:4px 0; color:#1E293B; font-weight:700;">${fx.diffHtml || fx.corrected || ''}</div>
+            ${fx.note ? `<div style="font-size:12px; color:#1E40AF;">💡 ${fx.note}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    return `
+      ${taskWarningHtml}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px;">
+        <div style="background:${t1Words === 0 && parseFloat(result.task1Band) === 0 ? '#FEF2F2' : '#EFF6FF'}; border:2px solid ${t1Words === 0 && parseFloat(result.task1Band) === 0 ? '#FCA5A5' : '#93C5FD'}; padding:12px; border-radius:12px; text-align:center;">
+          <div style="font-size:11.5px; font-weight:900; color:#1E40AF; text-transform:uppercase;">TASK 1 (Hệ số 1)</div>
+          <b style="font-size:22px; color:#2563EB;">Band ${result.task1Band || '0.0'}</b>
+          ${t1Words ? `<div style="font-size:11.5px; color:#64748B; font-weight:700;">(${t1Words} từ)</div>` : ''}
+        </div>
+        <div style="background:${t2Words === 0 && parseFloat(result.task2Band) === 0 ? '#FEF2F2' : '#F5F3FF'}; border:2px solid ${t2Words === 0 && parseFloat(result.task2Band) === 0 ? '#FCA5A5' : '#DDD6FE'}; padding:12px; border-radius:12px; text-align:center;">
+          <div style="font-size:11.5px; font-weight:900; color:#6D28D9; text-transform:uppercase;">TASK 2 (Hệ số 2)</div>
+          <b style="font-size:22px; color:#7C3AED;">Band ${result.task2Band || '0.0'}</b>
+          ${t2Words ? `<div style="font-size:11.5px; color:#64748B; font-weight:700;">(${t2Words} từ)</div>` : ''}
+        </div>
+        <div style="background:#ECFDF5; border:2.5px solid #10B981; padding:12px; border-radius:12px; text-align:center;">
+          <div style="font-size:11.5px; font-weight:900; color:#065F46; text-transform:uppercase;">TỔNG WRITING OVERALL</div>
+          <b style="font-size:24px; color:#059669;">Band ${result.overallBand || '0.0'}</b>
+          <div style="font-size:11px; color:#047857; font-weight:800;">(T1×1 + T2×2) / 3</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:14px;">
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:#475569;">TASK ACHIEVEMENT / RESPONSE</div>
+          <b style="font-size:15px; color:#1E293B;">${result.ta_tr || result.overallBand || '0.0'}</b>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:#475569;">COHERENCE (CC)</div>
+          <b style="font-size:15px; color:#1E293B;">${result.cc || result.overallBand || '0.0'}</b>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:#475569;">VOCABULARY (LR)</div>
+          <b style="font-size:15px; color:#1E293B;">${result.lr || result.overallBand || '0.0'}</b>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:8px; border-radius:8px; text-align:center;">
+          <div style="font-size:10.5px; font-weight:800; color:#475569;">GRAMMAR (GRA)</div>
+          <b style="font-size:15px; color:#1E293B;">${result.gra || result.overallBand || '0.0'}</b>
+        </div>
+      </div>
+
+      <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-size:13.5px; line-height:1.6; color:#1E40AF;">${result.rubricSummary || ''}</div>
+      </div>
+
+      ${fixesHtml}
+
+      ${result.keyMistakes && result.keyMistakes.length > 0 ? `
+        <div style="margin-bottom:12px; font-size:13.5px; line-height:1.6; color:#1E293B;">
+          <b>🔍 Lỗi trọng tâm cần sửa gấp:</b>
+          <div style="margin-top:4px;">${result.keyMistakes.map(m => `• ${m}`).join('<br>')}</div>
+        </div>
+      ` : ''}
+
+      ${result.band8Upgrade ? `
+        <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; color:#166534;">
+          <b>🚀 Đoạn văn nâng cấp mẫu (Band 8.0+):</b><br>
+          "${result.band8Upgrade}"
+        </div>
+      ` : ''}
+    `;
+  }
+
+  renderSavedAIFeedback(savedFeedback) {
+    const mount = document.getElementById('inlineWritingAiMount');
+    if (!mount || !savedFeedback) return;
+    let parsed = savedFeedback;
+    if (typeof savedFeedback === 'string') {
+      try { parsed = JSON.parse(savedFeedback); } catch (e) { return; }
+    }
+    const sub = this.getWritingSubmissionData();
+    mount.innerHTML = `
+      <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px; box-shadow:0 8px 24px rgba(37, 99, 235, 0.12);">
+        <h4 style="color:#1E40AF; margin:0 0 12px 0; font-size:17px; font-weight:900;">
+          🤖 PHIẾU CHẤM ĐIỂM WRITING ĐÃ LƯU (CHUẨN MAY 2023)
+        </h4>
+        ${this.buildWritingAiReportHtml(parsed, sub.task1Words, sub.task2Words)}
+      </div>
+    `;
   }
 
   // =========================================================================

@@ -181,6 +181,7 @@
   </style>
   <link rel="stylesheet" href="../css/duo-unified.css">
   <link rel="stylesheet" href="../css/dark-theme.css">
+  <link rel="stylesheet" href="diagnostic.css">
 </head>
 <body>
 
@@ -431,9 +432,28 @@
       </div>
     </div>
 
-    <!-- ĐỒNG HỒ ĐẾM NGƯỢC TỔNG THỂ -->
-    <div class="timer-badge" id="sectionTimerBadge">
-      <i class="fa-solid fa-clock"></i> <span id="sectionTimerDisplay">00:00</span>
+    <!-- ĐỒNG HỒ ĐẾM NGƯỢC TỔNG THỂ (CHẠY XUỐNG ÂM KHI QUÁ GIỜ) -->
+    <div class="timer-badge" id="sectionTimerBadge" title="Đồng hồ đếm ngược chuẩn giờ — chạm 00:00 tự chốt Bản 1">
+      <i class="fa-solid fa-clock"></i> <span id="sectionTimerDisplay">45:00</span>
+    </div>
+  </div>
+
+  <!-- THANH TIẾN ĐỘ 2 TẦNG: TỔNG BÀI THI + TỪNG CÂU HỎI KỸ NĂNG HIỆN TẠI -->
+  <div class="diag-progress-shell" id="diagProgressShell">
+    <div class="diag-overall-bar-row">
+      <span style="font-size:12.5px; font-weight:900; color:var(--diag-text); white-space:nowrap;">
+        📊 Tiến độ tổng bài thi:
+      </span>
+      <div class="diag-overall-track">
+        <div class="diag-overall-fill" id="diagOverallProgressFill"></div>
+      </div>
+      <span id="diagOverallProgressLabel" style="font-size:12.5px; font-weight:900; color:#16A34A; white-space:nowrap;">0% (0/0)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="diagActiveSkillStepperLabel" style="font-size:11.5px; font-weight:800; color:var(--diag-muted); white-space:nowrap;">
+        Các câu phần này:
+      </span>
+      <div class="diag-stepper-strip" id="diagQuestionStepperStrip"></div>
     </div>
   </div>
 
@@ -460,6 +480,9 @@
         ⏳ Đang chuẩn bị ngân hàng câu hỏi...
       </div>
     </div>
+
+    <!-- PHẦN 1B: TỪ VỰNG ĐẦU VÀO (CORE 3000 / IELTS 300 / IELTS 540) -->
+    <div id="vocabQuestionsMount"></div>
 
     <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
       <button type="button" onclick="window.switchSkillSection('listening')" class="btn-3d btn-3d-blue">

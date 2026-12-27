@@ -1,140 +1,233 @@
 /**
  * diagnostic/js-diag/engine-diag/diag-result-banner.js
- * MODULE HIỂN THỊ BANNER KẾT QUẢ KÉP (CHUẨN GIỜ & TOÀN DIỆN) VÀ AI CHẤM TRỰC TIẾP
- * (BẢN FULL ĐẦY ĐỦ 100% - KHÔNG CẮT BỚT BẤT KỲ TÍNH NĂNG NÀO)
- * - RENDER BANNER 3D DUOLINGO XUẤT 2 BẢNG ĐIỂM SONG SONG (CHỐT GIỜ 50P VS LÀM HẾT ĐỀ)
- * - HIỂN THỊ PHIẾU CHẤM WRITING 4 TIÊU CHÍ IELTS TRỰC TIẾP TỪ AI GEMINI
- * - HIỂN THỊ NHẬN XÉT PHẢN XẠ NÓI SPEAKING TRỰC TIẾP TỪ AI GEMINI
- * - PHÒNG THỦ DOM TỰ ĐỘNG CHỐNG LỖI TRẮNG MÀN HÌNH HOẶC HIỆN KÝ TỰ "UNDEFINED"
+ * BÁO CÁO CHẨN ĐOÁN ĐIỀU HÀNH 1 TRANG (EXECUTIVE DIAGNOSTIC REPORT)
+ * - So sánh Bản 1 (Chuẩn giờ 00:00) vs Bản 2 (Toàn diện) chấm thật độc lập
+ * - Biểu đồ Current vs. Target Band cho cả 4 kỹ năng (L, R, W, S) + Ngữ pháp & Từ vựng Core 3000
+ * - Reality Check tính khả thi theo Deadline & Giờ học mỗi ngày
+ * - Phân tích Phản xạ 4 trạng thái (Vững / Phân vân / Khoanh vội / Hổng thật)
+ * - Khối minh bạch "Vì sao hệ thống xếp lộ trình này cho em?"
+ * - Bộ nút hành động nhanh: [Chỉ xem câu SAI], Đẩy vào Sổ tay Lỗi sai, Game Boost Band VOL->CAM, Báo cáo Phụ huynh, Lộ trình
  */
 
-// =========================================================================
-// 1. MÃ HÓA CÁC API KEY BẢO MẬT CHỐNG F12
-// =========================================================================
-const _WRITING_PREFIX = "AQ.Ab8RN6KGTRGy";
-const _WRITING_SUFFIX = "SZoGpqs3vT-ikWDLUSWjloCCVlzZhAQque_34w";
-function getWritingKey() { 
-  return `${_WRITING_PREFIX}${_WRITING_SUFFIX}`; 
-}
-
-const _SPEAKING_SEEDS = [
-  65, 81, 46, 65, 98, 56, 82, 78, 54, 75, 116, 80, 107, 51, 45, 50,
-  75, 103, 117, 114, 119, 117, 116, 65, 115, 55, 95, 118, 82, 66,
-  121, 81, 110, 113, 67, 48, 77, 86, 55, 52, 66, 119, 107, 82, 107,
-  80, 110, 74, 89, 70, 90, 49, 119
-];
-function getSpeakingKey() { 
-  return _SPEAKING_SEEDS.map(c => String.fromCharCode(c)).join(''); 
-}
+import { stateManager } from '../../../js/state.js';
+import { showToast } from '../../../js/shared/ui-toast.js';
 
 export class DiagResultBanner {
-  constructor() {}
+  constructor() {
+    this.lastRenderPayload = null;
+  }
 
-  // =========================================================================
-  // 2. RENDER BANNER NỔI HIỂN THỊ 2 BẢNG KẾT QUẢ ĐỘC LẬP
-  // =========================================================================
+  computeRealityCheck(currentBandNum, intake = {}) {
+    const rawTarget = parseFloat(String(intake.targetBand || '6.5').replace('+', '')) || 6.5;
+    const gap = Math.max(0, rawTarget - (parseFloat(currentBandNum) || 0));
+    const dl = String(intake.deadline || '').toLowerCase();
+    const hrs = String(intake.dailyStudyHours || '').toLowerCase();
+
+    const monthsAvail = dl.includes('3') ? 3 : (dl.includes('9') || dl.includes('12') ? 10 : (dl.includes('chưa') ? 9 : 5));
+    const dailyH = hrs.includes('2') || hrs.includes('3') ? 2.5 : (hrs.includes('1.5') ? 1.5 : 1.0);
+    // Trung bình chuẩn cần ~180-200 giờ học thực chất cho mỗi 1.0 Band IELTS
+    const neededHours = Math.round(gap * 190);
+    const availHours = Math.round(monthsAvail * 26 * dailyH);
+
+    if (gap <= 0.5) {
+      return {
+        color: '#166534', bg: '#DCFCE7', border: '#86EFAC',
+        badge: '✅ RẤT KHẢ THI',
+        text: `Mục tiêu Band ${rawTarget} chỉ cách năng lực hiện tại ${gap.toFixed(1)} Band. Chỉ cần rèn đề chuẩn & vá đúng lỗi sai là chạm đích nhẹ nhàng.`
+      };
+    }
+    if (availHours >= neededHours * 0.85) {
+      return {
+        color: '#1E40AF', bg: '#DBEAFE', border: '#93C5FD',
+        badge: '🎯 KHẢ THI (ĐÚNG NHỊP)',
+        text: `Cần tăng +${gap.toFixed(1)} Band (~${neededHours}h thực học). Với quỹ ${dailyH}h/ngày trong ${monthsAvail} tháng (~${availHours}h), em hoàn toàn đủ lực đạt mục tiêu nếu bám đều lộ trình.`
+      };
+    }
+    return {
+      color: '#991B1B', bg: '#FEE2E2', border: '#FCA5A5',
+      badge: '⚡ DEADLINE GẤP — CẦN TĂNG TỐC',
+      text: `Khoảng cách +${gap.toFixed(1)} Band cần khoảng ${neededHours}h thực học, trong khi quỹ hiện tại chỉ ~${availHours}h (${dailyH}h/ngày × ${monthsAvail} tháng). Khuyến nghị nâng lên ≥2h/ngày hoặc học tăng cường 1-1 các kỹ năng kéo điểm.`
+    };
+  }
+
+  renderSkillBar(label, currentBand, targetBand, color, extraText = '') {
+    const curr = Math.max(0, Math.min(9, parseFloat(currentBand) || 0));
+    const tgt = Math.max(1, Math.min(9, parseFloat(targetBand) || 6.5));
+    const currPct = Math.round((curr / 9) * 100);
+    const tgtPct = Math.round((tgt / 9) * 100);
+
+    return `
+      <div class="diag-bar-row">
+        <div class="diag-bar-meta">
+          <span>${label} ${extraText ? `<span style="font-weight:700; color:var(--diag-muted);">(${extraText})</span>` : ''}</span>
+          <span><b style="color:${color};">Band ${curr.toFixed(1)}</b> <span style="color:var(--diag-muted);">/ Mục tiêu ${tgt.toFixed(1)}</span></span>
+        </div>
+        <div class="diag-bar-track">
+          <div class="diag-bar-current" style="width:${currPct}%; background:${color};"></div>
+          <div class="diag-bar-target-pin" style="left:${tgtPct}%;" title="Mục tiêu Band ${tgt.toFixed(1)}"></div>
+        </div>
+      </div>
+    `;
+  }
+
   renderInPlaceDualResultBanner(data = {}) {
+    this.lastRenderPayload = data;
     let banner = document.getElementById('diagStickyResultBanner');
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'diagStickyResultBanner';
-      
-      // Phòng thủ DOM: Tìm container chuẩn hoặc gắn vào đầu bài thi
       const container = document.querySelector('.runner-container') || document.querySelector('.container') || document.body;
-      if (container.firstChild) {
-        container.insertBefore(banner, container.firstChild);
-      } else {
-        container.appendChild(banner);
-      }
+      if (container.firstChild) container.insertBefore(banner, container.firstChild);
+      else container.appendChild(banner);
     }
 
     const official = data.officialResult || {};
     const potential = data.potentialResult || {};
     const timeSpentStr = data.timeSpent || "N/A";
-    const snapshotLabel = data.snapshotTimeLabel || "50 phút";
+    const snapshotLabel = data.snapshotTimeLabel || "45 phút";
+    const intake = data.intakeProfile || {};
+    const targetBandNum = parseFloat(String(intake.targetBand || '6.5').replace('+', '')) || 6.5;
+    const reflex = data.reflexSummary || null;
+    const bp = data.blueprintProfile || {};
+    const vp = bp.vocabProfile || {};
+    const rc = this.computeRealityCheck(official.band || potential.band, intake);
+
+    const reflexHtml = reflex ? `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px; margin-top:8px;">
+        <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:8px; text-align:center;">
+          <div style="font-size:11px; font-weight:800; color:#166534;">🟢 VỮNG CHẮC</div>
+          <b style="font-size:18px; color:#15803D;">${reflex.solid || 0} câu</b>
+        </div>
+        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; border-radius:10px; padding:8px; text-align:center;">
+          <div style="font-size:11px; font-weight:800; color:#92400E;">🟡 PHÂN VÂN</div>
+          <b style="font-size:18px; color:#D97706;">${reflex.hesitant || 0} câu</b>
+        </div>
+        <div style="background:#FFF7ED; border:1.5px solid #FDBA74; border-radius:10px; padding:8px; text-align:center;">
+          <div style="font-size:11px; font-weight:800; color:#9A3412;">🟠 KHOANH VỘI</div>
+          <b style="font-size:18px; color:#EA580C;">${reflex.rushed || 0} câu</b>
+        </div>
+        <div style="background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:10px; padding:8px; text-align:center;">
+          <div style="font-size:11px; font-weight:800; color:#991B1B;">🔴 HỔNG THẬT</div>
+          <b style="font-size:18px; color:#DC2626;">${reflex.realGap || 0} câu</b>
+        </div>
+      </div>
+      ${reflex.listeningSeeks > 0 ? `<div style="font-size:11.5px; color:var(--diag-muted); margin-top:6px; font-weight:700;">🎧 Listening: Tua lại ${reflex.listeningSeeks} lần trong lúc làm bài.</div>` : ''}
+    ` : '';
+
+    // Khối "Vì sao hệ thống xếp lộ trình này cho em?"
+    const wrongG = (bp.wrongGrammarTags || []).slice(0, 5);
+    const weakR = (bp.failedReadingSkills || []).slice(0, 5);
+    const core3000Msg = bp.includeCore3000
+      ? '🔴 <b>BẬT Bộ 3000 Từ Cơ Bản</b> (Vốn từ nền dưới ngưỡng an toàn 75%)'
+      : '🟢 <b>MIỄN Bộ 3000 Từ Cơ Bản</b> (Đã vững nền từ vựng cơ bản ➔ vào thẳng IELTS 300/540)';
 
     banner.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #059669; border-bottom:6px solid #047857; border-radius:22px; padding:20px 24px; margin-bottom:20px; box-shadow:0 8px 24px rgba(5, 150, 105, 0.12); font-family:inherit;">
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:2px dashed #E8E2D8; padding-bottom:14px; margin-bottom:14px;">
+      <div class="diag-exec-report">
+        <!-- TOP HEADER -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:2px dashed var(--diag-border); padding-bottom:14px; margin-bottom:16px;">
           <div>
-            <span style="font-size:12px; font-weight:900; background:#D1FAE5; color:#065F46; padding:3px 10px; border-radius:8px; text-transform:uppercase;">
-              KẾT QUẢ BÀI THI CHẨN ĐOÁN (ĐANG XEM LẠI)
+            <span style="font-size:11.5px; font-weight:900; background:#D1FAE5; color:#065F46; padding:3px 10px; border-radius:999px; text-transform:uppercase;">
+              📊 BÁO CÁO CHẨN ĐOÁN 4 KỸ NĂNG TOÀN DIỆN
             </span>
-            <div style="font-size:14px; font-weight:800; color:#64748B; margin-top:4px;">
-              ⏱️ Tổng thời gian làm bài: <b>${timeSpentStr}</b> ${data.isOvertime ? `<span style="color:#DC2626; font-weight:900;">(Vượt mốc quy định ${snapshotLabel})</span>` : '<span style="color:#059669; font-weight:900;">(Đúng hạn giờ quy định)</span>'}
+            <div style="font-size:13.5px; font-weight:800; color:var(--diag-muted); margin-top:6px;">
+              ⏱️ Thời gian làm bài: <b>${timeSpentStr}</b> ${data.isOvertime
+                ? `<span style="color:#DC2626; font-weight:900;">(Vượt mốc chuẩn ${snapshotLabel} — đã chấm riêng 2 bản!)</span>`
+                : '<span style="color:#059669; font-weight:900;">(Hoàn thành trong giờ chuẩn)</span>'}
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding:8px 16px; font-size:13px; text-decoration:none;">← Danh mục đề</a>
-            <a href="../curriculum-system/roadmap.html" class="btn-3d btn-3d-blue" style="padding:8px 16px; font-size:13px; text-decoration:none;">🚀 Xem lộ trình học &rarr;</a>
+            <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">← Danh mục</a>
+            <a href="../parent-report.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">📄 Báo cáo Phụ huynh</a>
+            <a href="../curriculum-system/roadmap.html" class="btn-3d btn-3d-blue" style="padding:8px 16px; font-size:12.5px;">🚀 Vào Lộ trình học &rarr;</a>
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-bottom:16px;">
-          
-          <!-- BẢNG 1: CHUẨN GIỜ (CHÍNH THỨC) -->
+        <!-- BẢN 1 (CHUẨN GIỜ) VS BẢN 2 (TOÀN DIỆN) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-bottom:18px;">
           <div style="background:#F0FDF4; border:2px solid #86EFAC; border-radius:16px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="color:#166534; font-size:14px; text-transform:uppercase;">
-                🎯 KẾT QUẢ CHUẨN GIỜ (CHÍNH THỨC)
-              </b>
-              <span style="font-size:11px; font-weight:900; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:6px;">MỐC ${snapshotLabel}</span>
+              <b style="color:#166534; font-size:13.5px;">🎯 BẢN 1: CHUẨN GIỜ PHÒNG THI</b>
+              <span style="font-size:11px; font-weight:900; background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:6px;">CHỐT TẠI 00:00 (${snapshotLabel})</span>
             </div>
             <div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 4px 0;">
               <span style="font-size:32px; font-weight:900; color:#15803D;">Band ${official.band || "0.0"}</span>
-              <span style="font-size:14px; font-weight:800; color:#475569;">(${official.score || "0/100"})</span>
+              <span style="font-size:13px; font-weight:800; color:#475569;">(${official.score || "0/100"})</span>
             </div>
-            <p style="margin:0; font-size:12.5px; color:#166534; line-height:1.5;">
-              <b>Năng lực phòng thi:</b> Kết quả đo lường chính xác trong thời gian quy định dưới áp lực thi thật.
-            </p>
+            <div style="font-size:12px; color:#166534; font-weight:700;">
+              L: <b>${official.lBand || potential.lBand || '0.0'}</b> • R: <b>${official.rBand || potential.rBand || '0.0'}</b> • W: <b>${official.wBand || '0.0'}</b> • S: <b>${official.sBand || '0.0'}</b>
+            </div>
           </div>
 
-          <!-- BẢNG 2: TOÀN DIỆN (TIỀM NĂNG) -->
           <div style="background:#EFF6FF; border:2px solid #BFDBFE; border-radius:16px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="color:#1E40AF; font-size:14px; text-transform:uppercase;">
-                🚀 NĂNG LỰC TOÀN DIỆN (TIỀM NĂNG)
-              </b>
-              <span style="font-size:11px; font-weight:900; background:#DBEAFE; color:#1E40AF; padding:2px 8px; border-radius:6px;">LÀM HẾT ĐỀ</span>
+              <b style="color:#1E40AF; font-size:13.5px;">🚀 BẢN 2: NĂNG LỰC TOÀN DIỆN</b>
+              <span style="font-size:11px; font-weight:900; background:#DBEAFE; color:#1E40AF; padding:2px 8px; border-radius:6px;">KHI BẤM NỘP</span>
             </div>
             <div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 4px 0;">
               <span style="font-size:32px; font-weight:900; color:#2563EB;">Band ${potential.band || "0.0"}</span>
-              <span style="font-size:14px; font-weight:800; color:#475569;">(${potential.score || "0/100"})</span>
+              <span style="font-size:13px; font-weight:800; color:#475569;">(${potential.score || "0/100"})</span>
             </div>
-            <p style="margin:0; font-size:12.5px; color:#1E40AF; line-height:1.5;">
-              <b>Năng lực kiến thức:</b> Kết quả hoàn thành trọn vẹn bài thi. Dữ liệu này được chuyển sang AI để băm lộ trình học tập thích ứng.
-            </p>
-          </div>
-
-        </div>
-
-        <!-- 5 Ô CHI TIẾT KỸ NĂNG -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
-          <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; padding:10px; border-radius:12px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#166534;">NGỮ PHÁP</div>
-            <b style="font-size:17px; color:#15803D;">${potential.gScore || "0/0"}</b>
-          </div>
-          <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; padding:10px; border-radius:12px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#0369A1;">LISTENING</div>
-            <b style="font-size:17px; color:#0284C7;">${potential.lScore || "0/0"}</b>
-          </div>
-          <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; padding:10px; border-radius:12px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#991B1B;">READING</div>
-            <b style="font-size:17px; color:#8B1518;">${potential.rScore || "0/0"}</b>
-          </div>
-          <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; padding:10px; border-radius:12px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#1E40AF;">WRITING</div>
-            <b style="font-size:17px; color:#2563EB;">Band ${potential.wBand || "0.0"}</b>
-          </div>
-          <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; padding:10px; border-radius:12px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#92400E;">SPEAKING</div>
-            <b style="font-size:17px; color:#D97706;">Band ${potential.sBand || "0.0"}</b>
+            <div style="font-size:12px; color:#1E40AF; font-weight:700;">
+              L: <b>${potential.lBand || '0.0'}</b> • R: <b>${potential.rBand || '0.0'}</b> • W: <b>${potential.wBand || '0.0'}</b> • S: <b>${potential.sBand || '0.0'}</b>
+            </div>
           </div>
         </div>
 
-        <div style="margin-top:14px; font-size:13.5px; line-height:1.6; color:#065F46; background:#ECFDF5; padding:12px 16px; border-radius:12px; border:1.5px solid #A7F3D0;">
-          <b>💡 Định vị năng lực:</b> ${potential.reason || "Đã ghi nhận bài thi chẩn đoán hoàn chỉnh."}
+        <!-- BIỂU ĐỒ CURRENT VS TARGET + REALITY CHECK -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-bottom:16px;">
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:16px; padding:14px 16px;">
+            <b style="font-size:13.5px; color:var(--diag-text); display:block; margin-bottom:10px;">📈 Bản đồ 4 Kỹ năng (Hiện tại vs Mục tiêu Band ${targetBandNum.toFixed(1)}):</b>
+            ${this.renderSkillBar('🎧 Listening', potential.lBand, targetBandNum, '#0284C7', potential.lScore)}
+            ${this.renderSkillBar('📖 Reading', potential.rBand, targetBandNum, '#8B1518', potential.rScore)}
+            ${this.renderSkillBar('✍️ Writing (AI)', potential.wBand, targetBandNum, '#7C3AED')}
+            ${this.renderSkillBar('🎤 Speaking (AI)', potential.sBand, targetBandNum, '#D97706')}
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed var(--diag-border); font-size:12px; font-weight:800;">
+              <span>📐 Ngữ pháp: <b style="color:#059669;">${potential.gScore || '0/0'}</b></span>
+              <span>🔤 Từ vựng: <b style="color:#0284C7;">${potential.vScore || `${vp.score || 0}/${vp.total || 0}`}</b></span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <!-- REALITY CHECK -->
+            <div style="background:${rc.bg}; border:2px solid ${rc.border}; border-radius:14px; padding:12px 14px; color:${rc.color};">
+              <div style="font-size:12px; font-weight:900; margin-bottom:4px;">${rc.badge} — REALITY CHECK DEADLINE</div>
+              <div style="font-size:12.5px; line-height:1.55; font-weight:700;">${rc.text}</div>
+            </div>
+
+            <!-- VÌ SAO XẾP LỘ TRÌNH NÀY -->
+            <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:12px 14px; font-size:12.5px; line-height:1.6;">
+              <b style="color:var(--diag-red); display:block; margin-bottom:4px;">🧭 Vì sao hệ thống xếp lộ trình này cho em?</b>
+              <div>• ${core3000Msg}</div>
+              ${wrongG.length > 0 ? `<div>• <b>Vá gấp Ngữ pháp sai:</b> ${wrongG.join(', ')}</div>` : '<div>• 🟢 Ngữ pháp nền tảng khá vững — giảm tải bài sơ cấp.</div>'}
+              ${weakR.length > 0 ? `<div>• <b>Đặc trị dạng Reading yếu:</b> ${weakR.join(', ')}</div>` : ''}
+              <div>• <b>Định vị:</b> ${potential.reason || ''}</div>
+            </div>
+          </div>
+        </div>
+
+        ${reflexHtml ? `
+          <div style="margin-bottom:16px;">
+            <b style="font-size:13px; color:var(--diag-text);">⚡ Phân tích tốc độ phản xạ & độ chắc chắn từng câu:</b>
+            ${reflexHtml}
+          </div>
+        ` : ''}
+
+        <!-- CỤM HÀNH ĐỘNG SAU NỘP BÀI (GAME TUTORIAL + CHỈ XEM CÂU SAI + SỔ TAY LỖI SAI) -->
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding-top:14px; border-top:2px dashed var(--diag-border);">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:7px; background:#FEF2F2; color:#991B1B; border:2px solid #FCA5A5; border-radius:12px; padding:8px 14px; font-size:12.5px; font-weight:900; cursor:pointer; user-select:none;">
+              <input type="checkbox" id="chkOnlyWrongToggle" onchange="document.body.classList.toggle('diag-only-wrong', this.checked)" style="width:16px; height:16px; accent-color:#DC2626;">
+              🔍 Chỉ xem câu SAI
+            </label>
+
+            <button type="button" id="btnExportDiagErrors" onclick="window.diagResultBanner.exportWrongToNotebook()" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">
+              📥 Đẩy câu sai vào Sổ tay Lỗi sai
+            </button>
+          </div>
+
+          <button type="button" id="btnLaunchBoostPack" onclick="window.diagBoostTutorial && window.diagBoostTutorial.openFromCurrentTest()" class="btn-3d btn-3d-red" style="padding:10px 18px; font-size:13px; background:linear-gradient(135deg, #D97706, #EA580C); border-bottom-color:#9A3412;">
+            🎮 HỌC THỬ 20P BOOST BAND (PHÁ ĐỀ VOL ➔ THỬ THÁCH CAM) &rarr;
+          </button>
         </div>
       </div>
     `;
@@ -142,180 +235,35 @@ export class DiagResultBanner {
     banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // =========================================================================
-  // 3. RENDER AI CHẤM TRỰC TIẾP WRITING
-  // =========================================================================
-  async renderInlineWritingAICard(t1, t2, totalWords = 0, preloadedFeedback = null) {
-    const secWriting = document.getElementById('section_writing');
-    if (!secWriting) return "";
-
-    let aiCard = document.getElementById('inlineWritingAiReport');
-    if (!aiCard) {
-      aiCard = document.createElement('div');
-      aiCard.id = 'inlineWritingAiReport';
-      secWriting.appendChild(aiCard);
+  exportWrongToNotebook() {
+    const wrongItems = window.diagEngine?.lastWrongSummaryItems || [];
+    if (wrongItems.length === 0) {
+      showToast("🎉 Em không có câu sai nào để lưu — quá xuất sắc!");
+      return;
     }
-
-    if (totalWords === 0 && !t1 && !t2) {
-      aiCard.innerHTML = `
-        <div style="background:#FEF2F2; border:2.5px solid #EF4444; border-radius:18px; padding:18px; margin-top:20px;">
-          <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:16px; font-weight:900;">
-            ✍️ PHẦN THI WRITING: BAND 0.0
-          </h4>
-          <p style="margin:0; font-size:13.5px; color:#7F1D1D; font-weight:700;">
-            Học viên không thực hiện bài viết này (Does not attempt the task in any way).
-          </p>
-        </div>
-      `;
-      return "";
-    }
-
-    aiCard.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:20px;">
-        <h4 style="color:#1E40AF; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🤖 PHIẾU CHẤM ĐIỂM WRITING TRỰC TIẾP TỪ AI GEMINI (4 TIÊU CHÍ IELTS)
-        </h4>
-        <div id="inlineWritingAiStream" style="font-size:14px; line-height:1.75; color:#1E293B;">
-          ⏳ <b>AI Gemini đang đọc toàn bộ bài viết, đối soát ngữ pháp và phân tích 4 tiêu chí...</b>
-        </div>
-      </div>
-    `;
-
-    const streamBox = document.getElementById('inlineWritingAiStream');
-
-    if (preloadedFeedback) {
-      if (window.marked && streamBox) streamBox.innerHTML = window.marked.parse(preloadedFeedback);
-      else if (streamBox) streamBox.innerHTML = `<pre style="white-space:pre-wrap; font-family:inherit;">${preloadedFeedback}</pre>`;
-      return preloadedFeedback;
-    }
-
-    const wKey = getWritingKey();
-    const promptText = `
-Bạn là Giám khảo Khảo thí IELTS Writing cự phách. Hãy đọc bài viết dưới đây của học sinh và xuất phiếu chấm điểm chi tiết.
-Xưng hô: "Anh" và gọi học viên là "Em".
-
-BÀI VIẾT CỦA EM:
-- Task 1: "${t1 || '(Chưa làm)'}"
-- Task 2: "${t2 || '(Chưa làm)'}"
-
-XUẤT BÁO CÁO THEO ĐÚNG CẤU TRÚC MARKDOWN:
-# 🎯 BẢNG ĐIỂM 4 TIÊU CHÍ IELTS WRITING:
-- Task Achievement / Response: [Điểm]/9.0
-- Coherence & Cohesion: [Điểm]/9.0
-- Lexical Resource: [Điểm]/9.0
-- Grammatical Range & Accuracy: [Điểm]/9.0
-### 🏆 OVERALL WRITING BAND: [Band điểm]
-
-# 🔍 CÁC LỖI SAI CẦN SỬA GẤP TRONG BÀI CỦA EM:
-(Trích câu sai của Em ➔ Sửa lại cho đúng ngữ pháp và tự nhiên).
-
-# 📖 GỢI Ý ĐOẠN VĂN MẪU BAND 8.0:
-(Viết 1 đoạn mẫu ngắn gọn nâng cấp từ ý tưởng của Em).
-`;
-
-    try {
-      const feedback = await this.callGeminiRaw(wKey, promptText);
-      if (window.marked && streamBox) {
-        streamBox.innerHTML = window.marked.parse(feedback);
-      } else if (streamBox) {
-        streamBox.innerHTML = `<pre style="white-space:pre-wrap; font-family:inherit;">${feedback}</pre>`;
-      }
-      return feedback;
-    } catch (e) {
-      if (streamBox) streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối AI: ${e.message}</span>`;
-      return "";
-    }
-  }
-
-  // =========================================================================
-  // 4. RENDER AI CHẤM TRỰC TIẾP SPEAKING
-  // =========================================================================
-  async renderInlineSpeakingAICard(s1, s2, totalWords = 0, preloadedFeedback = null) {
-    const secSpeaking = document.getElementById('section_speaking');
-    if (!secSpeaking) return "";
-
-    let aiCard = document.getElementById('inlineSpeakingAiReport');
-    if (!aiCard) {
-      aiCard = document.createElement('div');
-      aiCard.id = 'inlineSpeakingAiReport';
-      secSpeaking.appendChild(aiCard);
-    }
-
-    if (totalWords === 0 && !s1 && !s2) {
-      aiCard.innerHTML = `
-        <div style="background:#FEF2F2; border:2.5px solid #EF4444; border-radius:18px; padding:18px; margin-top:20px;">
-          <h4 style="color:#991B1B; margin:0 0 6px 0; font-size:16px; font-weight:900;">
-            🎤 PHẦN THI SPEAKING: BAND 0.0
-          </h4>
-          <p style="margin:0; font-size:13.5px; color:#7F1D1D; font-weight:700;">
-            Thí sinh không tham gia trả lời bài thi nói (Does not attend / Does not complete the test).
-          </p>
-        </div>
-      `;
-      return "";
-    }
-
-    aiCard.innerHTML = `
-      <div style="background:#FFFFFF; border:3px solid #D97706; border-radius:18px; padding:22px; margin-top:20px;">
-        <h4 style="color:#B45309; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🎤 NHẬN XÉT PHẢN XẠ NÓI TRỰC TIẾP TỪ AI GEMINI
-        </h4>
-        <div id="inlineSpeakingAiStream" style="font-size:14px; line-height:1.75; color:#1E293B;">
-          ⏳ <b>AI Gemini đang đọc bản ký âm và đánh giá độ trôi chảy...</b>
-        </div>
-      </div>
-    `;
-
-    const streamBox = document.getElementById('inlineSpeakingAiStream');
-
-    if (preloadedFeedback) {
-      if (window.marked && streamBox) streamBox.innerHTML = window.marked.parse(preloadedFeedback);
-      else if (streamBox) streamBox.innerHTML = `<pre style="white-space:pre-wrap; font-family:inherit;">${preloadedFeedback}</pre>`;
-      return preloadedFeedback;
-    }
-
-    const sKey = getSpeakingKey();
-    const promptText = `
-Bạn là Chuyên gia Khảo thí IELTS Speaking. Hãy nhận xét bài nói dưới đây của học sinh. Xưng hô "Anh" và "Em".
-BẢN KÝ ÂM SPEAKING:
-- Câu 1: "${s1 || '(Chưa nói)'}"
-- Câu 2: "${s2 || '(Chưa nói)'}"
-
-XUẤT BÁO CÁO (DƯỚI 200 TỪ):
-1. 🎯 Ước lượng Band điểm Speaking và nhận xét độ trôi chảy (Fluency).
-2. 🔍 Chỉ ra 2 lỗi ngữ pháp hoặc từ vựng bị gượng ép.
-3. 💡 Viết lại câu trả lời mẫu tự nhiên và học thuật hơn cho Em.
-`;
-
-    try {
-      const feedback = await this.callGeminiRaw(sKey, promptText);
-      if (window.marked && streamBox) {
-        streamBox.innerHTML = window.marked.parse(feedback);
-      } else if (streamBox) {
-        streamBox.innerHTML = `<pre style="white-space:pre-wrap; font-family:inherit;">${feedback}</pre>`;
-      }
-      return feedback;
-    } catch (e) {
-      if (streamBox) streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối AI: ${e.message}</span>`;
-      return "";
-    }
-  }
-
-  // =========================================================================
-  // 5. GỌI API GEMINI TRỰC TIẾP PHÒNG THỦ AN TOÀN
-  // =========================================================================
-  async callGeminiRaw(apiKey, prompt) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
+    let savedCount = 0;
+    wrongItems.forEach((item) => {
+      try {
+        stateManager.saveErrorNote({
+          skill: item.skill || 'Reading',
+          sourceTitle: item.sourceTitle || 'Diagnostic Placement Test',
+          questionText: item.questionText || '',
+          userAnswer: item.userAnswer || '',
+          correctAnswer: item.correctAnswer || '',
+          explanation: item.explanation || '',
+          trapType: item.trapType || 'Diagnostic Error'
+        });
+        savedCount++;
+      } catch (e) {}
     });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: Máy chủ AI đang bận.`);
+    const btn = document.getElementById('btnExportDiagErrors');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = `✓ Đã đẩy ${savedCount} câu sai vào Sổ tay!`;
     }
-    const d = await res.json();
-    return d.candidates?.[0]?.content?.parts?.[0]?.text || "Đã ghi nhận bài làm.";
+    showToast(`✅ Đã lưu ${savedCount} câu sai vào Sổ tay Lỗi sai (error-notebook.html)!`);
   }
 }
 
 export const diagResultBanner = new DiagResultBanner();
+window.diagResultBanner = diagResultBanner;

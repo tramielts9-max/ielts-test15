@@ -1,0 +1,839 @@
+{
+  "p1_potter": {
+    "key": "p1_potter",
+    "level": "Passage 1 (Nền tảng — Test 1 / Band 4.0–5.5)",
+    "volTitle": "Vol 10 Test 9 - Passage 1: The life of Beatrix Potter",
+    "camTitle": "IELTS Academic 20 - Test 1 - Passage 1: The kākāpō",
+    "volFile": "../reading/data-r/vol10-test9/vol10-test9-p1.json",
+    "camFile": "../reading/data-r/cam20-test1/cam20-test1-p1.json",
+    "matchSummary": "Cặp song sinh Passage 1 (khớp 9/13 câu Mạch Logic): Cả 2 bài đều kết hợp bộ đôi kinh điển Điền từ 1 chữ (Summary/Notes) + TRUE/FALSE/NOT GIVEN bám theo dòng thời gian.",
+    "videoUrl": "",
+    "keyVocab": [
+      {
+        "word": "governess",
+        "meaning": "gia sư nữ dạy tại nhà"
+      },
+      {
+        "word": "illustrator",
+        "meaning": "họa sĩ vẽ minh họa"
+      },
+      {
+        "word": "flightless",
+        "meaning": "không biết bay"
+      },
+      {
+        "word": "plentiful",
+        "meaning": "dồi dào, phong phú (paraphrase của abundant)"
+      },
+      {
+        "word": "predator",
+        "meaning": "động vật săn mồi"
+      },
+      {
+        "word": "conservation",
+        "meaning": "bảo tồn thiên nhiên"
+      },
+      {
+        "word": "solely / only",
+        "meaning": "duy nhất (từ bẫy cực mạnh trong TFNG)"
+      },
+      {
+        "word": "eventually",
+        "meaning": "cuối cùng thì"
+      }
+    ],
+    "volParagraphs": [
+      "You should spend about 20 minutes on questions 1-13 which are based on Reading Passage 1 below.",
+      "The children’s author and illustrator who created Peter Rabbit",
+      "Beatrix Potter is one of the best-selling children’s authors of all time. Her popular series of books that includes The Tale of Peter Rabbit was first published over one hundred years ago and has never been out of print. Generations of children have enjoyed her many stories and illustrations, all of which celebrate the English way of life and rural landscape through the adventures of animals.",
+      "Born into a comfortable middle-class family in London in 1866, Potter spent much of her early life in her own company. She was educated at home by a governess and rarely saw her brother, Bertram, who was sent to boarding school. Having little social contact with children of her own age, Potter was drawn into a private world of writing. When she was 15, she began to keep a diary written in a secret code of her own invention. Even Beatrix herself, when she read back over it in later life, found it difficult to understand. It was not until 15 years after her death that the code was cracked. To the outside world Beatrix seemed shy and reserved, but in her diary, she expressed herself freely and was critical of the work of several contemporary artists.",
+      "Potter was a naturally gifted artist, and with the aid of some art lessons she also learned the technical side of drawing. Throughout her childhood she looked after many animals—rabbits, frogs and even bats—and sketched them constantly, gradually improving her work by sketching in museums. She was also interested in natural history. She would spend many hours drawing wildlife such as fungi and flowers, and at one time she had an ambition to develop this scientific interest. An uncle tried to help her enrol at the Royal Botanic Gardens at Kew in London, but she was rejected because of her gender. Nevertheless, she won respect from the scientific establishment for her illustrations and her contribution to mycology, the study of fungi.",
+      "When Potter was in her early twenties, her parents tried to arrange a husband for her. Many suitable suitors were found; however, Potter turned them all down. Fiercely independent, she disliked the idea of being tied to a domestic life that, at that time, consisted mostly of staying at home and raising children. Thus—unusually for British women of the period—she remained single and lived in her parents’ home.",
+      "For several years Potter tried to get her first children’s book, The Tale of Peter Rabbit, published. Her initial attempts were unsuccessful, but she persevered, and eventually Frederick Warne & Co. accepted the book. It was finally published in 1902, when Potter was 36, though the publishers did not expect it to sell many copies. The project was given to the youngest brother in the firm, Norman Warne, as his first assignment—essentially a test. Luckily, he warmed to both the book and its author. Determined to make it a success, he worked closely with Potter, poring over every detail. It was Norman who insisted that each illustration should be in colour, while Potter insisted the book remain small enough for children to hold easily. By the end of the year, 28,000 copies were in print.",
+      "The relationship between Warne and Potter blossomed, and they eventually became engaged. However, Potter’s parents disapproved because of his occupation. They relented only on condition that the couple live apart for six months to give Potter time to reconsider. Tragically, before the wedding could take place, Warne developed pernicious anaemia, a blood disease, and passed away. Potter was devastated and wrote to his sister, Millie, “He did not live long, but he fulfilled a useful, happy life. I must try to make a fresh beginning next year.”",
+      "After Warne’s death, Potter moved to the Lake District in northern England. In 1905 she bought a small farm there, and for the next eight years she busied herself writing more books, some set in or around the area. She remained there for the rest of her life, but failing eyesight eventually forced her to stop writing children’s books. Instead, she devoted herself to breeding sheep and helping to conserve farms in the district. Thanks to the proceeds from her successful books and a later inheritance, Potter was able to buy many working farms. On her death she left more than 4,000 acres to the National Trust, an organisation that protects historic buildings and countryside in England. As a result, her beloved landscape is now accessible to countless visitors."
+    ],
+    "tutorialItems": [
+      {
+        "questionId": "q1",
+        "num": 1,
+        "groupType": "summary",
+        "questionText": "She received lessons at home from a ____.",
+        "step1Anchor": "She",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 3,
+        "step2EvidenceQuote": "educated at home by a governess",
+        "step3Logic": "Bài đọc nói Potter được một gia sư nữ dạy tại nhà (“educated at home by a governess”), nên người dạy bà là “governess”.",
+        "step4Answer": "governess",
+        "choices": []
+      },
+      {
+        "questionId": "q2",
+        "num": 2,
+        "groupType": "summary",
+        "questionText": "She wrote in her ____ in code.",
+        "step1Anchor": "She",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 3,
+        "step2EvidenceQuote": "written in a secret code",
+        "step3Logic": "Bài đọc nói năm 15 tuổi Potter bắt đầu viết nhật ký bằng một mật mã bí mật do bà tự nghĩ ra, nên điền “diary”.",
+        "step4Answer": "diary",
+        "choices": []
+      },
+      {
+        "questionId": "q3",
+        "num": 3,
+        "groupType": "summary",
+        "questionText": "She disliked the work of some ____ of the time.",
+        "step1Anchor": "She",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 3,
+        "step2EvidenceQuote": "several contemporary artists",
+        "step3Logic": "Bài đọc nói trong nhật ký Potter chỉ trích tác phẩm của nhiều họa sĩ cùng thời (“several contemporary artists”), nên điền “artists”.",
+        "step4Answer": "artists",
+        "choices": []
+      },
+      {
+        "questionId": "q4",
+        "num": 4,
+        "groupType": "summary",
+        "questionText": "She practised drawing things she saw when she visited ____.",
+        "step1Anchor": "She",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 4,
+        "step2EvidenceQuote": "sketching in museums",
+        "step3Logic": "Bài đọc nói Potter dần cải thiện tranh vẽ nhờ vẽ phác trong các bảo tàng (“sketching in museums”), nên nơi bà đến luyện vẽ là “museums”.",
+        "step4Answer": "museums",
+        "choices": []
+      },
+      {
+        "questionId": "q5",
+        "num": 5,
+        "groupType": "summary",
+        "questionText": "Her ____ to have a career in natural history was not realised.",
+        "step1Anchor": "Her",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 4,
+        "step2EvidenceQuote": "this scientific interest",
+        "step3Logic": "Bài đọc nói Potter từng có hoài bão phát triển niềm say mê lịch sử tự nhiên nhưng bị Kew từ chối vì giới tính, nên điền “ambition”.",
+        "step4Answer": "ambition",
+        "choices": []
+      },
+      {
+        "questionId": "q6",
+        "num": 6,
+        "groupType": "summary",
+        "questionText": "Her illustrations were recognised as assisting research into ____.",
+        "step1Anchor": "Her",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 4,
+        "step2EvidenceQuote": "contribution to mycology",
+        "step3Logic": "Bài đọc nói Potter được giới khoa học kính trọng nhờ tranh minh họa và đóng góp cho ngành nấm học (“contribution to mycology”), nên điền “mycology”.",
+        "step4Answer": "mycology",
+        "choices": []
+      },
+      {
+        "questionId": "q7",
+        "num": 7,
+        "groupType": "true_false_not_given",
+        "questionText": "The life of a typical married woman at that time appealed to Potter.",
+        "step1Anchor": "The, Potter",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 5,
+        "step2EvidenceQuote": "Fiercely independent",
+        "step3Logic": "Bài đọc nói Potter từ chối mọi người cầu hôn vì không thích bị ràng buộc vào cuộc sống ở nhà nuôi con của phụ nữ thời đó, trái với ý cuộc sống ấy hấp dẫn bà, nên chọn FALSE.",
+        "step4Answer": "FALSE",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q8",
+        "num": 8,
+        "groupType": "true_false_not_given",
+        "questionText": "Potter’s publishers insisted on changing the title of her first book.",
+        "step1Anchor": "Potter",
+        "step1Trap": "first",
+        "step2ParaIndex": 2,
+        "step2EvidenceQuote": "The Tale of Peter Rabbit",
+        "step3Logic": "Bài đọc chỉ nói nhà xuất bản khăng khăng đòi tranh in màu, còn Potter đòi sách khổ nhỏ; không câu nào nói về việc đổi tên sách, nên chọn NOT GIVEN.",
+        "step4Answer": "NOT GIVEN",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q9",
+        "num": 9,
+        "groupType": "true_false_not_given",
+        "questionText": "The publishers doubted whether Potter’s first book would be successful.",
+        "step1Anchor": "The, Potter",
+        "step1Trap": "first",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "did not expect it to sell many copies",
+        "step3Logic": "Bài đọc nói nhà xuất bản không nghĩ sách sẽ bán được nhiều (“did not expect it to sell many copies”), tức là nghi ngờ nó thành công, nên chọn TRUE.",
+        "step4Answer": "TRUE",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q10",
+        "num": 10,
+        "groupType": "true_false_not_given",
+        "questionText": "Norman Warne suggested Potter include black-and-white illustrations in her first book.",
+        "step1Anchor": "Norman, Warne, Potter",
+        "step1Trap": "first",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "It was Norman who",
+        "step3Logic": "Bài đọc nói chính Norman khăng khăng mọi tranh minh họa đều phải in màu, ngược hẳn với ý gợi ý dùng tranh đen trắng, nên chọn FALSE.",
+        "step4Answer": "FALSE",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q11",
+        "num": 11,
+        "groupType": "true_false_not_given",
+        "questionText": "At first, Potter’s parents disapproved of Norman Warne as a potential husband.",
+        "step1Anchor": "Potter, Norman, Warne",
+        "step1Trap": "first",
+        "step2ParaIndex": 7,
+        "step2EvidenceQuote": "because of his occupation",
+        "step3Logic": "Bài đọc nói khi hai người đính hôn, cha mẹ Potter phản đối vì nghề nghiệp của Warne và chỉ nhượng bộ về sau, đúng với ý lúc đầu không tán thành, nên chọn TRUE.",
+        "step4Answer": "TRUE",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q12",
+        "num": 12,
+        "groupType": "true_false_not_given",
+        "questionText": "Potter continued writing children’s books until her death.",
+        "step1Anchor": "Potter",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "for the rest of her life",
+        "step3Logic": "Bài đọc nói thị lực suy giảm đã buộc Potter ngừng viết sách thiếu nhi và chuyển sang nuôi cừu, nên bà không viết đến khi qua đời; chọn FALSE.",
+        "step4Answer": "FALSE",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q13",
+        "num": 13,
+        "groupType": "true_false_not_given",
+        "questionText": "Potter’s gifts to the National Trust were the largest in recent times.",
+        "step1Anchor": "Potter, National, Trust",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "National Trust",
+        "step3Logic": "Bài đọc chỉ nói Potter để lại hơn 4.000 mẫu Anh cho National Trust, không so sánh với món quà nào khác, nên không thể biết đó có phải món quà lớn nhất hay không; chọn NOT GIVEN.",
+        "step4Answer": "NOT GIVEN",
+        "choices": [
+          "TRUE",
+          "FALSE",
+          "NOT GIVEN"
+        ]
+      }
+    ]
+  },
+  "p2_music": {
+    "key": "p2_music",
+    "level": "Passage 2 (Trung cấp — Test 2 / Band 5.0–6.5)",
+    "volTitle": "Vol 10 Test 10 - Passage 2: The Role of Mothers in the Origins of Music",
+    "camTitle": "IELTS Academic 19 - Test 4 - Passage 2: Deep-sea mining",
+    "volFile": "../reading/data-r/vol10-test10/vol10-test10-p2.json",
+    "camFile": "../reading/data-r/cam19-test4/cam19-test4-p2.json",
+    "matchSummary": "Cặp song sinh Passage 2 (khớp 12/13 câu — độ khớp Mạch Logic 98.2%!): Cả 2 bài đều gồm Matching Information (Tìm đoạn) + Matching Researchers (Gắn nhà khoa học) + Summary Completion.",
+    "videoUrl": "",
+    "keyVocab": [
+      {
+        "word": "physical traces",
+        "meaning": "dấu vết vật chất (để chứng minh giả thuyết)"
+      },
+      {
+        "word": "bonding",
+        "meaning": "sự gắn kết tình cảm (giữa mẹ và bé)"
+      },
+      {
+        "word": "raw material",
+        "meaning": "nguyên liệu thô"
+      },
+      {
+        "word": "deep-sea mining",
+        "meaning": "khai thác khoáng sản đáy biển"
+      },
+      {
+        "word": "ecosystems",
+        "meaning": "hệ sinh thái"
+      },
+      {
+        "word": "regulate",
+        "meaning": "ban hành quy định kiểm soát"
+      },
+      {
+        "word": "hypothesis",
+        "meaning": "giả thuyết khoa học"
+      },
+      {
+        "word": "soothe",
+        "meaning": "xoa dịu, dỗ dành"
+      }
+    ],
+    "volParagraphs": [
+      "You should spend about 20 minutes on questions 14-26 which are based on Reading Passage 2 below.",
+      "A leading researcher has proposed that the key to understanding the origin of music is in the playful language used between mother and child.",
+      "A. In a recent lecture Richard Parncutt, a professor of systematic musicology at the University of Graz, Austria, discussed the idea that music originated from ‘motherese’, the playful voices mothers adopt when speaking to infants and toddlers. As the theory goes, increased human brain sizes caused by evolutionary changes occurring between one and two million years ago resulted in earlier births, more fragile infants and a critical need for stronger relationships between mothers and their newborns. According to Parncutt, ‘motherese’ arose as a way to strengthen this maternal bond and to help infants survive. ‘If babies were born earlier, it is clear they would need better care in order to survive … this would involve the baby communicating its state and needs more clearly to the mother,’ he says. Parncutt adds that this makes it very likely that motherese evolved as an evolutionary adaptation, and that there is a large amount of modern empirical evidence for the musical nature of motherese.",
+      "B. Although it might appear amusing or even nonsensical on the surface, ‘motherese’ is actually a sophisticated form of communication. It contains structural musical elements such as rhythm and melody, and codes that babies and mothers understand. It also contains cross-cultural similarities with regard to the physical gestures and movements it incorporates, an important consideration when examining the origin of music. ‘The sonic-gestural vocabulary tells both mother and infant about the current physical and emotional state of the other, as well as the current state of play between them,’ says Parncutt. ‘Here, emotions such as surprise and disappointment are learned for the first time in a social and musical context. It is about survival in that it motivates the mother to care for the infant and gives her information about the infant’s needs.’ For example, mothers can understand when their babies are tired or hungry. Motherese also helps infants to acquire language.",
+      "C. Parncutt explains that a fetus begins hearing nearly four months before birth, as it regularly hears its mother’s voice, heartbeat, and digestive sounds, all of which provide information about its mother’s emotional state. After birth, the baby recognises these sound patterns and its mother’s correlating mood. Gary McPherson, head of the University of Melbourne’s School of Music, reiterates the importance of this prenatal association, saying that music is the very first form of intelligence to reveal itself even before birth.",
+      "D. However, there are several competing theories about the origins of music. Parncutt developed a grading system to assess these theories, the objective of measuring their validity against a set of criteria which he called ‘universal aspects of music’. Some key aspects are that music is meaningful and can be used to communicate information; it involves movement and gesture; it has structural components like rhythm, melody, repetition and form; it performs certain social functions; music is emotional and can influence behaviour; it is intentional, requiring mental sophistication; and it is intrinsically spiritual.",
+      "E. According to Parncutt, a strong theory about the origin of music should be able to explain or align with all the universal features he outlined. Using these standards, he reviewed several existing theories. One theory proposes that musical ability is innate in animal behavior, such as birds singing during courtship rituals or wolves howling to establish their territory. Others argue that music exists to bring us pleasure, similarly to the effect of a drug; some believe it evolved as a method for men to attract sexual partners, with the most talented musicians earning the best mates; and another idea is that music developed as a tool for play, helping children learn and gain other non-musical skills.",
+      "F. Although Parncutt’s research has not invalidated these theories, it proposes that ‘motherese’ offers the most comprehensive explanation for the origins of music. Parncutt states, ‘I believe it can explain nearly every universal characteristic of music, including both its similarities to language and its unique aspects,’ describing it as the ‘least speculative’ theory among those considered. McPherson adds, ‘In conducting this research, he confronts existing theories directly. He does not simply accept a popular idea; instead, he critically examines the entire field. By evaluating all these theories, he constructs a compelling argument. It’s an excellent contribution’.",
+      "G. Despite the importance of Parncutt’s work, the evidence supporting the ‘motherese’ theory remains inconclusive, and some specialists question whether the question of music’s origin can ever be definitively answered. Sandra Trehub, a psychology professor at the University of Toronto Mississauga who has extensively studied ‘motherese,’ warns, ‘Many ideas about music’s beginnings are speculative, quite wild speculations at that. Vocal music, like speech, leaves no physical traces that could help us determine its ancient origins… None of these theories are provable’.",
+      "H. Another point of critique is that the ‘motherese’ theory does not explain the origins of non-vocal music. Neil McLachlan, a music psychologist at the University of Melbourne, highlights the role of music in work and warfare traditions. He states, ‘Music has served many social functions. It’s very likely that some musical behaviors evolved from needs unrelated to learning. Music was used to motivate marching armies in war and to distract them from fear of danger. At work, music could help distract me from monotonous tasks.’ According to McLachlan, the origins of music are probably multiple and span a historical timeline. ‘Motherese might represent the earliest source, but it does not cover all music, especially non-vocal forms like rhythmic entertainment.’ Parncutt himself concedes the evidence is not definitive and that multiple factors may have influenced music’s origin. However, he maintains that ‘motherese’ currently provides the most thorough explanation, particularly due to its connection with spirituality."
+    ],
+    "tutorialItems": [
+      {
+        "questionId": "q14",
+        "num": 14,
+        "groupType": "matching_info",
+        "questionText": "an observation that the nature of vocal sound makes it impossible to find evidence of how music began.",
+        "step1Anchor": "an observation that the",
+        "step1Trap": "impossible",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "leaves no physical traces",
+        "step3Logic": "Đoạn G nói thanh nhạc, cũng như lời nói, “leaves no physical traces” để xác định nguồn gốc của nó, nên không giả thuyết nào chứng minh được; đó là nhận xét được mô tả, vì vậy chọn G.",
+        "step4Answer": "G",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q15",
+        "num": 15,
+        "groupType": "matching_info",
+        "questionText": "examples of sounds that babies are able to perceive before they are born.",
+        "step1Anchor": "examples of sounds that",
+        "step1Trap": "before",
+        "step2ParaIndex": 4,
+        "step2EvidenceQuote": "before birth",
+        "step3Logic": "Đoạn C nói thai nhi từ khoảng bốn tháng trước khi sinh đã nghe được giọng nói, nhịp tim và tiếng tiêu hóa của mẹ, tức là ví dụ về những tiếng em bé cảm nhận trước khi chào đời, nên chọn C.",
+        "step4Answer": "C",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q16",
+        "num": 16,
+        "groupType": "matching_info",
+        "questionText": "examples of characteristics that one researcher believes all music must possess.",
+        "step1Anchor": "examples of characteristics that",
+        "step1Trap": "all",
+        "step2ParaIndex": 5,
+        "step2EvidenceQuote": "universal aspects of music",
+        "step3Logic": "Đoạn D liệt kê những “universal aspects of music” mà Parncutt đặt ra, như có ý nghĩa, gắn với cử động, có nhịp điệu và giai điệu, tức ví dụ về đặc điểm mọi âm nhạc phải có, nên chọn D.",
+        "step4Answer": "D",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q17",
+        "num": 17,
+        "groupType": "matching_info",
+        "questionText": "a claim that motherese is not as simple as it might seem when first heard.",
+        "step1Anchor": "a claim that motherese",
+        "step1Trap": "first",
+        "step2ParaIndex": 3,
+        "step2EvidenceQuote": "is actually a sophisticated form of communication",
+        "step3Logic": "Đoạn B nói “motherese” bề ngoài có vẻ buồn cười, vô nghĩa nhưng “is actually a sophisticated form of communication”, tức không đơn giản như lúc đầu, nên chọn B.",
+        "step4Answer": "B",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q18",
+        "num": 18,
+        "groupType": "matching_info",
+        "questionText": "an explanation of the origins of motherese.",
+        "step1Anchor": "an explanation of the",
+        "step1Trap": "Cẩn thận tên riêng/từ khóa lặp ở nhiều đoạn nhưng ý chính khác nhau",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "the earliest source",
+        "step3Logic": "Đoạn A giải thích rằng trẻ sinh sớm và yếu ớt hơn nên cần gắn bó với mẹ, và “‘motherese’ arose as a way to strengthen this maternal bond”, tức nêu nguồn gốc của “motherese”, nên chọn A.",
+        "step4Answer": "A",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q19",
+        "num": 19,
+        "groupType": "matching_info",
+        "questionText": "Theories about how music first began are just guesswork.",
+        "step1Anchor": "Theories",
+        "step1Trap": "first",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "speculative, quite wild speculations",
+        "step3Logic": "Sandra Trehub nói các ý tưởng về khởi nguồn âm nhạc là “speculative, quite wild speculations” và không thể chứng minh, tức chỉ là phỏng đoán, nên chọn C.",
+        "step4Answer": "C",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q20",
+        "num": 20,
+        "groupType": "matching_info",
+        "questionText": "Music can help people cope with boredom in their jobs.",
+        "step1Anchor": "Music",
+        "step1Trap": "Cẩn thận tên riêng/từ khóa lặp ở nhiều đoạn nhưng ý chính khác nhau",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "At work, music could help distract me from monotonous tasks",
+        "step3Logic": "Neil McLachlan nói “At work, music could help distract me from monotonous tasks”, tức âm nhạc giúp quên đi sự đơn điệu của công việc, nên chọn D.",
+        "step4Answer": "D",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q21",
+        "num": 21,
+        "groupType": "matching_info",
+        "questionText": "An analysis of the various accounts for the origin of music has greatly enriched understanding.",
+        "step1Anchor": "An analysis of the",
+        "step1Trap": "Cẩn thận tên riêng/từ khóa lặp ở nhiều đoạn nhưng ý chính khác nhau",
+        "step2ParaIndex": 7,
+        "step2EvidenceQuote": "evaluating all these theories",
+        "step3Logic": "Chính McPherson nhận xét rằng việc Parncutt “evaluating all these theories” đã tạo nên “an excellent contribution”, tức làm phong phú thêm hiểu biết, nên chọn B.",
+        "step4Answer": "B",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q22",
+        "num": 22,
+        "groupType": "matching_info",
+        "questionText": "Motherese reinforces the connection between a mother and her baby.",
+        "step1Anchor": "Motherese",
+        "step1Trap": "Cẩn thận tên riêng/từ khóa lặp ở nhiều đoạn nhưng ý chính khác nhau",
+        "step2ParaIndex": 2,
+        "step2EvidenceQuote": "According to Parncutt",
+        "step3Logic": "Bài đọc ghi rõ “According to Parncutt”, “motherese” ra đời để “strengthen this maternal bond”, tức củng cố gắn kết mẹ con, nên chọn A.",
+        "step4Answer": "A",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q23",
+        "num": 23,
+        "groupType": "matching_info",
+        "questionText": "The motherese theory fails to explain the beginnings of music that is not produced by the voice.",
+        "step1Anchor": "The",
+        "step1Trap": "Cẩn thận tên riêng/từ khóa lặp ở nhiều đoạn nhưng ý chính khác nhau",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "does not cover all music, especially non-vocal forms",
+        "step3Logic": "Neil McLachlan nói “motherese” “does not cover all music, especially non-vocal forms”, tức không giải thích được âm nhạc không dùng giọng, nên chọn D.",
+        "step4Answer": "D",
+        "choices": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ]
+      },
+      {
+        "questionId": "q24",
+        "num": 24,
+        "groupType": "summary",
+        "questionText": "An example of this is the sounds birds make as part of their ____.",
+        "step1Anchor": "An example of this",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "during courtship rituals",
+        "step3Logic": "Bài đọc lấy ví dụ chim hót “during courtship rituals”, tức tiếng hót là một phần của việc tìm bạn đời, nên điền “courtship”.",
+        "step4Answer": "courtship",
+        "choices": []
+      },
+      {
+        "questionId": "q25",
+        "num": 25,
+        "groupType": "summary",
+        "questionText": "Another theory claimed that the purpose of music was to bring humans ____.",
+        "step1Anchor": "Another",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "exists to bring us pleasure",
+        "step3Logic": "Bài đọc nói có người cho rằng âm nhạc “exists to bring us pleasure”, tức tồn tại để mang lại niềm vui thích, nên điền “pleasure”.",
+        "step4Answer": "pleasure",
+        "choices": []
+      },
+      {
+        "questionId": "q26",
+        "num": 26,
+        "groupType": "summary",
+        "questionText": "Others believed it was a way to entice a mate, or that music was a ____ that could teach children things that had nothing to do with music.",
+        "step1Anchor": "Others",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "a tool for play",
+        "step3Logic": "Bài đọc nói âm nhạc phát triển như “a tool for play” giúp trẻ học những kỹ năng không thuộc về âm nhạc, nên điền “tool”.",
+        "step4Answer": "tool",
+        "choices": []
+      }
+    ]
+  },
+  "p3_family": {
+    "key": "p3_family",
+    "level": "Passage 3 (Nâng cao — Test 3 / Band 6.0–7.5+)",
+    "volTitle": "Vol 9 Test 9 - Passage 3: All in the family",
+    "camTitle": "IELTS Academic 21 - Test 2 - Passage 3: Artificial Intelligence",
+    "volFile": "../reading/data-r/vol9-test9/vol9-test9-p3.json",
+    "camFile": "../reading/data-r/cam21-test2/cam21-test2-p3.json",
+    "matchSummary": "Cặp song sinh Passage 3 (khớp 11/14 câu — độ khớp 92.8%): Cả 2 bài đều phối hợp YES/NO/NOT GIVEN (bắt thái độ tác giả) + Trắc nghiệm MCQ + Summary chọn từ.",
+    "videoUrl": "",
+    "keyVocab": [
+      {
+        "word": "influential",
+        "meaning": "có sức ảnh hưởng lớn"
+      },
+      {
+        "word": "sibling",
+        "meaning": "anh/chị/em ruột"
+      },
+      {
+        "word": "hysteria",
+        "meaning": "sự hoảng loạn, thổi phồng quá mức"
+      },
+      {
+        "word": "jeopardise",
+        "meaning": "gây nguy hiểm, làm tổn hại"
+      },
+      {
+        "word": "misconception",
+        "meaning": "quan niệm sai lầm phổ biến"
+      },
+      {
+        "word": "solutionism",
+        "meaning": "tư duy tin công nghệ giải quyết được mọi thứ"
+      },
+      {
+        "word": "empirical evidence",
+        "meaning": "bằng chứng thực nghiệm"
+      },
+      {
+        "word": "nuanced",
+        "meaning": "tinh tế, đa chiều (không trắng đen đơn giản)"
+      }
+    ],
+    "volParagraphs": [
+      "You should spend about 20 minutes on questions 27-40 which are based on Reading Passage 3 below.",
+      "A person's brothers and sisters can have a powerful effect on their adult behaviour",
+      "We can choose our friends, the saying goes, but we cannot choose our family of origin. Our parents provide the genetic material and make powerful early role models, but even more influential in determining what kind of adult we will become are our brothers and sisters - our siblings. They occupy a position of unique intimacy in our lives and cast a longer shadow than many recognize or are prepared to acknowledge. By turns enraging and lovable, familiar and mysterious, our brothers and sisters are the human beings who people our first social relationships. And a sibling relationship is the most enduring relationship many of us will ever have, less emotionally intense than the bonds we form with our spouses and our own children if only because they started when we were so young.",
+      "Surprising new research by Dr Gene Brody found that having older children who do well in school and are well liked by other children leads to parental 'basking' - increasing mothers' self-esteem. It is clear that in turn this is associated with more positive parenting of younger children, who display fewer behavioural problems as a result. Conversely, parents who get a difficult first child may in turn experience a negative spiral of household tension.",
+      "International sports star Piri Weepu is a rugby hard man, but at least some of his tough temperament was forged long ago in the family home. His older brother Billy started rugby-tackling little Piri when he was just four - to 'harden him up'. It seemed to work: Piri followed his brother in playing for the under-sevens league before he even started school. There are as many such stories as there are families: in the formative hothouse of the family, siblings interact in complex ways with the powerful force fields of parents, genetics and personality already at work. It starts with birth order, which determines play roles: the firstborn leader, the middle-child mediator and the rebellious youngest. These are roles than can stick for life.",
+      "Clinical psychologist Claire Cartwright says she has clients who believe, and it might not have been true, that they were treated differently from their siblings, that one child in the family was preferred over others. They are quite convinced that the parental judgments on them all those years ago were harsher, and that they were the ones who always got into trouble. Later, in the workplace, such a person might be particularly defensive, and so behave in a way more prone to attracting harsh judgements.",
+      "However, the research shows that being Mummy or Daddy's favourite has its own traps. If you were the easy-going, co-operative child at home, you probably excelled at pleasing parents and, later, bosses. But you might, as an adult, find it hard to be assertive with authority figures and lack direction. On the other hand, the sibling who is disruptive and annoying as a child may be able to reinterpret that role later, turning those attention-seeking characteristics into strengths like determination and leadership.",
+      "How is it that full siblings, despite sharing DNA, can turn out so differently? One answer is that, in fact, each sibling grows up in a different family, a unique micro-culture. For example, the firstborn is, for a while, an only child, and therefore has a completely different experience of the parents than those born later. The parents themselves are growing up too, weathering hardship or good fortune, so one sibling might experience stability and closeness while another might be raised in the midst of crisis.",
+      "Of course, there are many positive aspects of sibling relationships. Annette Henderson, a lecturer in psychology, says firstborn children learn vocabulary more quickly than their siblings because they are not competing to spend one-on-one time with parents. But younger children in turn benefit from unintentional instruction from their bigger brothers and sisters, acquiring entire phrases and an understanding of social concepts such as politeness. Similarly, a Cambridge University study of 140 children found that even when there is a great deal of conflict, siblings will still create a rich world of play and make-believe that extends them developmentally. Love-hate relationships were common among the children, but even those who fought the most had as many positive interactions as the other sibling pairs. It is also true that children compete for parental attention by making themselves different from their brothers and sisters, particularly if they are close in age. A 2003 research paper studied adolescents from 185 families over two years, finding that those who changed, to differentiate themselves from their siblings, increased the amount of warmth they gained from parents, and also developed stronger personalities and a better sense of their own identity.",
+      "Another consideration is that many families today are smaller and more intimate than their historical counterparts. This may be advantageous because siblings tend to know each other better and remain lifelong friends compared to children from bigger or more widely spaced families, who perhaps lose touch with one another after leaving home. Then there was a 2010 American study which found that having a sister, whether younger or older, meant that 10-to 14-year-olds were less likely to feel lonely, unloved, self-conscious or fearful. The same study found that having a loving sibling of either gender promoted good deeds, such as helping a neighbor around the house or helping other children at school."
+    ],
+    "tutorialItems": [
+      {
+        "questionId": "q27",
+        "num": 27,
+        "groupType": "yes_no_not_given",
+        "questionText": "Parents and siblings play equal roles in shaping people's adult personalities.",
+        "step1Anchor": "Parents",
+        "step1Trap": "equal",
+        "step2ParaIndex": 2,
+        "step2EvidenceQuote": "even more influential",
+        "step3Logic": "Bài đọc nói anh chị em 'even more influential' hơn cả cha mẹ trong việc quyết định con người trưởng thành, tức hai vai trò không hề ngang nhau, nên nhận định về 'equal roles' trái với quan điểm tác giả: chọn NO.",
+        "step4Answer": "NO",
+        "choices": [
+          "YES",
+          "NO",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q28",
+        "num": 28,
+        "groupType": "yes_no_not_given",
+        "questionText": "People's first social relationships tend to be with siblings of their own gender.",
+        "step1Anchor": "People",
+        "step1Trap": "first",
+        "step2ParaIndex": 2,
+        "step2EvidenceQuote": "first social relationships",
+        "step3Logic": "Bài đọc xác nhận anh chị em chính là những người trong 'first social relationships', nhưng không chỗ nào nói họ cùng giới với mình, nên phần 'of their own gender' không thể kiểm chứng và đáp án là NOT GIVEN.",
+        "step4Answer": "NOT GIVEN",
+        "choices": [
+          "YES",
+          "NO",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q29",
+        "num": 29,
+        "groupType": "yes_no_not_given",
+        "questionText": "People's relationships with their siblings tend to receive less attention when they marry.",
+        "step1Anchor": "People",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 2,
+        "step2EvidenceQuote": "emotionally intense",
+        "step3Logic": "Bài chỉ so sánh 'emotionally intense' giữa hai loại mối quan hệ; còn 'attention' và sự thay đổi 'when they marry' không hề được nhắc tới, nên chọn NOT GIVEN.",
+        "step4Answer": "NOT GIVEN",
+        "choices": [
+          "YES",
+          "NO",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q30",
+        "num": 30,
+        "groupType": "yes_no_not_given",
+        "questionText": "Parental 'basking' is advantageous for later siblings.",
+        "step1Anchor": "Parental",
+        "step1Trap": "later",
+        "step2ParaIndex": 3,
+        "step2EvidenceQuote": "more positive parenting",
+        "step3Logic": "Theo bài đọc, 'basking' đi kèm 'more positive parenting' dành cho các con nhỏ hơn, và các em vì thế 'display fewer behavioural problems', tức những người con sinh sau được hưởng lợi, nên chọn YES.",
+        "step4Answer": "YES",
+        "choices": [
+          "YES",
+          "NO",
+          "NOT GIVEN"
+        ]
+      },
+      {
+        "questionId": "q31",
+        "num": 31,
+        "groupType": "mcq",
+        "questionText": "What point does the writer make about birth order in the third paragraph?",
+        "step1Anchor": "What",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 4,
+        "step2EvidenceQuote": "These are roles than can stick for life",
+        "step3Logic": "Cụm 'These are roles than can stick for life' khẳng định vai trò theo birth order có thể theo con người suốt đời, đúng nghĩa B ('It may shape the characteristics of adults.').",
+        "step4Answer": "B",
+        "choices": [
+          "A. Its role is underestimated by parents.",
+          "B. It may shape the characteristics of adults.",
+          "C. Its importance decreases as children grow up.",
+          "D. It has more influence on personality than genetics."
+        ]
+      },
+      {
+        "questionId": "q32",
+        "num": 32,
+        "groupType": "mcq",
+        "questionText": "What are we told about some of Claire Cartwright's clients?",
+        "step1Anchor": "What, Claire, Cartwright",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 5,
+        "step2EvidenceQuote": "and it might not have been true",
+        "step3Logic": "Phần chèn 'and it might not have been true' cho thấy niềm tin về tuổi thơ của các clients này có thể sai, đúng nghĩa C ('Their perceptions of childhood may be inaccurate.').",
+        "step4Answer": "C",
+        "choices": [
+          "A. Their parents treated them fairly.",
+          "B. They were treated harshly by their siblings.",
+          "C. Their perceptions of childhood may be inaccurate.",
+          "D. They have closer relations with their siblings as adults."
+        ]
+      },
+      {
+        "questionId": "q33",
+        "num": 33,
+        "groupType": "mcq",
+        "questionText": "What is the writer's main point about siblings in the fifth paragraph?",
+        "step1Anchor": "What",
+        "step1Trap": "main",
+        "step2ParaIndex": 6,
+        "step2EvidenceQuote": "attention-seeking characteristics",
+        "step3Logic": "Câu cuối đoạn nói các đặc điểm tiêu cực ở trẻ như 'attention-seeking characteristics' có thể trở thành 'strengths like determination and leadership' ở người lớn, đúng nghĩa C.",
+        "step4Answer": "C",
+        "choices": [
+          "A. Parents tend to repeat their own parents' mistakes.",
+          "B. Favored children are likely to make good leaders as adults.",
+          "C. Negative characteristics in children can become positive in adults.",
+          "D. Attention-seeking children are unlikely to please bosses in later life."
+        ]
+      },
+      {
+        "questionId": "q34",
+        "num": 34,
+        "groupType": "mcq",
+        "questionText": "Which of the following best summarises the writer's argument in the sixth paragraph?",
+        "step1Anchor": "Which",
+        "step1Trap": "Đọc kỹ vế khẳng định/phủ định cuối câu hỏi",
+        "step2ParaIndex": 7,
+        "step2EvidenceQuote": "a different family",
+        "step3Logic": "Đoạn sáu lập luận rằng mỗi người con lớn lên trong 'a different family' vì cha mẹ và hoàn cảnh gia đình thay đổi theo thời gian, đúng nội dung D ('The family environment may change over time.').",
+        "step4Answer": "D",
+        "choices": [
+          "A. Many children have a favourite parent.",
+          "B. Parenting skills improve with later children.",
+          "C. Siblings are born with different personalities.",
+          "D. The family environment may change over time."
+        ]
+      },
+      {
+        "questionId": "q35",
+        "num": 35,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "unintentional instruction",
+        "step3Logic": "Cụm 'unintentional instruction' đi cùng 'acquiring entire phrases and an understanding of social concepts' mô tả việc trẻ nhỏ học hỏi từ anh chị, nên chọn G ('learning experiences').",
+        "step4Answer": "G",
+        "choices": []
+      },
+      {
+        "questionId": "q36",
+        "num": 36,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "Play and make-believe",
+        "step3Logic": "'Play and make-believe' chính là trò chơi giả vờ, tưởng tượng mà anh chị em vẫn cùng nhau tạo ra dù hay xung đột, nên chọn B ('imaginative games').",
+        "step4Answer": "B",
+        "choices": []
+      },
+      {
+        "questionId": "q37",
+        "num": 37,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 8,
+        "step2EvidenceQuote": "stronger personalities",
+        "step3Logic": "Kết quả được 'developed' trong nghiên cứu 2003 là 'stronger personalities' và 'a better sense of their own identity', gộp lại chính là F (greater individuality).",
+        "step4Answer": "F",
+        "choices": []
+      },
+      {
+        "questionId": "q38",
+        "num": 38,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "Know each other better and remain lifelong friends",
+        "step3Logic": "'Know each other better and remain lifelong friends' nghĩa là anh chị em giữ quan hệ thân thiết cả khi đã trưởng thành, nên chọn I (closer relationships).",
+        "step4Answer": "I",
+        "choices": []
+      },
+      {
+        "questionId": "q39",
+        "num": 39,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "lonely, unloved, self-conscious or fearful",
+        "step3Logic": "Có chị gái hoặc em gái khiến trẻ 10-14 tuổi ít 'lonely, unloved, self-conscious or fearful' hơn, tức tinh thần khỏe mạnh hơn, nên chọn K ('mental well-being').",
+        "step4Answer": "K",
+        "choices": []
+      },
+      {
+        "questionId": "q40",
+        "num": 40,
+        "groupType": "summary",
+        "questionText": "",
+        "step1Anchor": "",
+        "step1Trap": "Chú ý từ loại (danh từ/động từ/tính từ) đứng ngay trước và sau chỗ trống",
+        "step2ParaIndex": 9,
+        "step2EvidenceQuote": "having a loving sibling of either gender",
+        "step3Logic": "'Good deeds' được minh họa bằng việc giúp hàng xóm việc nhà và giúp các bạn khác ở trường, tức hành vi sẵn lòng giúp đỡ người khác, nên chọn D ('generous behaviour').",
+        "step4Answer": "D",
+        "choices": []
+      }
+    ]
+  }
+}

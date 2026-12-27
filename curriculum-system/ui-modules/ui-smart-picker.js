@@ -20,7 +20,7 @@ export const SMART_PICKER_PACKS = [
   { id: 'reading_cam', label: '🎯 Reading Cambridge', skill: 'reading' },
   { id: 'listening_all', label: '🎧 Listening', skill: 'listening' },
   { id: 'grammar_all', label: '📐 Ngữ pháp', skill: 'grammar' },
-  { id: 'theory_videos', label: '🎬 Video Lý thuyết', skill: 'theory' },
+  { id: 'theory_videos', label: '🎧 Nghe giảng', skill: 'theory' },
   { id: 'writing_t1', label: '✍️ Writing T1', skill: 'writing' },
   { id: 'writing_t2', label: '📝 Writing T2', skill: 'writing' },
   { id: 'speaking_all', label: '🗣️ Speaking', skill: 'speaking' },
@@ -46,6 +46,8 @@ export class UISmartPicker {
     this.draftTarget = null;
     this.customPickCallback = null;
     this.allowPickDoneInCallback = false;
+    this.isMultiSelectMode = false;
+    this.multiSelectedMap = new Map();
     this._theorySyncedOnce = false;
     this.injectModalToDOM();
     this.startLiveClock();
@@ -165,11 +167,25 @@ export class UISmartPicker {
             </label>
           </div>
 
+          <!-- FULL TEST QUICK PACKS (GIAO TRỌN ĐỀ 1 CLICK CHO READING / LISTENING) -->
+          <div id="spFullTestPacksMount" style="margin-bottom:12px;"></div>
+
           <!-- RANGE TABS (CHIA CỤM 20 BÀI) -->
           <div id="spRangeTabsMount" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
 
           <!-- DANH SÁCH BÀI TẬP -->
           <div id="spItemsGridMount" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px;"></div>
+        </div>
+
+        <!-- THANH XÁC NHẬN MULTI-SELECT (CHỌN NHIỀU BÀI CÙNG LÚC) -->
+        <div id="spMultiSelectBar" style="display:none; padding:12px 18px; background:#F0FDF4; border-top:2px solid #86EFAC; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:13.5px; font-weight:900; color:#166534;">
+            ✅ Đã chọn: <span id="spMultiSelectCount">0</span> bài tập
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" onclick="window.curriculumUI.smartPicker.clearMultiSelection()" style="background:#FFFFFF; color:#64748B; border:1.5px solid #CBD5E1; padding:8px 12px; border-radius:10px; font-weight:800; font-size:12.5px; cursor:pointer;">Bỏ chọn hết</button>
+            <button type="button" onclick="window.curriculumUI.smartPicker.confirmMultiSelection()" style="background:#58CC02; color:#FFFFFF; border:none; border-bottom:4px solid #46A302; padding:9px 18px; border-radius:12px; font-weight:900; font-size:13.5px; cursor:pointer;">✅ Xác nhận thêm tất cả</button>
+          </div>
         </div>
       </div>
     `;
@@ -336,23 +352,25 @@ export class UISmartPicker {
         this.loadPackItems();
         this.renderModalContent();
       }
-      if (force) showToast('🔄 Đã tải danh sách Video Lý thuyết mới nhất từ Cloud!');
+      if (force) showToast('🔄 Đã tải danh sách Nghe giảng mới nhất từ Cloud!');
     } catch (e) {}
   }
 
-  openModalWithCallback(skill = 'vocab', preferredPack = '', slotLabel = '', onPick = null, allowAlreadyDone = true) {
+  openModalWithCallback(skill = 'vocab', preferredPack = '', slotLabel = '', onPick = null, allowAlreadyDone = true, multiSelect = false) {
     this.draftTarget = null;
     this.activeCycleId = null;
     this.activeTaskId = null;
     this.customPickCallback = typeof onPick === 'function' ? onPick : null;
     this.allowPickDoneInCallback = !!allowAlreadyDone;
+    this.isMultiSelectMode = !!multiSelect;
+    this.multiSelectedMap = new Map();
     this.injectModalToDOM();
     this.activePackId = this.resolveInitialPack(skill, preferredPack);
     this.searchQuery = '';
     this.onlyUnfinished = !allowAlreadyDone;
 
     const sub = document.getElementById('spSlotSubtitle');
-    if (sub) sub.innerText = slotLabel || 'Chọn bài từ kho hệ thống để gắn link & tự động chấm xanh';
+    if (sub) sub.innerText = slotLabel || (multiSelect ? 'Tick chọn nhiều bài hoặc bấm Chọn cả Full Đề rồi bấm Xác nhận' : 'Chọn bài từ kho hệ thống để gắn link & tự động chấm xanh');
 
     const searchInput = document.getElementById('spSearchInput');
     if (searchInput) searchInput.value = '';
@@ -361,12 +379,68 @@ export class UISmartPicker {
 
     this.loadPackItems();
     this.renderModalContent();
+    this.updateMultiSelectBar();
     if (this.activePackId === 'theory_videos') {
       this.syncTheoryVideosIfNeeded(false);
     }
 
     const modal = document.getElementById('studentSmartPickerModal');
     if (modal) modal.style.display = 'flex';
+  }
+
+  updateMultiSelectBar() {
+    const bar = document.getElementById('spMultiSelectBar');
+    const cnt = document.getElementById('spMultiSelectCount');
+    if (!bar) return;
+    if (this.isMultiSelectMode && this.customPickCallback) {
+      bar.style.display = 'flex';
+      if (cnt) cnt.innerText = String(this.multiSelectedMap.size);
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  clearMultiSelection() {
+    this.multiSelectedMap.clear();
+    this.updateMultiSelectBar();
+    this.renderRangeTabsAndGrid();
+  }
+
+  confirmMultiSelection() {
+    if (!this.customPickCallback) return;
+    const picked = Array.from(this.multiSelectedMap.values());
+    if (picked.length === 0) {
+      showToast('⚠️ Hãy chọn ít nhất 1 bài tập trước khi xác nhận!');
+      return;
+    }
+    const cb = this.customPickCallback;
+    this.customPickCallback = null;
+    this.allowPickDoneInCallback = false;
+    this.isMultiSelectMode = false;
+    this.multiSelectedMap.clear();
+    this.updateMultiSelectBar();
+    this.closeModal();
+    cb(picked);
+  }
+
+  selectFullTestBundle(groupKey) {
+    const groupNodes = this._fullTestGroupsMap?.get(groupKey) || [];
+    if (groupNodes.length === 0) return;
+    if (this.isMultiSelectMode && this.customPickCallback) {
+      const allSelected = groupNodes.every(n => this.multiSelectedMap.has(n.id));
+      groupNodes.forEach(n => {
+        if (allSelected) this.multiSelectedMap.delete(n.id);
+        else this.multiSelectedMap.set(n.id, n);
+      });
+      this.updateMultiSelectBar();
+      this.renderRangeTabsAndGrid();
+      showToast(allSelected ? `Đã bỏ chọn trọn đề ${groupKey}` : `📦 Đã chọn trọn bộ ${groupKey} (${groupNodes.length} phần)!`);
+    } else if (this.customPickCallback) {
+      const cb = this.customPickCallback;
+      this.customPickCallback = null;
+      this.closeModal();
+      cb(groupNodes);
+    }
   }
 
   // =========================================================================
@@ -510,6 +584,16 @@ export class UISmartPicker {
 
     if (this.customPickCallback) {
       if (!this.allowPickDoneInCallback && (found.isDone || found.isInCycle)) return;
+      if (this.isMultiSelectMode) {
+        if (this.multiSelectedMap.has(found.node.id)) {
+          this.multiSelectedMap.delete(found.node.id);
+        } else {
+          this.multiSelectedMap.set(found.node.id, found.node);
+        }
+        this.updateMultiSelectBar();
+        this.renderRangeTabsAndGrid();
+        return;
+      }
       const cb = this.customPickCallback;
       this.customPickCallback = null;
       this.allowPickDoneInCallback = false;
@@ -570,7 +654,7 @@ export class UISmartPicker {
       const picks = UISmartPicker.computeSmartTopPicks(this.cachedPackItems);
       const theorySyncBtn = this.activePackId === 'theory_videos' ? `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:10px; padding:7px 10px;">
-          <span style="font-size:12px; font-weight:800; color:#1E40AF;">🎬 Tự động đồng bộ danh sách Video Lý thuyết mới nhất từ Cloud</span>
+          <span style="font-size:12px; font-weight:800; color:#1E40AF;">🎬 Tự động đồng bộ danh sách Nghe giảng mới nhất từ Cloud</span>
           <button type="button" onclick="window.curriculumUI.smartPicker.syncTheoryVideosIfNeeded(true)" style="background:#0284C7; color:white; border:none; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">🔄 Tải video mới</button>
         </div>
       ` : '';
@@ -599,7 +683,47 @@ export class UISmartPicker {
   renderRangeTabsAndGrid() {
     const rangeMount = document.getElementById('spRangeTabsMount');
     const gridMount = document.getElementById('spItemsGridMount');
+    const fullTestMount = document.getElementById('spFullTestPacksMount');
     if (!rangeMount || !gridMount) return;
+
+    // Nhóm các Passage/Part cùng 1 đề Cam/Vol để giao nhanh FULL ĐỀ trong 1 click
+    this._fullTestGroupsMap = new Map();
+    if (fullTestMount) {
+      if (this.isMultiSelectMode && (this.activePackId === 'reading_cam' || this.activePackId === 'listening_all')) {
+        this.cachedPackItems.forEach(it => {
+          const n = it.node;
+          const raw = `${n.id} ${n.title} ${n.url || ''}`;
+          const m = raw.match(/(cam\s*\d+|vol\s*\d+)[\s_-]*(?:lis[\s_-]*)?(test\s*\d+)/i);
+          if (m) {
+            const key = `${m[1].toUpperCase().replace(/\s+/g, ' ')} - ${m[2].toUpperCase().replace(/\s+/g, ' ')}`;
+            if (!this._fullTestGroupsMap.has(key)) this._fullTestGroupsMap.set(key, []);
+            this._fullTestGroupsMap.get(key).push(n);
+          }
+        });
+        const bundles = Array.from(this._fullTestGroupsMap.entries()).filter(([, arr]) => arr.length >= 2);
+        if (bundles.length > 0) {
+          fullTestMount.innerHTML = `
+            <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:12px; padding:10px 12px;">
+              <div style="font-size:12px; font-weight:900; color:#1E40AF; margin-bottom:6px;">📦 GIAO NHANH FULL ĐỀ (CHỌN TRỌN 3 PASSAGES / 4 PARTS TRONG 1 CLICK):</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto;">
+                ${bundles.map(([key, arr]) => {
+                  const isAllSel = arr.every(n => this.multiSelectedMap.has(n.id));
+                  return `
+                    <button type="button" onclick="window.curriculumUI.smartPicker.selectFullTestBundle('${key.replace(/'/g, "\\'")}')" style="padding:5px 10px; border-radius:9px; font-size:11.5px; font-weight:800; cursor:pointer; border:2px solid ${isAllSel ? '#58CC02' : '#93C5FD'}; background:${isAllSel ? '#D7FFB8' : '#FFFFFF'}; color:${isAllSel ? '#2F6F00' : '#1E40AF'};">
+                      ${isAllSel ? '✓ ' : '📦 '}${key} (${arr.length} phần)
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          fullTestMount.innerHTML = '';
+        }
+      } else {
+        fullTestMount.innerHTML = '';
+      }
+    }
 
     const total = this.cachedPackItems.length;
     const hasSearch = this.searchQuery.length > 0;
@@ -649,9 +773,10 @@ export class UISmartPicker {
           </button>
         `;
       }
+      const isSelected = this.isMultiSelectMode && this.multiSelectedMap.has(n.id);
       return `
-        <button type="button" onclick="window.curriculumUI.smartPicker.pickNodeAndLock('${n.id}')" style="background:${it.isDone ? '#F0FDF4' : '#FFFFFF'}; border:2px solid ${it.isDone ? '#86EFAC' : '#E2E8F0'}; border-bottom:4px solid ${it.isDone ? '#4ADE80' : '#CBD5E1'}; border-radius:12px; padding:10px 12px; text-align:left; cursor:pointer;">
-          <div style="font-size:11px; font-weight:800; color:${it.isDone ? '#15803D' : '#8B1518'};">${it.isDone ? '✓ Từng làm • ' : ''}${n.id}</div>
+        <button type="button" onclick="window.curriculumUI.smartPicker.pickNodeAndLock('${n.id}')" style="background:${isSelected ? '#D7FFB8' : (it.isDone ? '#F0FDF4' : '#FFFFFF')}; border:2px solid ${isSelected ? '#58CC02' : (it.isDone ? '#86EFAC' : '#E2E8F0')}; border-bottom:4px solid ${isSelected ? '#46A302' : (it.isDone ? '#4ADE80' : '#CBD5E1')}; border-radius:12px; padding:10px 12px; text-align:left; cursor:pointer;">
+          <div style="font-size:11px; font-weight:800; color:${isSelected ? '#2F6F00' : (it.isDone ? '#15803D' : '#8B1518')};">${isSelected ? '☑️ ĐÃ CHỌN • ' : (it.isDone ? '✓ Từng làm • ' : '')}${n.id}</div>
           <div style="font-size:13px; font-weight:800; color:#1E293B; margin-top:2px;">${n.title}</div>
         </button>
       `;

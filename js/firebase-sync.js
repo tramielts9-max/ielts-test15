@@ -225,6 +225,22 @@ export const FirebaseSync = {
     }
   },
 
+  async getAttemptById(email, attemptId) {
+    const clean = cleanStudentEmail(email);
+    const cleanId = String(attemptId || "").trim();
+    if (!clean || clean === "guest" || !cleanId) return null;
+    const db = getDb();
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "students", clean, "attempts", cleanId));
+        if (snap.exists()) return snap.data();
+      } catch (e) {
+        console.warn("[FirebaseSync] getAttemptById SDK error:", e);
+      }
+    }
+    return null;
+  },
+
   async getAttempts(email, maxItems = 300) {
     const clean = cleanStudentEmail(email);
     const db = getDb();

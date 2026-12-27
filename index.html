@@ -730,19 +730,19 @@
           <!-- ==================== TAB 3: THƯ VIỆN ==================== -->
           <section id="tabPanelLibrary" class="student-tab-panel">
             <h1 class="section-heading">Thư viện học tập</h1>
-            <p class="section-sub">Video hướng dẫn, tài liệu chi tiết, sổ sửa lỗi và phim luyện nghe.</p>
+            <p class="section-sub">Bài nghe giảng, tài liệu chi tiết, sổ sửa lỗi và phim luyện nghe.</p>
 
             <div class="resource-list">
               <div class="duo-section-card">
                 <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:220px;">
                   <div class="resource-icon-box" style="background:#FFF5D1;">🎬</div>
                   <div>
-                    <div style="font-size:16px; font-weight:900; color:var(--text-strong);">Video bài giảng</div>
+                    <div style="font-size:16px; font-weight:900; color:var(--text-strong);">Nghe giảng lý thuyết</div>
                     <div style="font-size:13px; font-weight:600; color:var(--text-muted); margin-top:3px;">Cách làm từng dạng bài Reading, Listening, Writing và Speaking</div>
                   </div>
                 </div>
-                <a href="theory-studio.html" onclick="return window.requireStudentActiveAccess(event, 'Video bài giảng')" class="duo-btn duo-btn-blue">
-                  <span id="bannerTheoryCountBtnText">Xem video</span>
+                <a href="theory-studio.html" onclick="return window.requireStudentActiveAccess(event, 'Nghe giảng lý thuyết')" class="duo-btn duo-btn-blue">
+                  <span id="bannerTheoryCountBtnText">Nghe giảng</span>
                 </a>
               </div>
 
@@ -1524,7 +1524,7 @@
     function updateLibraryCounters() {
       const vids = theoryVideoEngine.getVideos('all');
       const vidEl = document.getElementById('bannerTheoryCountBtnText');
-      if (vidEl) vidEl.innerText = vids.length > 0 ? `Xem ${vids.length} video` : 'Xem video';
+      if (vidEl) vidEl.innerText = vids.length > 0 ? `Nghe ${vids.length} bài giảng` : 'Nghe giảng';
     }
     theoryVideoEngine.subscribe(() => updateLibraryCounters());
     studyDocsEngine.init().then((docs) => {

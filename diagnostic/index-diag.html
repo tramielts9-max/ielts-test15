@@ -118,6 +118,7 @@
   </style>
   <link rel="stylesheet" href="../css/duo-unified.css">
   <link rel="stylesheet" href="../css/dark-theme.css">
+  <link rel="stylesheet" href="diagnostic.css">
 </head>
 <body>
 
@@ -138,18 +139,23 @@
 
   <!-- HERO BANNER -->
   <div class="hero-banner">
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
       <span style="background: #FFC800; color: #5A3800; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 20px;">
         HỆ THỐNG PHÂN LUỒNG TỰ HÀNH
       </span>
-      <span style="font-size: 13px; font-weight: 800; opacity: 0.95;">(Đo lường năng lực chuẩn xác & Tự động xuất lộ trình)</span>
+      <span style="font-size: 13px; font-weight: 800; opacity: 0.95;">(Đo lường năng lực 4 kỹ năng + Từ vựng Core 3000 & Tự động xuất lộ trình)</span>
     </div>
     <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900;">
       LỰA CHỌN PHƯƠNG THỨC KIỂM TRA ĐẦU VÀO
     </h2>
-    <p style="margin: 0; font-size: 14.5px; font-weight: 700; opacity: 0.95; line-height: 1.5; max-width: 860px;">
-      Em có thể lựa chọn <b>Bài thi Chẩn đoán Thích ứng</b> (băm nhỏ đề, đo độ trễ phản xạ TTFI và chống đoán mò Two-Tier để xây gốc) HOẶC bước thẳng vào <b>Phòng thi Chuyên sâu Full Mock Test</b> (trải nghiệm trọn vẹn 3 tiếng áp lực thi thật chuẩn Cambridge 21).
+    <p style="margin: 0 0 16px 0; font-size: 14.5px; font-weight: 700; opacity: 0.95; line-height: 1.5; max-width: 860px;">
+      Chưa biết nên bắt đầu từ <b>Test 1, Test 2, Test 3</b> hay <b>Full Mock Test</b>? Hãy làm <b>Bản Trial Phân Luồng Nhanh (5 phút — 12 câu)</b> để hệ thống tự đo sức và mở khóa thẳng đúng nấc thi cho em!
     </p>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <button type="button" onclick="window.diagQuickScreener && window.diagQuickScreener.open()" class="btn-3d" style="background:#FFC800; color:#451A03 !important; border-bottom:5px solid #B45309; padding:12px 22px; font-size:14px;">
+        ⚡ LÀM BẢN TRIAL PHÂN LUỒNG NHANH (5 PHÚT — 12 CÂU) &rarr;
+      </button>
+    </div>
   </div>
 
   <!-- =========================================================================
@@ -417,6 +423,7 @@
   import { CONFIG } from '../js/config.js';
   import { showToast } from '../js/shared/ui-toast.js';
   import { stateManager } from '../js/state.js';
+  import { diagQuickScreener } from './js-diag/diag-screener.js';
 
   // Điều hướng Full Mock Test
   window.startFullMockTest = function() {

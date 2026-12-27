@@ -7,6 +7,7 @@
 import '../../js/auth-lock.js';
 import { CONFIG } from '../../js/config.js';
 import { stateManager } from '../../js/state.js';
+import { FirebaseSync } from '../../js/firebase-sync.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { escapeHtml, sanitizeHtml } from '../../js/shared/sanitize.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
@@ -15,6 +16,7 @@ import { streamGeminiTask1 } from './api-t1.js';
 let manifestData = [];
 let currentItemJson = null;
 let currentBase64Image = null;
+let imageLoadingPromise = null;
 let currentCategory = "ALL";
 let activeExerciseKey = null;
 
@@ -153,31 +155,38 @@ function getCompletedRecord(title) {
 // =========================================================================
 // 3. XỬ LÝ DEEP-LINK NÚT "XEM LẠI" TỪ TRANG CHỦ
 // =========================================================================
-function handleUrlDeepLink() {
+async function handleUrlDeepLink() {
   const urlParams = new URLSearchParams(window.location.search);
   const attemptId = urlParams.get('attemptId');
+  const emailParam = urlParams.get('email') || '';
   const testParam = urlParams.get('test') || urlParams.get('file');
 
-  // Trường hợp 1: Nhấp "Xem lại" có attemptId từ trang chủ
+  // Trường hợp 1: Nhấp "Xem lại" có attemptId từ trang chủ / báo cáo / admin
   if (attemptId) {
     try {
-      const localHist = stateManager.getLocalHistory();
-      const foundAttempt = localHist.find(a => a.id === attemptId);
+      let foundAttempt = null;
+      const targetEmail = emailParam || stateManager.getUser()?.email || '';
+      if (targetEmail && typeof FirebaseSync?.getAttemptById === 'function') {
+        foundAttempt = await FirebaseSync.getAttemptById(targetEmail, attemptId).catch(() => null);
+      }
+      if (!foundAttempt) {
+        const localHist = stateManager.getLocalHistory();
+        foundAttempt = localHist.find(a => a.id === attemptId) || null;
+      }
 
       if (foundAttempt) {
         // Tìm bài tương ứng trong manifest
+        const titleStr = foundAttempt.testTitle || '';
         const matchedItem = manifestData.find(item => 
-          foundAttempt.testTitle.includes(item.id) || 
-          foundAttempt.testTitle.includes(item.title) ||
+          titleStr.includes(item.id) || 
+          titleStr.includes(item.title) ||
           (foundAttempt.details && foundAttempt.details.includes(item.title))
         ) || manifestData[0];
 
         if (matchedItem) {
           const itemKey = matchedItem.id || matchedItem.title;
-          window.startLessonTask1(matchedItem.file, matchedItem.image || '', matchedItem.type, itemKey).then(() => {
-            // Khôi phục nội dung bài viết và nhận xét AI đã lưu
-            restoreAttemptToWorkspace(foundAttempt);
-          });
+          await window.startLessonTask1(matchedItem.file, matchedItem.image || '', matchedItem.type, itemKey);
+          restoreAttemptToWorkspace(foundAttempt);
           return;
         }
       }
@@ -249,7 +258,7 @@ function renderTabs() {
     const isActive = cat === currentCategory;
     return `
       <button onclick="window.switchTask1Category('${cat}')" class="t1-tab-btn ${isActive ? 'active' : ''}">
-        ${cat === 'ALL' ? 'Tất cả 133 đề' : cat}
+        ${cat === 'ALL' ? `Tất cả ${manifestData.length} đề` : cat}
       </button>
     `;
   }).join('');
@@ -590,14 +599,49 @@ function showImage(src) {
   img.src = src;
 }
 
+function updateAiVisionBadge(state) {
+  let badge = document.getElementById('wt1AiVisionBadge');
+  const img = document.getElementById('chartImage');
+  if (!badge && img && img.parentNode) {
+    badge = document.createElement('div');
+    badge.id = 'wt1AiVisionBadge';
+    badge.style.cssText = 'margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;';
+    img.parentNode.appendChild(badge);
+  }
+  if (!badge) return;
+  if (state === 'ready') {
+    badge.style.background = '#DCFCE7';
+    badge.style.color = '#166534';
+    badge.style.border = '1px solid #86EFAC';
+    badge.innerHTML = '👁️ AI đã nhận biểu đồ (Sẽ đối chiếu số liệu trực tiếp trên hình)';
+    badge.style.display = 'inline-flex';
+  } else if (state === 'loading') {
+    badge.style.background = '#FEF3C7';
+    badge.style.color = '#92400E';
+    badge.style.border = '1px solid #FDE68A';
+    badge.innerHTML = '⏳ Đang nạp ảnh biểu đồ cho AI...';
+    badge.style.display = 'inline-flex';
+  } else if (state === 'missing') {
+    badge.style.background = '#FEE2E2';
+    badge.style.color = '#991B1B';
+    badge.style.border = '1px solid #FCA5A5';
+    badge.innerHTML = '⚠️ Chưa có ảnh biểu đồ (Em có thể dán/tải ảnh lên để AI chấm chuẩn số liệu)';
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
 function removeImage() {
   currentBase64Image = null;
+  imageLoadingPromise = null;
   const img = document.getElementById('chartImage');
   img.src = '';
   img.style.display = 'none';
   document.getElementById('imageFallback').style.display = 'block';
   document.getElementById('btnRemoveImage').style.display = 'none';
   document.getElementById('chartFileInput').value = '';
+  updateAiVisionBadge('missing');
 }
 
 function handleImageUpload(file) {
@@ -606,20 +650,48 @@ function handleImageUpload(file) {
   reader.onload = (e) => {
     currentBase64Image = { mimeType: file.type, data: e.target.result.split(',')[1] };
     showImage(e.target.result);
+    updateAiVisionBadge('ready');
   };
   reader.readAsDataURL(file);
 }
 
 async function loadRemoteImageToBase64(url) {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      currentBase64Image = { mimeType: blob.type || 'image/jpeg', data: reader.result.split(',')[1] };
-    };
-    reader.readAsDataURL(blob);
-  } catch(e) {}
+  currentBase64Image = null;
+  if (!url) {
+    updateAiVisionBadge('missing');
+    return null;
+  }
+  updateAiVisionBadge('loading');
+  const candidates = [url];
+  if (url.endsWith('.jpg')) candidates.push(url.replace(/\.jpg$/i, '.jpeg'));
+  else if (url.endsWith('.jpeg')) candidates.push(url.replace(/\.jpeg$/i, '.jpg'));
+
+  imageLoadingPromise = (async () => {
+    for (const candidateUrl of candidates) {
+      try {
+        const res = await fetch(candidateUrl);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        if (!blob.type || !blob.type.startsWith('image/')) continue;
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        const base64Part = String(dataUrl).split(',')[1];
+        if (base64Part) {
+          currentBase64Image = { mimeType: blob.type || 'image/jpeg', data: base64Part };
+          updateAiVisionBadge('ready');
+          return currentBase64Image;
+        }
+      } catch (e) {}
+    }
+    updateAiVisionBadge('missing');
+    return null;
+  })();
+
+  return imageLoadingPromise;
 }
 
 window.openImageModal = (src) => window.open(src, '_blank');
@@ -636,6 +708,11 @@ async function submitEssay() {
 
   stopGuideTimer();
   pauseTask1Timer();
+
+  // Đảm bảo ảnh biểu đồ (nếu đang tải) đã sẵn sàng 100% trước khi gửi AI
+  if (imageLoadingPromise) {
+    await imageLoadingPromise.catch(() => null);
+  }
 
   const isAssisted = guideTotalOpenSeconds > 30;
   const modeStatus = isAssisted 
@@ -695,12 +772,15 @@ QUY TẮC BẮT BUỘC KHI SỬA BÀI & ĐỐI CHIẾU (TRÁNH MÂU THUẪN ĐI�
 ====================================================================
 1. **KHÔNG BAO GIỜ NUỐT CÂU GỐC**: Ở mỗi câu trong Phần 1, BẮT BUỘC trích dẫn **nguyên văn 100%** câu học sinh đã viết ngay trong mục \`📝 Câu gốc của em\`. Tuyệt đối không tự ý sửa hoặc rút gọn câu gốc.
 2. **KHÔNG LẶP LẠI 2 CÂU SỬA GIỐNG NHAU**: Mỗi bước chỉ xuất hiện **1 câu hoàn chỉnh duy nhất** kèm phần giải thích chi tiết lý do sửa.
-3. **CHẤM CÔNG TÂM, KHÔNG ÉP HẠ ĐIỂM BÀI VIẾT TỐT**:
-   - KHÔNG mặc định gắn nhãn "Band 6.0 - 6.5" cho mọi bài.
-   - Nếu câu gốc của học sinh **đã đúng ngữ pháp, tự nhiên và đạt Band 7.0+**, hãy ghi rõ: \`✅ Câu này đã chuẩn xác (không có lỗi ngữ pháp/từ vựng cần sửa)\` và **TUYỆT ĐỐI KHÔNG** tự ý thay 1-2 từ đồng nghĩa vô thưởng vô phạt rồi bảo "sửa vậy được 6.5".
-   - Chỉ sửa ở Bước 1 khi câu **thật sự có lỗi** (ngữ pháp, chính tả, sai số liệu, collocation gượng, thiếu mạch lạc).
-   - Ở Bước 2 (Nâng cấp Band 8.0+), nếu câu gốc đã đạt Band 8.0+, hãy công nhận đạt chuẩn và chỉ gợi ý (nếu có) cách diễn đạt đa dạng hơn chứ không chê bai.
-4. **NHẤT QUÁN TUYỆT ĐỐI**: Điểm từng câu ở Phần 1 & Phần 2 phải khớp logic với 4 điểm tiêu chí & Overall ở Phần 3. Nếu bài viết ít lỗi và đạt 7.0+, Phần 1 phải phản ánh đúng chất lượng 7.0+ đó.
+3. **BỘ TRẦN KHÓA ĐỊNH LƯỢNG CHUẨN GIÁM KHẢO IDP / BRITISH COUNCIL (STRICT HARD BAND CEILINGS — CHỐNG LẠM PHÁT ĐIỂM):**
+   - Trước khi chốt điểm Phần 3, BẮT BUỘC tự kiểm đếm tổng số lỗi thực tế trong bài học sinh (lỗi ngữ pháp, lỗi chính tả, lỗi sai collocation/dịch word-by-word từ tiếng Việt, lỗi sai số liệu so với biểu đồ đính kèm) và áp dụng **TRẦN CỨNG**:
+     + **GRA (Grammatical Range & Accuracy):** Mắc từ **4 lỗi ngữ pháp/dấu câu cơ bản trở lên** (VD: sai chia động từ, sai mạo từ, "despite of", "a slightly rise", thiếu chủ ngữ/động từ, sai thì...) ⇒ **GRA TỐI ĐA 6.0** (nếu >7 lỗi hoặc lỗi dày đặc câu đơn ⇒ TỐI ĐA 5.0–5.5). Chỉ được **GRA 7.0** khi đa số câu đúng ngữ pháp (dưới 3 lỗi nhẹ, không lỗi hệ thống) và có đa dạng câu phức; chỉ được **GRA 8.0** khi bài gần như sạch lỗi hoàn toàn (tối đa 1–2 sơ suất cực nhỏ).
+     + **LR (Lexical Resource):** Mắc từ **3 lỗi chính tả/word form trở lên** (VD: "diferent", "seccond", "appormixmately") HOẶC dùng từ/collocation dịch gượng kiểu Việt Nam (VD: "circle chart", "increased much dramatically", "exports earning double") ⇒ **LR TỐI ĐA 6.0–6.5**. Chỉ được **LR 7.5–8.0** khi từ vựng học thuật chính xác, tự nhiên, hầu như không sai chính tả/collocation.
+     + **TA (Task Achievement):** Thiếu Overview rõ ràng, liệt kê số liệu rời rạc, hoặc báo cáo **sai số liệu / sai xu hướng so với hình ảnh biểu đồ đính kèm** ⇒ **TA TỐI ĐA 5.5–6.0**. Dưới 150 từ ⇒ trừ nặng TA.
+     + **CC (Coherence & Cohesion):** Lạm dụng từ nối máy móc, chia đoạn chưa hợp lý hoặc lặp chủ ngữ ⇒ **CC TỐI ĐA 6.0–6.5**.
+   - **CÔNG TÂM NHƯNG KHẮT KHE:** Không nâng điểm vô cớ, cũng không bắt bẻ sửa vô thưởng vô phạt những câu đã thực sự chuẩn Band 7.5–8.0 (nếu câu đã chuẩn hoàn toàn, ghi \`✅ Câu này đã chuẩn xác\`).
+4. **NHẤT QUÁN TUYỆT ĐỐI**: Số lỗi liệt kê ở Phần 1 phải khớp 100% với Trần Khóa ở Phần 3. KHÔNG ĐƯỢC vừa bắt 6–8 lỗi ở Phần 1 nhưng Phần 3 lại cho GRA 7.5–8.0!
+5. **ĐỐI CHIẾU BIỂU ĐỒ BẮT BUỘC**: Nếu có hình ảnh biểu đồ đính kèm, hãy đọc kỹ nhãn trục, đơn vị, số liệu và mốc thời gian trên HÌNH để kiểm chứng bài viết của học sinh (nếu có mâu thuẫn giữa hình và đề chữ, hãy ghi chú rõ cho học sinh biết).
 
 HÃY XUẤT BÀI CHẤM THEO ĐÚNG CẤU TRÚC 6 PHẦN SAU (DÙNG 100% MARKDOWN):
 # PHẦN 1: MỔ XẺ & ĐỐI CHIẾU CHI TIẾT TỪNG CÂU
@@ -806,6 +886,8 @@ ${essay}
       studentEmail: sEmail,
       score: bandScore,
       timeSpent: `${Math.round(task1ElapsedSeconds / 60)} phút`,
+      studentEssay: essay,
+      aiFeedback: fullOutput,
       details: `ĐỀ BÀI:\n${prompt}\n\nBÀI LÀM HỌC VIÊN:\n${essay}\n\nBÀI CHẤM AI:\n${fullOutput}`,
       pageUrl: `writing-task-1/index-t1.html?test=${activeExerciseKey}`,
       moduleType: "writing_t1"

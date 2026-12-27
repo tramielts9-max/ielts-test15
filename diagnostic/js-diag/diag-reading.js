@@ -415,6 +415,8 @@ export class DiagReadingEngine {
   onSelectTier1(qId, selectedLetter) {
     if (!this.userAnswers[qId]) this.userAnswers[qId] = {};
     this.userAnswers[qId].t1Val = selectedLetter;
+    window.diagTelemetry?.recordAnswerEvent('reading', qId, selectedLetter);
+    window.diagEngine?.updateProgressUI?.();
 
     const q = this.questionsList.find(item => item.id === qId);
     if (!q || !q.tier2Options) return;
@@ -436,20 +438,28 @@ export class DiagReadingEngine {
   onSelectTier2(qId, selectedCode) {
     if (!this.userAnswers[qId]) this.userAnswers[qId] = {};
     this.userAnswers[qId].t2Val = selectedCode;
+    window.diagTelemetry?.recordAnswerEvent('reading', qId, selectedCode);
+    window.diagEngine?.updateProgressUI?.();
   }
 
   onSelectFlatChoice(qId, letter) {
     if (!this.userAnswers[qId]) this.userAnswers[qId] = {};
     this.userAnswers[qId].answer = letter;
+    window.diagTelemetry?.recordAnswerEvent('reading', qId, letter);
+    window.diagEngine?.updateProgressUI?.();
   }
 
   onInputFlatText(qId, text) {
     if (!this.userAnswers[qId]) this.userAnswers[qId] = {};
     this.userAnswers[qId].answer = text.trim();
+    window.diagTelemetry?.recordAnswerEvent('reading', qId, text.trim());
+    window.diagEngine?.updateProgressUI?.();
   }
 
   onInputAnswer(qId, val) {
     this.userAnswers[qId] = String(val).trim();
+    window.diagTelemetry?.recordAnswerEvent('reading', qId, String(val).trim());
+    window.diagEngine?.updateProgressUI?.();
   }
 
   /**
@@ -490,7 +500,8 @@ export class DiagReadingEngine {
   // =========================================================================
   // 5. CHẤM ĐIỂM CHUẨN XÁC TUYỆT ĐỐI (LOẠI BỎ ĐIỂM ẢO RỖNG)
   // =========================================================================
-  evaluate() {
+  evaluate(overrideAnswers = null) {
+    const ansMap = overrideAnswers || this.userAnswers || {};
     let score = 0;
     const details = [];
     const wrongList = [];
@@ -499,11 +510,10 @@ export class DiagReadingEngine {
     if (this.mode === "TWO_TIER") {
       const total = this.questionsList.length;
       this.questionsList.forEach((q, idx) => {
-        const u = this.userAnswers[q.id] || {};
+        const u = ansMap[q.id] || {};
         const t1 = (u.t1Val || "").toUpperCase().trim();
         const t2 = (u.t2Val || "").toUpperCase().trim();
         
-        // Chỉ chấm đúng khi học sinh thực sự đã chọn và khớp đáp án
         const isT1 = t1 && t1 === (q.correctTier1 || "").toUpperCase().trim();
         const isT2 = t2 && t2 === (q.correctTier2 || "").toUpperCase().trim();
         const isCorrect = isT1 && isT2;
@@ -517,8 +527,11 @@ export class DiagReadingEngine {
           skillTag: inferredSkill,
           userTier1: t1 || "Trống",
           userTier2: t2 || "Trống",
+          userAnswer: t1 || "Trống",
           expectedTier1: q.correctTier1,
           expectedTier2: q.correctTier2,
+          expectedAnswer: q.correctTier1,
+          explanation: q.explanation || '',
           isCorrect: isCorrect,
           behaviorTag: isCorrect ? "Hiểu bản chất" : (isT1 ? "Đoán mò / Sai căn cứ" : (!t1 ? "Chưa làm" : "Sai đáp án"))
         };
@@ -533,7 +546,7 @@ export class DiagReadingEngine {
         scorePercent: Math.round((score / (total || 1)) * 100),
         details,
         wrongList,
-        answersSnapshot: this.userAnswers
+        answersSnapshot: { ...ansMap }
       };
     }
 
@@ -543,7 +556,7 @@ export class DiagReadingEngine {
       this.questionsList.forEach((q, idx) => {
         const qNum = q.num || idx + 1;
         const qId = q.id || `q_${qNum}`;
-        const u = (this.userAnswers[qId]?.answer || this.userAnswers[qId] || '').trim();
+        const u = (ansMap[qId]?.answer || ansMap[qId] || '').trim();
         const exp = q.correctAnswer || q.finalAnswer || '';
         const isCorrect = u ? this.checkMatch(u, exp) : false;
         if (isCorrect) score++;
@@ -558,6 +571,7 @@ export class DiagReadingEngine {
           skillTag: inferredSkill,
           userAnswer: u || "(Bỏ trống)",
           expectedAnswer: expStr,
+          explanation: q.explanation || q.friendlyExplanation || '',
           isCorrect: isCorrect
         };
         details.push(d);
@@ -571,7 +585,7 @@ export class DiagReadingEngine {
         scorePercent: Math.round((score / (total || 1)) * 100),
         details,
         wrongList,
-        answersSnapshot: this.userAnswers
+        answersSnapshot: { ...ansMap }
       };
     }
 
@@ -582,7 +596,7 @@ export class DiagReadingEngine {
       const q = this.questionsMap[qId] || {};
       const parentGroup = (this.groups || []).find(g => Array.isArray(g.questionIds) && g.questionIds.includes(qId)) || {};
       const expected = this.expectedAnswers[qId];
-      const userVal = (this.userAnswers[qId] || '').trim();
+      const userVal = (ansMap[qId] || '').trim();
       const isCorrect = userVal ? this.checkMatch(userVal, expected) : false;
       if (isCorrect) score++;
 
@@ -602,6 +616,7 @@ export class DiagReadingEngine {
         skillTag: inferredSkill,
         userAnswer: userVal || "(Bỏ trống)",
         expectedAnswer: expStr,
+        explanation: q.friendlyExplanation || q.explanation?.shortTip || '',
         isCorrect: isCorrect
       };
       details.push(d);
@@ -615,7 +630,7 @@ export class DiagReadingEngine {
       scorePercent: Math.round((score / (total || 1)) * 100),
       details,
       wrongList,
-      answersSnapshot: this.userAnswers
+      answersSnapshot: { ...ansMap }
     };
   }
 
@@ -645,7 +660,10 @@ export class DiagReadingEngine {
       const fb = document.getElementById(`review_feedback_${d.questionId}`);
       const box = document.getElementById(`box_${d.questionId}`);
 
-      if (box) box.style.borderColor = d.isCorrect ? '#22C55E' : '#EF4444';
+      if (box) {
+        box.dataset.isCorrect = d.isCorrect ? 'true' : 'false';
+        box.style.borderColor = d.isCorrect ? '#22C55E' : '#EF4444';
+      }
       if (badge) {
         badge.style.display = 'inline-block';
         badge.style.background = d.isCorrect ? '#DCFCE7' : '#FEE2E2';
@@ -655,7 +673,10 @@ export class DiagReadingEngine {
       if (fb) {
         fb.style.display = 'block';
         fb.style.background = d.isCorrect ? '#F0FDF4' : '#FEF2F2';
-        fb.innerHTML = `Đ/A chuẩn: <b>${d.expectedTier1 || d.expectedAnswer}</b> ${d.behaviorTag ? `(${d.behaviorTag})` : ''}`;
+        fb.innerHTML = `
+          <div><b>Đáp án chuẩn:</b> ${d.expectedTier1 || d.expectedAnswer} ${d.behaviorTag ? `(${d.behaviorTag})` : ''}</div>
+          ${d.explanation ? `<div style="margin-top:4px; font-size:12.5px; color:#334155;">💡 ${d.explanation}</div>` : ''}
+        `;
       }
     });
   }

@@ -7,6 +7,7 @@
 import '../../js/auth-lock.js';
 import { CONFIG } from '../../js/config.js';
 import { stateManager } from '../../js/state.js';
+import { FirebaseSync } from '../../js/firebase-sync.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { escapeHtml, sanitizeHtml } from '../../js/shared/sanitize.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
@@ -27,7 +28,15 @@ let stopwatchInterval = null;
 let stopwatchSeconds = 0;
 let isStopwatchRunning = false;
 
-const CATEGORIES = ["ALL", "Opinion (Agree/Disagree)", "Discuss Both Views", "Advantage & Disadvantage", "Cause & Effect / Solution", "Two-part Questions"];
+const CATEGORIES = [
+  "ALL",
+  "Opinion (Agree/Disagree)",
+  "Discuss Both Views",
+  "Advantage & Disadvantage",
+  "Problem & Solution",
+  "Cause & Effect",
+  "Two-part Questions"
+];
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
 marked.setOptions({ breaks: true, gfm: true });
@@ -130,30 +139,37 @@ function getCompletedRecord(title) {
 // =========================================================================
 // 3. XỬ LÝ DEEP-LINK NÚT "XEM LẠI" TỪ TRANG CHỦ
 // =========================================================================
-function handleUrlDeepLink() {
+async function handleUrlDeepLink() {
   const urlParams = new URLSearchParams(window.location.search);
   const attemptId = urlParams.get('attemptId');
+  const emailParam = urlParams.get('email') || '';
   const testParam = urlParams.get('test') || urlParams.get('file');
 
-  // Trường hợp 1: Nhấp "Xem lại" có attemptId từ trang chủ
+  // Trường hợp 1: Nhấp "Xem lại" có attemptId từ trang chủ / báo cáo / admin
   if (attemptId) {
     try {
-      const localHist = stateManager.getLocalHistory();
-      const foundAttempt = localHist.find(a => a.id === attemptId);
+      let foundAttempt = null;
+      const targetEmail = emailParam || stateManager.getUser()?.email || '';
+      if (targetEmail && typeof FirebaseSync?.getAttemptById === 'function') {
+        foundAttempt = await FirebaseSync.getAttemptById(targetEmail, attemptId).catch(() => null);
+      }
+      if (!foundAttempt) {
+        const localHist = stateManager.getLocalHistory();
+        foundAttempt = localHist.find(a => a.id === attemptId) || null;
+      }
 
       if (foundAttempt) {
-        // Tìm bài tương ứng trong manifest
+        const titleStr = foundAttempt.testTitle || '';
         const matchedItem = manifestData.find(item => 
-          foundAttempt.testTitle.includes(item.id) || 
-          foundAttempt.testTitle.includes(item.title) ||
+          titleStr.includes(item.id) || 
+          titleStr.includes(item.title) ||
           (foundAttempt.details && foundAttempt.details.includes(item.title))
         ) || manifestData[0];
 
         if (matchedItem) {
           const itemKey = matchedItem.id || matchedItem.title;
-          window.startLessonTask2(matchedItem.file, matchedItem.type, itemKey).then(() => {
-            restoreAttemptToWorkspace(foundAttempt);
-          });
+          await window.startLessonTask2(matchedItem.file, matchedItem.type, itemKey);
+          restoreAttemptToWorkspace(foundAttempt);
           return;
         }
       }
@@ -222,12 +238,13 @@ function renderTabs() {
   const container = document.getElementById('categoryTabsContainer');
   if (!container) return;
   const labels = {
-    "ALL": "Tất cả 116 đề",
+    "ALL": `Tất cả ${manifestData.length} đề`,
     "Opinion (Agree/Disagree)": "1. Opinion",
     "Discuss Both Views": "2. Discussion",
     "Advantage & Disadvantage": "3. Adv & Disadv",
-    "Cause & Effect / Solution": "4. Cause & Solution",
-    "Two-part Questions": "5. Two-part"
+    "Problem & Solution": "4. Problem & Solution",
+    "Cause & Effect": "5. Cause & Effect",
+    "Two-part Questions": "6. Two-part"
   };
 
   container.innerHTML = CATEGORIES.map(cat => {
@@ -651,12 +668,14 @@ QUY TẮC BẮT BUỘC KHI SỬA BÀI & ĐỐI CHIẾU (TRÁNH MÂU THUẪN ĐI�
 ====================================================================
 1. **KHÔNG BAO GIỜ NUỐT CÂU GỐC**: Ở mỗi câu trong Phần 1, BẮT BUỘC trích dẫn **nguyên văn 100%** câu học sinh đã viết ngay trong mục \`📝 Câu gốc của em\`. Tuyệt đối không tự ý sửa hoặc rút gọn câu gốc.
 2. **KHÔNG LẶP LẠI 2 CÂU SỬA GIỐNG NHAU**: Mỗi bước chỉ xuất hiện **1 câu hoàn chỉnh duy nhất** kèm phần giải thích chi tiết lý do sửa.
-3. **CHẤM CÔNG TÂM, KHÔNG ÉP HẠ ĐIỂM BÀI VIẾT TỐT**:
-   - KHÔNG mặc định gắn nhãn "Band 6.0 - 6.5" cho mọi bài.
-   - Nếu câu gốc của học sinh **đã đúng ngữ pháp, tự nhiên và đạt Band 7.0+**, hãy ghi rõ: \`✅ Câu này đã chuẩn xác (không có lỗi ngữ pháp/từ vựng cần sửa)\` và **TUYỆT ĐỐI KHÔNG** tự ý thay 1-2 từ đồng nghĩa vô thưởng vô phạt rồi bảo "sửa vậy được 6.5".
-   - Chỉ sửa ở Bước 1 khi câu **thật sự có lỗi** (ngữ pháp, chính tả, collocation gượng, lập luận chưa rõ).
-   - Ở Bước 2 (Nâng cấp Band 8.0+), nếu câu gốc đã đạt Band 8.0+, hãy công nhận đạt chuẩn và chỉ gợi ý (nếu có) cách diễn đạt sắc sảo hơn chứ không chê bai.
-4. **NHẤT QUÁN TUYỆT ĐỐI**: Điểm từng câu ở Phần 1 & Phần 2 phải khớp logic với 4 điểm tiêu chí & Overall ở Phần 3. Nếu bài viết ít lỗi và đạt 7.0+, Phần 1 phải phản ánh đúng chất lượng 7.0+ đó.
+3. **BỘ TRẦN KHÓA ĐỊNH LƯỢNG CHUẨN GIÁM KHẢO IDP / BRITISH COUNCIL (STRICT HARD BAND CEILINGS — CHỐNG LẠM PHÁT ĐIỂM):**
+   - Trước khi chốt điểm Phần 3, BẮT BUỘC kiểm đếm tổng số lỗi thực tế trong bài luận (lỗi ngữ pháp/cấu trúc, lỗi chính tả, lỗi collocation/dịch word-by-word từ tiếng Việt, độ sâu lập luận & tính đầy đủ của 2 vế câu hỏi) và áp dụng **TRẦN CỨNG**:
+     + **GRA (Grammatical Range & Accuracy):** Mắc từ **4 lỗi ngữ pháp/dấu câu cơ bản trở lên** (VD: sai chia động từ, sai mạo từ, "despite of", câu cụt, run-on sentence, sai giới từ/cấu trúc) ⇒ **GRA TỐI ĐA 6.0** (nếu >7 lỗi hoặc lỗi dày đặc ⇒ TỐI ĐA 5.0–5.5). Chỉ được **GRA 7.0** khi đa số câu sạch lỗi (≤2–3 lỗi nhỏ, không hệ thống) và đa dạng cấu trúc phức; chỉ được **GRA 8.0** khi bài gần như không có lỗi (tối đa 1–2 sơ suất cực nhẹ).
+     + **LR (Lexical Resource):** Mắc từ **3 lỗi chính tả/word form trở lên** HOẶC có các cụm diễn đạt dịch gượng word-by-word từ tiếng Việt (VD: "most special benefit", "active to seek", "achieve successful targets", "enhance themselves in skills", lặp từ chủ đề nhiều) ⇒ **LR TỐI ĐA 6.0–6.5**. Chỉ được **LR 7.5–8.0** khi collocation tự nhiên, chính xác, văn phong học thuật xuyên suốt và gần như không có lỗi từ vựng.
+     + **TR (Task Response):** Trả lời chung chung, chưa đào sâu dẫn chứng/cơ chế nhân-quả, bỏ sót 1 vế câu hỏi hoặc lập trường mờ nhạt ⇒ **TR TỐI ĐA 6.0–6.5** (nếu lạc đề/trả lời thiếu vế nặng hoặc < 250 từ ⇒ TỐI ĐA 5.0–5.5).
+     + **CC (Coherence & Cohesion):** Lạm dụng từ nối máy móc ("Firstly, Secondly, Moreover" cứng nhắc), thiếu câu chủ đề rõ ràng hoặc mạch lập luận nhảy cóc ⇒ **CC TỐI ĐA 6.0–6.5**.
+   - **CÔNG TÂM NHƯNG KHẮT KHE:** Không nâng điểm vô cớ, cũng không bắt bẻ sửa vô thưởng vô phạt các câu đã thực sự chuẩn Band 7.5–8.0 (nếu câu đã chuẩn hoàn toàn, ghi \`✅ Câu này đã chuẩn xác\`).
+4. **NHẤT QUÁN TUYỆT ĐỐI**: Số lỗi chỉ ra ở Phần 1 phải khớp 100% với Trần Khóa ở Phần 3. KHÔNG ĐƯỢC vừa liệt kê nhiều lỗi ngữ pháp/collocation ở Phần 1 nhưng Phần 3 lại chấm 7.5–8.0!
 
 HÃY XUẤT TOÀN BỘ BÀI CHẤM THEO ĐÚNG CẤU TRÚC 6 PHẦN SAU (DÙNG 100% MARKDOWN):
 # PHẦN 1: MỔ XẺ & ĐỐI CHIẾU CHI TIẾT TỪNG CÂU
@@ -756,6 +775,8 @@ ${essay}
       studentEmail: sEmail,
       score: bandScore,
       timeSpent: timeSpentFormatted,
+      studentEssay: essay,
+      aiFeedback: fullOutput,
       details: `ĐỀ BÀI:\n${prompt}\n\nBÀI VIẾT:\n${essay}\n\nNHẬN XÉT AI:\n${fullOutput}`,
       pageUrl: `writing-task-2/index-t2.html?test=${activeExerciseKey}`,
       moduleType: "writing_t2"
