@@ -26,6 +26,7 @@ function getGeminiKey() {
 }
 
 import { CONFIG } from '../../../js/config.js';
+import { FirebaseSync } from '../../../js/firebase-sync.js';
 
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
@@ -114,6 +115,54 @@ export class FtScoringCloud {
     `;
 
     banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Render phiếu chấm Writing chuẩn May 2023 + sửa từng câu <del>➔<ins>
+  renderStructuredWritingCard(result, t1Words = 0, t2Words = 0) {
+    const secWriting = document.getElementById('section_ft_writing');
+    if (!secWriting || !result) return;
+    let aiCard = document.getElementById('ftInlineWritingAiReport');
+    if (!aiCard) {
+      aiCard = document.createElement('div');
+      aiCard.id = 'ftInlineWritingAiReport';
+      secWriting.appendChild(aiCard);
+    }
+    const fixes = Array.isArray(result.sentenceFixes) ? result.sentenceFixes : [];
+    aiCard.innerHTML = `
+      <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px;">
+        <h4 style="color:#1E40AF; margin:0 0 12px 0; font-size:18px; font-weight:900;">
+          🤖 PHIẾU CHẤM WRITING AI (CHUẨN MAY 2023 + STRICT CEILINGS)
+        </h4>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div style="background:#EFF6FF; border:1.5px solid #93C5FD; padding:10px; border-radius:10px; text-align:center;">
+            <div style="font-size:11px; font-weight:900; color:#1E40AF;">TASK 1</div>
+            <b style="font-size:20px; color:#2563EB;">Band ${result.task1Band || '0.0'}</b>
+          </div>
+          <div style="background:#F5F3FF; border:1.5px solid #DDD6FE; padding:10px; border-radius:10px; text-align:center;">
+            <div style="font-size:11px; font-weight:900; color:#6D28D9;">TASK 2</div>
+            <b style="font-size:20px; color:#7C3AED;">Band ${result.task2Band || '0.0'}</b>
+          </div>
+          <div style="background:#ECFDF5; border:2px solid #10B981; padding:10px; border-radius:10px; text-align:center;">
+            <div style="font-size:11px; font-weight:900; color:#065F46;">WRITING OVERALL</div>
+            <b style="font-size:22px; color:#059669;">Band ${result.overallBand || '0.0'}</b>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px; text-align:center;">
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:6px; border-radius:8px; font-size:12px;">TA/TR: <b>${result.ta_tr || '0.0'}</b></div>
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:6px; border-radius:8px; font-size:12px;">CC: <b>${result.cc || '0.0'}</b></div>
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:6px; border-radius:8px; font-size:12px;">LR: <b>${result.lr || '0.0'}</b></div>
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:6px; border-radius:8px; font-size:12px;">GRA: <b>${result.gra || '0.0'}</b></div>
+        </div>
+        <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:10px; padding:12px; margin-bottom:12px; font-size:13.5px; color:#1E40AF;">${result.rubricSummary || ''}</div>
+        ${fixes.length > 0 ? `<div style="margin-bottom:12px;"><b>✏️ Sửa chi tiết từng câu:</b>${fixes.map((fx, i) => `
+          <div style="background:#F8FAFC; border-left:4px solid #2563EB; padding:8px 12px; border-radius:8px; margin-top:6px; font-size:13px;">
+            <div style="color:#64748B; font-size:12px;">Câu ${i+1} gốc: "${fx.original || ''}"</div>
+            <div style="font-weight:700; margin:3px 0;">${fx.diffHtml || fx.corrected || ''}</div>
+            ${fx.note ? `<div style="font-size:12px; color:#1E40AF;">💡 ${fx.note}</div>` : ''}
+          </div>`).join('')}</div>` : ''}
+        ${result.band8Upgrade ? `<div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:12px; font-size:13px; color:#166534;"><b>🚀 Nâng cấp mẫu (Band 8.0+):</b><br>"${result.band8Upgrade}"</div>` : ''}
+      </div>
+    `;
   }
 
   // =========================================================================
@@ -295,12 +344,20 @@ XUẤT BÁO CÁO:
   // =========================================================================
   async fetchAttemptForReview(attemptId, emailParam = "") {
     let att = null;
+    const queryEmail = emailParam || localStorage.getItem('ielts_student_email') || '';
 
-    // 1. Tìm trong bộ nhớ Local trước
-    try {
-      const localHist = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
-      att = localHist.find(a => a.id === attemptId);
-    } catch (e) {}
+    // 1. Ưu tiên Firestore
+    if (queryEmail && typeof FirebaseSync?.getAttemptById === 'function') {
+      att = await FirebaseSync.getAttemptById(queryEmail, attemptId).catch(() => null);
+    }
+
+    // 2. Fallback LocalStorage
+    if (!att || !att.details) {
+      try {
+        const localHist = JSON.parse(localStorage.getItem('ielts_local_history') || '[]');
+        att = localHist.find(a => a.id === attemptId) || att;
+      } catch (e) {}
+    }
 
     // 2. Nếu không có ở máy hiện tại -> Kéo từ Google Drive
     if ((!att || !att.details) && (emailParam || CLOUD_SCRIPT_URL)) {

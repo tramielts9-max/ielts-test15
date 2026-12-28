@@ -132,7 +132,7 @@ export class DiagSpeakingEngine {
       if (e.code !== 'Space' || this.isReviewMode) return;
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
-      const sec = document.getElementById('section_speaking');
+      const sec = document.getElementById('section_speaking') || document.getElementById('section_ft_speaking');
       if (sec && sec.style.display === 'none') return;
       if (this.viewMode === 'active' && this.activePhase === 'recording') {
         e.preventDefault();
@@ -748,8 +748,9 @@ export class DiagSpeakingEngine {
   }
 
   ensureSubmitButtonExists() {
+    if (this.isFullTest) return;
     const sec = document.getElementById('section_speaking');
-    const existingBtn = document.getElementById('btnSubmitFullDiagnostic');
+    const existingBtn = document.getElementById('btnSubmitFullDiagnostic') || document.getElementById('btnSubmitFullMockTest');
     if (!existingBtn && sec) {
       const footer = document.createElement('div');
       footer.id = 'speakingDynamicFooter';

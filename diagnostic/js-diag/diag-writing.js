@@ -148,10 +148,10 @@ export class DiagWritingEngine {
           </button>
         </div>
 
-        <div style="display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; align-items:flex-start;">
-          <div style="flex:1; min-width:260px; max-width:380px; background:#FFFFFF; border:2px solid #CBD5E1; border-radius:14px; padding:10px; text-align:center; cursor:pointer;" onclick="window.diagWritingEngine.openImageModal('${safeImgUrl}')">
-            <img src="${safeImgUrl}" alt="Biểu đồ Task 1" onerror="if(this.src.endsWith('.jpeg')){this.src=this.src.replace('.jpeg','.jpg');}else if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.jpeg');}" style="max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;">
-            <div style="font-size:11px; font-weight:800; color:#64748B; margin-top:6px;">(Bấm vào hình để phóng to toàn màn hình)</div>
+        <div style="display:flex; gap:18px; margin-bottom:16px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:1.25; min-width:340px; max-width:560px; background:#FFFFFF; border:2px solid #CBD5E1; border-radius:14px; padding:12px; text-align:center; cursor:pointer;" onclick="window.diagWritingEngine.openImageModal('${safeImgUrl}')">
+            <img src="${safeImgUrl}" alt="Biểu đồ Task 1" onerror="if(this.src.endsWith('.jpeg')){this.src=this.src.replace('.jpeg','.jpg');}else if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.jpeg');}" style="width:100%; max-height:440px; height:auto; object-fit:contain; border-radius:8px; display:block; margin:0 auto;">
+            <div style="font-size:11.5px; font-weight:800; color:#64748B; margin-top:6px;">🔍 Bấm vào hình để phóng to toàn màn hình</div>
           </div>
           <div style="flex:1.5; min-width:280px; font-size:14px; line-height:1.6; color:#334155;">
             <div style="background:#FFFFFF; border:1.5px solid #CBD5E1; border-left:4px solid #1E40AF; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
