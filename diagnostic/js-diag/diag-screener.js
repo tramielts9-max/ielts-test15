@@ -181,35 +181,51 @@ export class DiagQuickScreener {
     if (!prof || !aud) return;
 
     this.stopPreviewAudio();
-    if (aud.getAttribute('data-loaded-url') !== prof.audio.url) {
+    aud.style.display = 'block';
+    const isNewSrc = aud.getAttribute('data-loaded-url') !== prof.audio.url;
+    if (isNewSrc) {
       aud.src = prof.audio.url;
       aud.setAttribute('data-loaded-url', prof.audio.url);
+      aud.load();
     }
 
     const start = prof.audio.startSec || 0;
-    const end = prof.audio.endSec || (start + 25);
-
-    const startPlayback = () => {
-      try { aud.currentTime = start; } catch (e) {}
-      aud.play().catch(() => {});
-      if (status) status.innerText = `🔊 Đang phát đoạn mẫu (${end - start} giây)...`;
-    };
+    const end = prof.audio.endSec || (start + 45);
 
     this.activeAudioStopHandler = () => {
-      if (aud.currentTime >= end) {
+      if (end > 0 && aud.currentTime >= end) {
         aud.pause();
-        if (status) status.innerText = `✓ Đã nghe xong đoạn mẫu ${end - start}s (có thể bấm nghe lại).`;
+        if (status) status.innerText = `✓ Đã nghe xong đoạn mẫu (${end - start}s — có thể bấm nghe lại).`;
       }
     };
     aud.addEventListener('timeupdate', this.activeAudioStopHandler);
 
-    if (aud.readyState >= 1) startPlayback();
-    else {
+    const startPlayback = () => {
+      try { if (start > 0) aud.currentTime = start; } catch (e) {}
+      const p = aud.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (status) status.innerText = `🔊 Đang phát đoạn mẫu (${prof.audio.label})...`;
+        }).catch((err) => {
+          if (status) status.innerText = `⚠️ Bấm nút Play trên thanh âm thanh phía trên để phát (${err.message || 'Autoplay blocked'}).`;
+        });
+      }
+    };
+
+    aud.onerror = () => {
+      if (status) status.innerText = '❌ Không tải được file audio mẫu. Hãy kiểm tra lại kết nối hoặc tải lại trang.';
+    };
+
+    if (!isNewSrc && aud.readyState >= 2) {
+      startPlayback();
+    } else {
       if (status) status.innerText = '⏳ Đang tải đoạn audio mẫu...';
-      aud.onloadedmetadata = () => {
-        aud.onloadedmetadata = null;
+      aud.oncanplay = () => {
+        aud.oncanplay = null;
         startPlayback();
       };
+      // Kích hoạt play trực tiếp trong user gesture để trình duyệt không chặn autoplay
+      startPlayback();
     }
   }
 
@@ -263,7 +279,9 @@ export class DiagQuickScreener {
           </div>
           <button type="button" onclick="window.diagQuickScreener.close()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
         </div>
-        <audio id="trialPreviewAudio" preload="none" style="display:none;"></audio>
+        <div style="padding:8px 22px 0 22px;">
+          <audio id="trialPreviewAudio" controls preload="auto" style="display:none; width:100%; height:36px;"></audio>
+        </div>
         <div id="screenerBody" style="padding:18px 22px; overflow-y:auto; flex:1;"></div>
       </div>
     `;
