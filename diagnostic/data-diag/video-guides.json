@@ -1,0 +1,134 @@
+{
+  "_note": "Dán link YouTube (dạng youtu.be/..., youtube.com/watch?v=..., hoặc youtube.com/embed/...) vào bất kỳ ô url nào dưới đây. Để trống '' nếu chưa quay — hệ thống sẽ hiện khung chờ gọn gàng.",
+  "steps": {
+    "portal_overview": {
+      "title": "Hướng dẫn chọn bài kiểm tra đầu vào trong 1 phút",
+      "duration": "45–60 giây",
+      "url": ""
+    },
+    "trial_4skills": {
+      "title": "Cách dùng Trạm Thử Sức 4 Kỹ Năng để chọn đúng đề vừa sức",
+      "duration": "30–45 giây",
+      "url": ""
+    },
+    "intake_survey": {
+      "title": "Hướng dẫn điền mục tiêu & quỹ thời gian tự học",
+      "duration": "30 giây",
+      "url": ""
+    },
+    "sec_grammar": {
+      "title": "Hướng dẫn làm Phần 1: Ngữ pháp & Từ vựng nền tảng",
+      "duration": "30 giây",
+      "url": ""
+    },
+    "sec_listening": {
+      "title": "Hướng dẫn làm Phần 2: Listening chuẩn phòng thi",
+      "duration": "45 giây",
+      "url": ""
+    },
+    "sec_reading": {
+      "title": "Hướng dẫn làm Phần 3: Reading chia đôi màn hình",
+      "duration": "45 giây",
+      "url": ""
+    },
+    "sec_writing": {
+      "title": "Hướng dẫn làm Phần 4: Writing (Phóng to biểu đồ & canh thời gian)",
+      "duration": "45 giây",
+      "url": ""
+    },
+    "sec_speaking": {
+      "title": "Hướng dẫn làm Phần 5: Phòng thi Nói & bật Micro thu âm",
+      "duration": "60 giây",
+      "url": ""
+    },
+    "result_overview": {
+      "title": "Cách đọc Báo cáo Kết quả & mở khóa Lộ trình sau phần thực hành 20p",
+      "duration": "45 giây",
+      "url": ""
+    }
+  },
+  "boostMethodIntros": {
+    "p1_potter__summary": {
+      "title": "Phương pháp làm bài Điền từ 1 chữ (Passage 1 — Beatrix Potter)",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p1_potter__true_false_not_given": {
+      "title": "Phương pháp phân biệt TRUE / FALSE / NOT GIVEN không sập bẫy",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p2_music__matching_info": {
+      "title": "Phương pháp làm Matching Information (Tìm đoạn chứa ý — Passage 2)",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p2_music__matching_researcher": {
+      "title": "Phương pháp làm Matching Researchers (Gắn nhà khoa học)",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p2_music__summary": {
+      "title": "Phương pháp làm Summary Completion Passage 2",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p3_family__yes_no_not_given": {
+      "title": "Phương pháp làm YES / NO / NOT GIVEN (Bắt thái độ tác giả — Passage 3)",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p3_family__matching_features": {
+      "title": "Phương pháp làm Matching Features / Sentence Endings Passage 3",
+      "duration": "2–3 phút",
+      "url": ""
+    },
+    "p3_family__mcq": {
+      "title": "Phương pháp loại trừ đáp án nhiễu Multiple Choice Passage 3",
+      "duration": "2–3 phút",
+      "url": ""
+    }
+  },
+  "boostQuestionVideos": {
+    "p1_potter_q1": "",
+    "p1_potter_q2": "",
+    "p1_potter_q3": "",
+    "p1_potter_q4": "",
+    "p1_potter_q5": "",
+    "p1_potter_q6": "",
+    "p1_potter_q7": "",
+    "p1_potter_q8": "",
+    "p1_potter_q9": "",
+    "p1_potter_q10": "",
+    "p1_potter_q11": "",
+    "p1_potter_q12": "",
+    "p1_potter_q13": "",
+    "p2_music_q14": "",
+    "p2_music_q15": "",
+    "p2_music_q16": "",
+    "p2_music_q17": "",
+    "p2_music_q18": "",
+    "p2_music_q19": "",
+    "p2_music_q20": "",
+    "p2_music_q21": "",
+    "p2_music_q22": "",
+    "p2_music_q23": "",
+    "p2_music_q24": "",
+    "p2_music_q25": "",
+    "p2_music_q26": "",
+    "p3_family_q27": "",
+    "p3_family_q28": "",
+    "p3_family_q29": "",
+    "p3_family_q30": "",
+    "p3_family_q31": "",
+    "p3_family_q32": "",
+    "p3_family_q33": "",
+    "p3_family_q34": "",
+    "p3_family_q35": "",
+    "p3_family_q36": "",
+    "p3_family_q37": "",
+    "p3_family_q38": "",
+    "p3_family_q39": "",
+    "p3_family_q40": ""
+  }
+}

@@ -1,94 +1,150 @@
 /**
  * diagnostic/js-diag/diag-screener.js
- * BẢN TRIAL / QUICK SCREENER (5–7 PHÚT — 12 CÂU PHÂN LUỒNG THÔNG MINH)
- * - 6 câu Ngữ pháp & Từ vựng bậc thang (A2 -> B1 -> B2/C1)
- * - 3 câu Đọc hiểu mini (TFNG + Paraphrase)
- * - 3 câu Nghe nhanh 55 giây cắt trực tiếp từ audio cố định có sẵn (startTime: 0 -> endTime: 55)
- * - Tự động mở khóa & khuyến nghị đúng nấc: Test 1 (Nền tảng) | Test 2 (Chuẩn hóa) | Test 3 (Đỉnh cao) | Full Mock Test
+ * TRẠM THỬ SỨC 4 KỸ NĂNG (4–5 PHÚT — HYBRID 2 MÀN HÌNH)
+ * - Màn 1 (2 phút): Cho học sinh trực tiếp soi mẫu thật 4 kỹ năng (Đọc lướt Reading + Nghe thử 20s Audio + Nhìn đề Writing + Nghe/Nhìn câu Speaking) qua 3 cấp độ:
+ *     + Mức 1: Nền tảng (Test 1 — Band 0–4.5)
+ *     + Mức 2: Chuẩn hóa (Test 2 — Band 4.5–6.0)
+ *     + Mức 3: Đỉnh cao / Full Mock (Test 3 / Full — Band 6.0+)
+ * - Màn 2 (2 phút): Kiểm chứng phản xạ nhanh đúng 4 câu tại chính mức học sinh vừa chọn (2 Ngữ pháp/Vocab + 1 Đọc nhanh + 1 Nghe nhanh 20s) để chống chọn nhầm mức quá nặng/quá nhẹ!
+ * - Chốt mở khóa đúng 1 bài thi phù hợp nhất (không ép đi tuần tự từ Test 1).
  */
 
-const SCREENER_AUDIO_URL = 'https://archive.org/download/lisb2-3/lisa2-1.mp3';
-const SCREENER_AUDIO_END_SEC = 55;
+import { diagVideoGuides } from './diag-video-guides.js';
+import { diagAccessQuota } from './diag-access-quota.js';
 
-const SCREENER_QUESTIONS = [
-  // 6 câu Ngữ pháp & Từ vựng bậc thang
-  {
-    id: 'sc_1', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'A2',
-    prompt: '1. She ______ to the library every Saturday morning to borrow novels.',
-    options: ['A. go', 'B. goes', 'C. going', 'D. went'], answer: 'B'
+const AUDIO_TRIAL_L1 = 'audio-diag/trial-l1.mp3';
+const AUDIO_TRIAL_L2 = 'audio-diag/trial-l2.mp3';
+const AUDIO_TRIAL_L3 = 'audio-diag/trial-l3.mp3';
+
+const LEVEL_PROFILES = {
+  level1: {
+    key: 'level1',
+    shortName: 'Mức 1 · Nền tảng (Test 1)',
+    bandRange: 'Band 0 – 4.5 · Thời gian thi ~45 phút',
+    color: '#16A34A',
+    bgSoft: '#F0FDF4',
+    targetTestId: 'test_01',
+    targetHref: 'runner-diag.html?testId=test_01&set=1',
+    readingSample: 'Born into a comfortable middle-class family in London in 1866, Beatrix Potter spent much of her early life in her own company. She was educated at home by a governess and rarely saw her brother, Bertram, who was sent to boarding school. When she was 15, she began to keep a diary written in a secret code.',
+    audio: { url: AUDIO_TRIAL_L1, startSec: 0, endSec: 42, label: 'Đoạn nghe thực tế Level A1: Giới thiệu căn hộ (tốc độ chậm, rõ chữ — 42 giây)' },
+    writingSample: 'Task 1: Brainstorm xu hướng biểu đồ giá bánh mì bằng tiếng Việt ➔ Dịch câu ngắn có gợi ý từ vựng. Task 2: Trả lời ngắn có khung dẫn dắt.',
+    speakingSample: '"Do you work or are you a student? What do you like most about your studies or daily routine?" (Part 1 — 4 câu giao tiếp quen thuộc)',
+    verifyQuestions: [
+      {
+        id: 'l1_1', type: 'Ngữ pháp gốc',
+        prompt: '1. She ______ to the library every Saturday morning.',
+        options: ['A. go', 'B. goes', 'C. going', 'D. went'], answer: 'B'
+      },
+      {
+        id: 'l1_2', type: 'Từ vựng Core 3000',
+        prompt: '2. Nghĩa của từ "affordable" trong tiếng Anh là gì?',
+        options: ['A. Giá phải chăng, có thể chi trả được', 'B. Cực kỳ đắt đỏ', 'C. Bị hỏng nặng', 'D. Khó tìm thấy'], answer: 'A'
+      },
+      {
+        id: 'l1_3', type: 'Đọc nhanh đoạn trên',
+        prompt: '3. Theo đoạn Beatrix Potter ở trên, hồi nhỏ bà học ở đâu?',
+        options: ['A. Trường nội trú cùng anh trai', 'B. Học tại nhà với gia sư nữ', 'C. Học ở trường nghệ thuật London'], answer: 'B'
+      },
+      {
+        id: 'l1_4', type: 'Nghe nhanh 42s (Audio Mức 1)',
+        isAudio: true,
+        prompt: '4. Trong đoạn nghe giới thiệu căn hộ, căn hộ của người nói nằm ở tầng mấy?',
+        options: ['A. Tầng 4', 'B. Tầng trệt', 'C. Tầng 3'], answer: 'A'
+      }
+    ]
   },
-  {
-    id: 'sc_2', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'A2',
-    prompt: '2. Chọn nghĩa đúng của từ "affordable":',
-    options: ['A. Rất đắt đỏ', 'B. Có thể chi trả được, giá phải chăng', 'C. Bị hỏng nặng', 'D. Khó tìm kiếm'], answer: 'B'
+  level2: {
+    key: 'level2',
+    shortName: 'Mức 2 · Chuẩn hóa (Test 2)',
+    bandRange: 'Band 4.5 – 6.0 · Thời gian thi ~90 phút',
+    color: '#0284C7',
+    bgSoft: '#F0F9FF',
+    targetTestId: 'test_02',
+    targetHref: 'runner-diag.html?testId=test_02&set=1',
+    readingSample: 'Richard Parncutt discussed the idea that music originated from "motherese", the playful voices mothers adopt when speaking to infants. Increased human brain sizes between one and two million years ago resulted in earlier births and a critical need for stronger maternal bonds to help fragile newborns survive.',
+    audio: { url: AUDIO_TRIAL_L2, startSec: 0, endSec: 40, label: 'Đoạn nghe Cambridge thật Part 1: Gọi điện đặt lịch tham quan công viên (40 giây)' },
+    writingSample: 'Task 1 & Task 2: Viết câu & đoạn ngắn dựa theo cụm từ khóa học thuật định hướng (20 phút — chưa bắt viết full 400 từ).',
+    speakingSample: '"Describe a useful skill you learned recently. You should say what it is, how you learned it, and why it is important to you." (Part 1 + Cue Card Part 2)',
+    verifyQuestions: [
+      {
+        id: 'l2_1', type: 'Ngữ pháp trung cấp',
+        prompt: '1. ______ the heavy rain, the outdoor concert attracted thousands of fans.',
+        options: ['A. Although', 'B. Despite of', 'C. Despite', 'D. Because'], answer: 'C'
+      },
+      {
+        id: 'l2_2', type: 'Từ vựng IELTS 300',
+        prompt: '2. The new policy aims to ______ carbon emissions by 40% over the next decade.',
+        options: ['A. exacerbate', 'B. curb', 'C. provoke', 'D. ignore'], answer: 'B'
+      },
+      {
+        id: 'l2_3', type: 'Đọc nhanh đoạn trên',
+        prompt: '3. Theo đoạn Richard Parncutt, "motherese" giúp ích chính cho điều gì?',
+        options: ['A. Giúp trẻ sơ sinh gắn kết với mẹ và sống sót tốt hơn', 'B. Giúp mẹ học thêm ngoại ngữ mới', 'C. Giúp trẻ biết chơi nhạc cụ sớm'], answer: 'A'
+      },
+      {
+        id: 'l2_4', type: 'Nghe nhanh 40s (Audio Mức 2)',
+        isAudio: true,
+        prompt: '4. Trong đoạn nghe về Hinchingbrooke Country Park, công viên có diện tích bao nhiêu hecta?',
+        options: ['A. 40 hecta', 'B. 69 hecta', 'C. 170 hecta'], answer: 'B'
+      }
+    ]
   },
-  {
-    id: 'sc_3', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'B1',
-    prompt: '3. ______ the heavy rain, the outdoor concert attracted thousands of fans.',
-    options: ['A. Although', 'B. Despite of', 'C. Despite', 'D. Because'], answer: 'C'
-  },
-  {
-    id: 'sc_4', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'B1',
-    prompt: '4. If public transport ______ more reliable, fewer commuters would drive private cars.',
-    options: ['A. is', 'B. were', 'C. will be', 'D. has been'], answer: 'B'
-  },
-  {
-    id: 'sc_5', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'B2',
-    prompt: '5. The new regulation aims to ______ carbon emissions by 40% over the next decade.',
-    options: ['A. exacerbate', 'B. curb', 'C. provoke', 'D. endure'], answer: 'B'
-  },
-  {
-    id: 'sc_6', group: 'Ngữ pháp & Từ vựng (Bậc thang A2 ➔ C1)', level: 'C1',
-    prompt: '6. Not only ______ the deadline, but the team also delivered results exceeding expectations.',
-    options: ['A. they met', 'B. did they meet', 'C. they did meet', 'D. had met they'], answer: 'B'
-  },
-  // 3 câu Đọc hiểu mini
-  {
-    id: 'sc_7', group: 'Đọc hiểu Mini (1 đoạn ngắn — TFNG & Hiểu ý)', level: 'B1',
-    passage: 'Urban vertical farms grow crops in stacked indoor layers using LED lighting and recycled water. Because produce is harvested close to consumers, transport emissions drop sharply. However, high electricity bills still prevent most vertical farms from competing on price with staple crops like wheat or rice; instead, they mainly succeed with leafy greens and herbs.',
-    prompt: '7. Vertical farms have completely replaced traditional farming for staple crops like wheat. (TRUE / FALSE / NOT GIVEN)',
-    options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'FALSE'
-  },
-  {
-    id: 'sc_8', group: 'Đọc hiểu Mini (1 đoạn ngắn — TFNG & Hiểu ý)', level: 'B1',
-    prompt: '8. Growing food closer to cities helps cut down greenhouse gases from shipping. (TRUE / FALSE / NOT GIVEN)',
-    options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'TRUE'
-  },
-  {
-    id: 'sc_9', group: 'Đọc hiểu Mini (1 đoạn ngắn — TFNG & Hiểu ý)', level: 'B2',
-    prompt: '9. Most consumers prefer the taste of indoor-grown herbs over outdoor herbs. (TRUE / FALSE / NOT GIVEN)',
-    options: ['TRUE', 'FALSE', 'NOT GIVEN'], answer: 'NOT GIVEN'
-  },
-  // 3 câu Nghe nhanh (55s đầu của audio cố định)
-  {
-    id: 'sc_10', group: 'Nghe nhanh 55 giây (Audio thực tế)', level: 'A2',
-    isListening: true,
-    prompt: '10. What is the guest\'s surname?',
-    options: ['A. Berardelli', 'B. Bernard', 'C. Baradelli'], answer: 'A'
-  },
-  {
-    id: 'sc_11', group: 'Nghe nhanh 55 giây (Audio thực tế)', level: 'A2',
-    isListening: true,
-    prompt: '11. What type of room was booked for one night?',
-    options: ['A. Double room', 'B. Single room', 'C. Suite room'], answer: 'B'
-  },
-  {
-    id: 'sc_12', group: 'Nghe nhanh 55 giây (Audio thực tế)', level: 'A2',
-    isListening: true,
-    prompt: '12. What number should the guest dial for the reception desk?',
-    options: ['A. Dial 0', 'B. Dial 9', 'C. Dial 1'], answer: 'A'
+  level3: {
+    key: 'level3',
+    shortName: 'Mức 3 · Đỉnh cao / Full (Test 3)',
+    bandRange: 'Band 6.0 – 7.5+ · Test 3 (100p) hoặc Full Mock (3h)',
+    color: '#D97706',
+    bgSoft: '#FFFBEB',
+    targetTestId: 'test_03',
+    targetHref: 'runner-diag.html?testId=test_03&set=1',
+    readingSample: 'While contemporary policymakers often portray artificial intelligence as an unprecedented disruption, historians of technology note that every wave of automation has redistributed rather than eliminated human labour—provided institutions adapt swiftly enough to retrain displaced workers.',
+    audio: { url: AUDIO_TRIAL_L3, startSec: 0, endSec: 47, label: 'Đoạn nghe Cambridge thật Part 3: Thảo luận đồ án khoa học thực phẩm (47 giây)' },
+    writingSample: 'Task 1 & Task 2: Tự viết trọn 2 đoạn thân bài học thuật Task 1 (90–120 từ) + Task 2 theo mạch PEEL (160–250 từ).',
+    speakingSample: '"To what extent should governments regulate artificial intelligence even if it slows down economic innovation?" (Part 3 phản biện chuyên sâu)',
+    verifyQuestions: [
+      {
+        id: 'l3_1', type: 'Ngữ pháp nâng cao',
+        prompt: '1. Not only ______ the deadline, but the team also exceeded every quality benchmark.',
+        options: ['A. they met', 'B. did they meet', 'C. they did meet', 'D. had met they'], answer: 'B'
+      },
+      {
+        id: 'l3_2', type: 'Từ vựng IELTS 540',
+        prompt: '2. Trong đoạn trên, cụm "unprecedented disruption" gần nghĩa nhất với:',
+        options: ['A. Sự xáo trộn chưa từng có tiền lệ', 'B. Một kế hoạch đã dự báo trước', 'C. Sự trì hoãn ngắn hạn'], answer: 'A'
+      },
+      {
+        id: 'l3_3', type: 'Đọc nhanh (YNNG)',
+        prompt: '3. Historians of technology argue that automation permanently destroys all human jobs. (YES / NO / NOT GIVEN)',
+        options: ['YES', 'NO', 'NOT GIVEN'], answer: 'NO'
+      },
+      {
+        id: 'l3_4', type: 'Nghe nhanh 47s (Audio Mức 3)',
+        isAudio: true,
+        prompt: '4. Trong đoạn nghe giữa Marie và Colin, Marie đang dùng nguyên liệu gì để làm trứng thuần chay?',
+        options: ['A. Bánh mì cũ (stale bread)', 'B. Đậu gà (chickpeas)', 'C. Đậu nành (soybeans)'], answer: 'B'
+      }
+    ]
   }
-];
+};
 
 export class DiagQuickScreener {
   constructor() {
-    this.answers = {};
+    this.activeTab = 'level1';
+    this.stage = 1; // 1: Soi mẫu 4 kỹ năng | 2: Check nhanh 4 câu | 3: Kết quả chốt nấc
+    this.verifyAnswers = {};
+    this.writingFeeling = 'medium';
     this.startedAt = null;
+    this.activeAudioStopHandler = null;
   }
 
-  open() {
-    this.answers = {};
+  async open() {
+    this.activeTab = 'level1';
+    this.stage = 1;
+    this.verifyAnswers = {};
+    this.writingFeeling = 'medium';
     this.startedAt = Date.now();
+    await diagVideoGuides.load().catch(() => {});
+
     let modal = document.getElementById('diagQuickScreenerModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -97,170 +153,369 @@ export class DiagQuickScreener {
       document.body.appendChild(modal);
     }
     modal.style.display = 'flex';
-    this.renderForm(modal);
+    this.renderShell(modal);
   }
 
   close() {
-    const aud = document.getElementById('screenerAudioPlayer');
-    if (aud) aud.pause();
+    this.stopPreviewAudio();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     const modal = document.getElementById('diagQuickScreenerModal');
     if (modal) modal.style.display = 'none';
   }
 
-  record(qid, val) {
-    this.answers[qid] = val;
+  stopPreviewAudio() {
+    const aud = document.getElementById('trialPreviewAudio');
+    if (aud) {
+      aud.pause();
+      if (this.activeAudioStopHandler) {
+        aud.removeEventListener('timeupdate', this.activeAudioStopHandler);
+        this.activeAudioStopHandler = null;
+      }
+    }
   }
 
-  renderForm(modal) {
-    let lastGroup = '';
-    let bodyHtml = '';
+  playSampleAudio(levelKey) {
+    const prof = LEVEL_PROFILES[levelKey];
+    const aud = document.getElementById('trialPreviewAudio');
+    const status = document.getElementById('trialAudioStatus');
+    if (!prof || !aud) return;
 
-    SCREENER_QUESTIONS.forEach(q => {
-      if (q.group !== lastGroup) {
-        lastGroup = q.group;
-        bodyHtml += `<div style="font-size:14px; font-weight:900; color:#8B1518; margin:18px 0 8px 0; padding-bottom:6px; border-bottom:2px dashed var(--diag-border);">${q.group}</div>`;
-        if (q.passage) {
-          bodyHtml += `
-            <div style="background:#FFFDF7; border:1.5px solid #FCD34D; border-left:5px solid #D97706; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13.5px; line-height:1.7; color:#1E293B;">
-              ${q.passage}
-            </div>
-          `;
-        }
-        if (q.isListening) {
-          bodyHtml += `
-            <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:12px; padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-              <div style="font-size:12.5px; font-weight:800; color:#1E40AF;">🎧 Bấm Play để nghe đoạn hội thoại ngắn (tự dừng ở 00:55):</div>
-              <audio id="screenerAudioPlayer" controls src="${SCREENER_AUDIO_URL}" style="height:36px;"></audio>
-            </div>
-          `;
-        }
+    this.stopPreviewAudio();
+    if (aud.getAttribute('data-loaded-url') !== prof.audio.url) {
+      aud.src = prof.audio.url;
+      aud.setAttribute('data-loaded-url', prof.audio.url);
+    }
+
+    const start = prof.audio.startSec || 0;
+    const end = prof.audio.endSec || (start + 25);
+
+    const startPlayback = () => {
+      try { aud.currentTime = start; } catch (e) {}
+      aud.play().catch(() => {});
+      if (status) status.innerText = `🔊 Đang phát đoạn mẫu (${end - start} giây)...`;
+    };
+
+    this.activeAudioStopHandler = () => {
+      if (aud.currentTime >= end) {
+        aud.pause();
+        if (status) status.innerText = `✓ Đã nghe xong đoạn mẫu ${end - start}s (có thể bấm nghe lại).`;
       }
+    };
+    aud.addEventListener('timeupdate', this.activeAudioStopHandler);
 
-      bodyHtml += `
+    if (aud.readyState >= 1) startPlayback();
+    else {
+      if (status) status.innerText = '⏳ Đang tải đoạn audio mẫu...';
+      aud.onloadedmetadata = () => {
+        aud.onloadedmetadata = null;
+        startPlayback();
+      };
+    }
+  }
+
+  speakSamplePrompt(levelKey) {
+    const prof = LEVEL_PROFILES[levelKey];
+    if (!prof || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const cleanText = prof.speakingSample.replace(/\([^)]*\)/g, '').replace(/"/g, '').trim();
+    const u = new SpeechSynthesisUtterance(cleanText);
+    u.lang = 'en-GB';
+    u.rate = levelKey === 'level1' ? 0.92 : 1.0;
+    window.speechSynthesis.speak(u);
+  }
+
+  selectTab(levelKey) {
+    this.stopPreviewAudio();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    this.activeTab = levelKey;
+    this.renderStageBody();
+  }
+
+  goToStage2(levelKey) {
+    this.stopPreviewAudio();
+    this.activeTab = levelKey || this.activeTab;
+    this.stage = 2;
+    this.verifyAnswers = {};
+    this.renderStageBody();
+  }
+
+  backToStage1() {
+    this.stopPreviewAudio();
+    this.stage = 1;
+    this.renderStageBody();
+  }
+
+  recordVerify(qid, val) {
+    this.verifyAnswers[qid] = val;
+  }
+
+  setWritingFeeling(val) {
+    this.writingFeeling = val;
+  }
+
+  renderShell(modal) {
+    modal.innerHTML = `
+      <div class="boost-modal-shell" style="max-width:940px;">
+        <div style="padding:15px 22px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-size:11px; font-weight:900; opacity:0.92;">⚡ TRẠM THỬ SỨC 4 KỸ NĂNG (4–5 PHÚT)</div>
+            <h3 style="margin:2px 0 0 0; font-size:18px; font-weight:900;">SOI MẪU 4 KỸ NĂNG & CHỌN ĐÚNG ĐỀ VỪA SỨC NHẤT</h3>
+          </div>
+          <button type="button" onclick="window.diagQuickScreener.close()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+        <audio id="trialPreviewAudio" preload="none" style="display:none;"></audio>
+        <div id="screenerBody" style="padding:18px 22px; overflow-y:auto; flex:1;"></div>
+      </div>
+    `;
+    this.renderStageBody();
+  }
+
+  renderStageBody() {
+    const body = document.getElementById('screenerBody');
+    if (!body) return;
+    const prof = LEVEL_PROFILES[this.activeTab] || LEVEL_PROFILES.level1;
+
+    if (this.stage === 1) {
+      const videoHtml = diagVideoGuides.buildVideoBoxHtml(
+        diagVideoGuides.getStep('trial_4skills'),
+        { compact: true, slotCode: 'trial_4skills' }
+      );
+
+      const tabsHtml = Object.values(LEVEL_PROFILES).map(p => {
+        const active = p.key === this.activeTab;
+        return `
+          <button type="button" onclick="window.diagQuickScreener.selectTab('${p.key}')" style="flex:1; min-width:190px; padding:11px 14px; border-radius:14px; border:2px solid ${active ? p.color : 'var(--diag-border)'}; border-bottom:4px solid ${active ? p.color : 'var(--diag-border)'}; background:${active ? p.bgSoft : 'var(--diag-surface)'}; color:${active ? p.color : 'var(--diag-text)'}; font-family:inherit; font-weight:900; font-size:13px; cursor:pointer; text-align:left;">
+            <div>${p.shortName}</div>
+            <div style="font-size:11px; font-weight:700; opacity:0.85; margin-top:2px;">${p.bandRange}</div>
+          </button>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        ${videoHtml}
+        <div style="font-size:13.5px; font-weight:800; color:var(--diag-text); margin-bottom:10px;">
+          Bước 1/2: Bấm chuyển qua 3 mức dưới đây để <b>đọc lướt Reading · nghe thử 25s Audio · nhìn mẫu Writing & Speaking</b>, rồi chọn mức em thấy vừa sức nhất:
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">${tabsHtml}</div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:12px; margin-bottom:18px;">
+          <!-- READING -->
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px;">
+            <div style="font-size:12px; font-weight:900; color:#8B1518; margin-bottom:6px;">📖 1. MẪU ĐỌC HIỂU (READING)</div>
+            <div style="font-size:13.5px; line-height:1.65; color:var(--diag-text); font-weight:600;">"${prof.readingSample}"</div>
+          </div>
+
+          <!-- LISTENING -->
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:12px; font-weight:900; color:#0284C7; margin-bottom:6px;">🎧 2. MẪU NGHE (LISTENING — TỰ DỪNG SAU ~25 GIÂY)</div>
+              <div style="font-size:13px; font-weight:700; color:var(--diag-text); margin-bottom:10px;">${prof.audio.label}</div>
+            </div>
+            <div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" onclick="window.diagQuickScreener.playSampleAudio('${prof.key}')" class="btn-3d btn-3d-blue" style="padding:8px 14px; font-size:12.5px;">▶ Nghe thử đoạn mẫu</button>
+                <button type="button" onclick="window.diagQuickScreener.stopPreviewAudio()" class="btn-3d btn-3d-white" style="padding:8px 12px; font-size:12px;">⏹ Dừng</button>
+              </div>
+              <div id="trialAudioStatus" style="font-size:11.5px; color:var(--diag-muted); font-weight:700; margin-top:7px;">Bấm nghe thử xem em bắt được khoảng bao nhiêu % ý chính.</div>
+            </div>
+          </div>
+
+          <!-- WRITING -->
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px;">
+            <div style="font-size:12px; font-weight:900; color:#2563EB; margin-bottom:6px;">✍️ 3. MẪU ĐỀ VIẾT (WRITING)</div>
+            <div style="font-size:13px; line-height:1.6; color:var(--diag-text); font-weight:700;">${prof.writingSample}</div>
+          </div>
+
+          <!-- SPEAKING -->
+          <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:900; color:#D97706;">🎙️ 4. MẪU CÂU NÓI (SPEAKING)</span>
+              <button type="button" onclick="window.diagQuickScreener.speakSamplePrompt('${prof.key}')" class="btn-3d btn-3d-white" style="padding:4px 10px; font-size:11.5px;">🔊 Nghe giám khảo đọc</button>
+            </div>
+            <div style="font-size:13px; line-height:1.6; color:var(--diag-text); font-weight:700;">${prof.speakingSample}</div>
+          </div>
+        </div>
+
+        <div style="background:${prof.bgSoft}; border:2px solid ${prof.color}; border-radius:16px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <b style="font-size:14px; color:${prof.color};">Em thấy ${prof.shortName} vừa sức với mình?</b>
+            <div style="font-size:12.5px; color:var(--diag-muted); font-weight:700;">Làm nhanh đúng 4 câu kiểm chứng (2 phút) để xác nhận và mở khóa ngay phòng thi này!</div>
+          </div>
+          <button type="button" onclick="window.diagQuickScreener.goToStage2('${prof.key}')" class="btn-3d btn-3d-red" style="padding:11px 20px; font-size:13.5px;">
+            ✓ Chọn mức này & Kiểm chứng 4 câu &rarr;
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    if (this.stage === 2) {
+      const qHtml = prof.verifyQuestions.map(q => `
         <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
-          <div style="font-size:13.5px; font-weight:800; margin-bottom:8px; color:var(--diag-text);">${q.prompt}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:900; color:${prof.color}; text-transform:uppercase;">${q.type}</span>
+            ${q.isAudio ? `<button type="button" onclick="window.diagQuickScreener.playSampleAudio('${prof.key}')" class="btn-3d btn-3d-blue" style="padding:5px 12px; font-size:11.5px;">▶ Nghe lại đoạn mẫu</button>` : ''}
+          </div>
+          <div style="font-size:13.5px; font-weight:800; color:var(--diag-text); margin-bottom:8px;">${q.prompt}</div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             ${q.options.map(opt => {
-              const val = (opt === 'TRUE' || opt === 'FALSE' || opt === 'NOT GIVEN') ? opt : opt.charAt(0);
+              const val = (opt === 'YES' || opt === 'NO' || opt === 'NOT GIVEN') ? opt : opt.charAt(0);
               return `
                 <label style="display:inline-flex; align-items:center; gap:6px; background:var(--diag-surface); border:1.5px solid var(--diag-border); border-radius:9px; padding:6px 12px; font-size:13px; font-weight:700; cursor:pointer;">
-                  <input type="radio" name="sc_${q.id}" value="${val}" onchange="window.diagQuickScreener.record('${q.id}', '${val}')">
+                  <input type="radio" name="ver_${q.id}" value="${val}" onchange="window.diagQuickScreener.recordVerify('${q.id}', '${val}')">
                   <span>${opt}</span>
                 </label>
               `;
             }).join('')}
           </div>
         </div>
-      `;
-    });
+      `).join('');
 
-    modal.innerHTML = `
-      <div class="boost-modal-shell" style="max-width:860px;">
-        <div style="padding:16px 22px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center;">
+      body.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
           <div>
-            <div style="font-size:11px; font-weight:900; opacity:0.9;">⚡ BẢN TRIAL PHÂN LUỒNG NHANH (5–7 PHÚT)</div>
-            <h3 style="margin:2px 0 0 0; font-size:18px; font-weight:900;">12 CÂU CHẨN ĐOÁN NHANH — MỞ KHÓA ĐÚNG NẤC THI</h3>
+            <span style="font-size:11.5px; font-weight:900; background:${prof.bgSoft}; color:${prof.color}; padding:3px 10px; border-radius:999px; border:1px solid ${prof.color};">BƯỚC 2/2 · KIỂM CHỨNG NHANH ${prof.shortName.toUpperCase()}</span>
+            <div style="font-size:13px; font-weight:700; color:var(--diag-muted); margin-top:4px;">Làm nhanh 4 câu để chắc chắn em không chọn đề quá nặng hoặc quá nhẹ (không cần tra từ điển).</div>
           </div>
-          <button type="button" onclick="window.diagQuickScreener.close()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+          <button type="button" onclick="window.diagQuickScreener.backToStage1()" class="btn-3d btn-3d-white" style="padding:7px 12px; font-size:12px;">← Quay lại soi 3 mức</button>
         </div>
-        <div id="screenerBody" style="padding:16px 22px; overflow-y:auto; flex:1;">
-          ${bodyHtml}
+
+        <div id="trialAudioStatus" style="font-size:12px; font-weight:700; color:#0284C7; margin-bottom:10px;"></div>
+
+        ${qHtml}
+
+        <div style="background:#FFFBEB; border:1.5px solid #FCD34D; border-radius:12px; padding:12px 14px; margin-bottom:16px;">
+          <div style="font-size:13px; font-weight:900; color:#92400E; margin-bottom:6px;">✍️ Tự đánh giá nhanh Writing & Speaking ở mức này:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; background:#FFF; border:1.5px solid #FDE68A; border-radius:9px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">
+              <input type="radio" name="ver_ws" value="hard" onchange="window.diagQuickScreener.setWritingFeeling('hard')"> Còn khá bí từ, khó tự viết/nói
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px; background:#FFF; border:1.5px solid #FDE68A; border-radius:9px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">
+              <input type="radio" name="ver_ws" value="medium" checked onchange="window.diagQuickScreener.setWritingFeeling('medium')"> Trả lời được ý chính (khoảng 50–70%)
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px; background:#FFF; border:1.5px solid #FDE68A; border-radius:9px; padding:6px 12px; font-size:12.5px; font-weight:800; cursor:pointer;">
+              <input type="radio" name="ver_ws" value="easy" onchange="window.diagQuickScreener.setWritingFeeling('easy')"> Tự tin viết & nói trôi chảy
+            </label>
+          </div>
         </div>
-        <div style="padding:14px 22px; background:var(--diag-subsurface); border-top:2px solid var(--diag-border); display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <span style="font-size:12.5px; font-weight:700; color:var(--diag-muted);">Làm nhanh không cần tra từ điển để hệ thống xếp đúng đề vừa sức nhất.</span>
-          <button type="button" onclick="window.diagQuickScreener.submit()" class="btn-3d btn-3d-red" style="padding:10px 22px; font-size:13.5px;">
-            🎯 Chấm & Xếp nấc thi ngay &rarr;
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" onclick="window.diagQuickScreener.submit()" class="btn-3d btn-3d-red" style="padding:11px 24px; font-size:14px;">
+            🎯 Chốt đề kiểm tra phù hợp nhất &rarr;
           </button>
         </div>
-      </div>
-    `;
-
-    // Tự dừng audio tại giây 55 để khớp 3 câu nghe nhanh
-    const aud = document.getElementById('screenerAudioPlayer');
-    if (aud) {
-      aud.addEventListener('timeupdate', () => {
-        if (aud.currentTime >= SCREENER_AUDIO_END_SEC) {
-          aud.pause();
-        }
-      });
+      `;
     }
   }
 
   submit() {
-    const aud = document.getElementById('screenerAudioPlayer');
-    if (aud) aud.pause();
-
-    let totalRight = 0;
-    let gvRight = 0;
-    let rRight = 0;
-    let lRight = 0;
-
-    SCREENER_QUESTIONS.forEach((q, idx) => {
-      const ok = (this.answers[q.id] || '').toUpperCase() === q.answer.toUpperCase();
-      if (ok) {
-        totalRight++;
-        if (idx < 6) gvRight++;
-        else if (idx < 9) rRight++;
-        else lRight++;
+    this.stopPreviewAudio();
+    const prof = LEVEL_PROFILES[this.activeTab] || LEVEL_PROFILES.level1;
+    let rightCount = 0;
+    prof.verifyQuestions.forEach(q => {
+      if ((this.verifyAnswers[q.id] || '').toUpperCase() === q.answer.toUpperCase()) {
+        rightCount++;
       }
     });
 
-    // Phân luồng & tự động mở khóa đúng nấc thi
+    // Logic chốt nấc chống ảo giác năng lực
+    let recTestId = prof.targetTestId;
     let recTitle = 'TEST 1: KHẢO SÁT NỀN TẢNG (45 PHÚT)';
     let recDesc = 'Phù hợp nhất để đo kỹ gốc Ngữ pháp, bộ 3000 Từ Cơ Bản và phản xạ đọc/nghe nền tảng mà không bị ngợp.';
-    let targetHref = 'runner-diag.html?testId=test_01&set=1';
-    let badgeColor = '#16A34A';
+    let recHref = 'runner-diag.html?testId=test_01&set=1';
+    let recColor = '#16A34A';
+    let showFullMockOption = false;
 
-    if (totalRight >= 11) {
-      localStorage.setItem('diag_unlocked_test2', 'true');
-      localStorage.setItem('diag_unlocked_test3', 'true');
-      recTitle = 'FULL MOCK TEST (CAMBRIDGE 21) HOẶC TEST 3 ĐỈNH CAO';
-      recDesc = 'Phản xạ ngôn ngữ của em rất tốt (đạt 11–12/12 câu)! Hệ thống đã mở khóa thẳng Test 2, Test 3 và Full Mock Test.';
-      targetHref = 'runner-fulltest.html?set=1';
-      badgeColor = '#7C3AED';
-    } else if (totalRight >= 9) {
-      localStorage.setItem('diag_unlocked_test2', 'true');
-      localStorage.setItem('diag_unlocked_test3', 'true');
-      recTitle = 'TEST 3: THỬ THÁCH ĐỈNH CAO (100 PHÚT)';
-      recDesc = 'Em nắm vững nền tảng B2+! Hệ thống đã mở khóa thẳng Test 3 (kèm bộ Reading VOL ➔ CAM Song Sinh Passage 3).';
-      targetHref = 'runner-diag.html?testId=test_03&set=1';
-      badgeColor = '#D97706';
-    } else if (totalRight >= 6) {
-      localStorage.setItem('diag_unlocked_test2', 'true');
-      recTitle = 'TEST 2: KHẢO THÍ CHUẨN HÓA (90 PHÚT)';
-      recDesc = 'Em đã vượt ngưỡng nền tảng! Hệ thống đã mở khóa thẳng Test 2 (kèm bộ Reading VOL ➔ CAM Song Sinh Passage 2 độ khớp 98.2%).';
-      targetHref = 'runner-diag.html?testId=test_02&set=1';
-      badgeColor = '#0284C7';
+    if (prof.key === 'level3') {
+      if (rightCount >= 3 && this.writingFeeling !== 'hard') {
+        localStorage.setItem('diag_unlocked_test2', 'true');
+        localStorage.setItem('diag_unlocked_test3', 'true');
+        recTestId = 'test_03';
+        recTitle = 'TEST 3: THỬ THÁCH ĐỈNH CAO (100 PHÚT)';
+        recDesc = `Em vượt qua ${rightCount}/4 câu kiểm chứng mức Đỉnh cao rất vững! Em nên vào thẳng Test 3 (hoặc thử lửa Full Mock Test 3 tiếng nếu muốn trải nghiệm đề thi thật).`;
+        recHref = 'runner-diag.html?testId=test_03&set=1';
+        recColor = '#D97706';
+        showFullMockOption = (rightCount === 4 && this.writingFeeling === 'easy');
+      } else {
+        localStorage.setItem('diag_unlocked_test2', 'true');
+        recTestId = 'test_02';
+        recTitle = 'TEST 2: KHẢO THÍ CHUẨN HÓA (90 PHÚT)';
+        recDesc = `Mức Đỉnh cao đang hơi nặng (${rightCount}/4 câu đúng). Hệ thống đề xuất em làm Test 2 trước để đo chính xác lỗ hổng nhất mà không bị ngợp nhé!`;
+        recHref = 'runner-diag.html?testId=test_02&set=1';
+        recColor = '#0284C7';
+      }
+    } else if (prof.key === 'level2') {
+      if (rightCount >= 3 && this.writingFeeling !== 'hard') {
+        localStorage.setItem('diag_unlocked_test2', 'true');
+        recTestId = 'test_02';
+        recTitle = 'TEST 2: KHẢO THÍ CHUẨN HÓA (90 PHÚT)';
+        recDesc = `Em đạt ${rightCount}/4 câu mức Chuẩn hóa! Hệ thống đã mở khóa thẳng Test 2 (không cần làm qua Test 1).`;
+        recHref = 'runner-diag.html?testId=test_02&set=1';
+        recColor = '#0284C7';
+      } else {
+        recTestId = 'test_01';
+        recTitle = 'TEST 1: KHẢO SÁT NỀN TẢNG (45 PHÚT)';
+        recDesc = `Ở mức Chuẩn hóa em đúng ${rightCount}/4 câu — làm Test 1 (45 phút) sẽ giúp kiểm tra thật kỹ nền tảng Ngữ pháp & 3000 từ cơ bản trước nhé!`;
+        recHref = 'runner-diag.html?testId=test_01&set=1';
+        recColor = '#16A34A';
+      }
+    } else {
+      if (rightCount === 4 && this.writingFeeling === 'easy') {
+        localStorage.setItem('diag_unlocked_test2', 'true');
+        recTestId = 'test_02';
+        recTitle = 'TEST 2: KHẢO THÍ CHUẨN HÓA (90 PHÚT)';
+        recDesc = 'Em làm đúng tuyệt đối 4/4 câu mức Nền tảng và rất tự tin viết/nói! Hệ thống đã mở khóa thẳng Test 2 cho em khỏi mất thời gian làm đề quá dễ.';
+        recHref = 'runner-diag.html?testId=test_02&set=1';
+        recColor = '#0284C7';
+      }
     }
+
+    try {
+      localStorage.setItem('tram_recommended_diag_test', recTestId);
+    } catch (e) {}
 
     const elapsedSec = Math.max(10, Math.round((Date.now() - (this.startedAt || Date.now())) / 1000));
     const body = document.getElementById('screenerBody');
     if (body) {
       body.innerHTML = `
-        <div style="text-align:center; padding:18px 10px;">
+        <div style="text-align:center; padding:14px 8px;">
           <div style="font-size:44px; margin-bottom:6px;">🎯</div>
-          <h2 style="margin:0 0 6px 0; font-size:22px; font-weight:900; color:${badgeColor};">
-            KẾT QUẢ TEST NHANH: ${totalRight} / 12 CÂU (${Math.floor(elapsedSec / 60)}p ${elapsedSec % 60}s)
+          <h2 style="margin:0 0 6px 0; font-size:21px; font-weight:900; color:${recColor};">
+            HOÀN TẤT THỬ SỨC 4 KỸ NĂNG: ${rightCount}/4 CÂU (${Math.floor(elapsedSec / 60)}p ${elapsedSec % 60}s)
           </h2>
-          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:12px 0 18px 0; font-size:13px; font-weight:800;">
-            <span style="background:#DCFCE7; color:#166534; padding:4px 12px; border-radius:999px;">Ngữ pháp/Từ vựng: ${gvRight}/6</span>
-            <span style="background:#FEE2E2; color:#991B1B; padding:4px 12px; border-radius:999px;">Reading Mini: ${rRight}/3</span>
-            <span style="background:#DBEAFE; color:#1E40AF; padding:4px 12px; border-radius:999px;">Listening 55s: ${lRight}/3</span>
-          </div>
 
-          <div style="background:var(--diag-subsurface); border:2.5px solid ${badgeColor}; border-radius:18px; padding:18px 20px; max-width:620px; margin:0 auto 20px auto;">
-            <div style="font-size:11.5px; font-weight:900; color:var(--diag-muted); text-transform:uppercase;">ĐỀ XUẤT PHÒNG THI PHÙ HỢP NHẤT CHO EM</div>
-            <div style="font-size:19px; font-weight:900; color:${badgeColor}; margin:6px 0;">${recTitle}</div>
+          <div style="background:var(--diag-subsurface); border:2.5px solid ${recColor}; border-radius:18px; padding:18px 20px; max-width:650px; margin:14px auto 20px auto;">
+            <div style="font-size:11.5px; font-weight:900; color:var(--diag-muted); text-transform:uppercase;">ĐỀ KIỂM TRA VỪA SỨC NHẤT DÀNH CHO EM</div>
+            <div style="font-size:19px; font-weight:900; color:${recColor}; margin:6px 0;">${recTitle}</div>
             <p style="margin:0; font-size:13.5px; line-height:1.6; color:var(--diag-text); font-weight:600;">${recDesc}</p>
           </div>
 
-          <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
             <button type="button" onclick="window.diagQuickScreener.close(); window.location.reload();" class="btn-3d btn-3d-white">Quay lại Cổng Khảo Thí</button>
-            <a href="${targetHref}" class="btn-3d btn-3d-red" style="padding:12px 24px;">🚀 Vào thẳng bài thi được đề xuất &rarr;</a>
+            <button type="button" onclick="window.diagQuickScreener.launchHref('${recHref}', '${recTestId}')" class="btn-3d btn-3d-red" style="padding:12px 24px;">
+              🚀 Vào thẳng bài thi được đề xuất &rarr;
+            </button>
+            ${showFullMockOption ? `
+              <button type="button" onclick="window.diagQuickScreener.launchHref('runner-fulltest.html?set=1', 'fulltest')" class="btn-3d btn-3d-purple" style="padding:12px 20px;">
+                🔥 Hoặc thử sức Full Mock Test (3 tiếng)
+              </button>
+            ` : ''}
           </div>
         </div>
       `;
     }
+  }
+
+  launchHref(href, testKey) {
+    diagAccessQuota.ensureZaloLeadCaptured(() => {
+      const st = diagAccessQuota.getStatusForTest(testKey);
+      if (!st.allowed) {
+        diagAccessQuota.showQuotaExhaustedNotice();
+        return;
+      }
+      window.location.href = href;
+    });
   }
 }
 

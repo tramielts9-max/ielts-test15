@@ -16,6 +16,7 @@ import { ftProdSection } from './fulltest-core/ft-prod-section.js';
 import { ftScoringCloud } from './fulltest-core/ft-scoring-cloud.js';
 import { diagSpeakingEngine } from './diag-speaking.js';
 import { diagAIService } from './diag-ai.js';
+import { diagAccessQuota } from './diag-access-quota.js';
 import { stateManager } from '../../js/state.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 
@@ -117,12 +118,19 @@ class DiagnosticFullTestEngineMaster {
   // 3. TỔNG HỢP KẾT QUẢ, NỘP BÀI THI & ĐỒNG BỘ GOOGLE DRIVE CLOUD
   // =========================================================================
   async submitFullMockTest() {
+    await diagAccessQuota.loadQuota().catch(() => {});
+    const qStat = diagAccessQuota.getStatusForTest('fulltest');
+    if (!qStat.allowed) {
+      diagAccessQuota.showQuotaExhaustedNotice('Full Mock Test');
+      return;
+    }
+
     if (!confirm("Em có chắc chắn muốn nộp toàn bộ bài Full Mock Test để xuất Overall Band Score chuẩn và xem lời giải chi tiết từng phần?")) return;
 
     const btn = document.getElementById('btnSubmitFullMockTest');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = `⏳ AI đang chấm song song Writing & Speaking (khoảng 10–15s)...`;
+      btn.innerHTML = `⏳ Hệ thống đang chấm song song Writing & Speaking (khoảng 10–15s)...`;
     }
 
     clearInterval(this.timerInterval);
@@ -276,8 +284,11 @@ class DiagnosticFullTestEngineMaster {
 
     this.currentAttemptSnapshot = attemptSnapshot;
 
-    // Lưu lên Firestore + LocalStorage + Google Drive Cloud
-    try { stateManager.saveAttempt(attemptSnapshot); } catch (e) {}
+    // Lưu lên Firestore + LocalStorage + Google Drive Cloud + trừ 1 lượt hạn mức
+    try {
+      stateManager.saveAttempt(attemptSnapshot);
+      diagAccessQuota.consumeAttempt('fulltest').catch(() => {});
+    } catch (e) {}
     this.scoringCloud.saveAttemptLocally(attemptSnapshot);
     this.scoringCloud.syncAttemptToCloud(attemptSnapshot);
 

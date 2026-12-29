@@ -1,46 +1,279 @@
 {
   "testId": "test_01",
   "set": 1,
-  "title": "Listening Diagnostic Test 1 - Set 1 (A2 & B2)",
+  "title": "Listening Diagnostic Test 1 - Set 1 (A1 ➔ A2 ➔ B1 · 15 Câu)",
   "parts": [
     {
       "partNum": 1,
-      "title": "Audio 1 (Level A2): Hotel Reservation (Đặt phòng khách sạn)",
-      "audioUrl": "https://archive.org/download/lisb2-3/lisa2-1.mp3",
+      "title": "Part 1 (Level A1): Sports & Exercise (Thể thao & Tập luyện)",
+      "audioUrl": "audio-diag/t1-s1-a1-sports.mp3",
       "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='2'><span class='time-stamp-tag'>00:02</span><b>SPEAKER_1:</b> At school, I had to play football and volleyball.</div><div class='transcript-line' data-time='6'><span class='time-stamp-tag'>00:06</span><b>SPEAKER_1:</b> I wasn't very good, so for a long time, I never played team sports.</div><div class='transcript-line' data-time='11'><span class='time-stamp-tag'>00:11</span><b>SPEAKER_1:</b> But recently, I <span class='kw'>started playing badminton with a friend</span>.</div><div class='transcript-line' data-time='15'><span class='time-stamp-tag'>00:15</span><b>SPEAKER_1:</b> I'm not a great player, but I'm getting better.</div><div class='transcript-line' data-time='19'><span class='time-stamp-tag'>00:19</span><b>SPEAKER_1:</b> First, I just played on Wednesdays, but now I play on Saturdays too.</div><div class='transcript-line' data-time='23'><span class='time-stamp-tag'>00:23</span><b>SPEAKER_1:</b> It's sociable and fun.</div><div class='transcript-line' data-time='25'><span class='time-stamp-tag'>00:25</span><b>SPEAKER_1:</b> I even started jogging because I wanted to be fitter.</div><div class='transcript-line' data-time='29'><span class='time-stamp-tag'>00:29</span><b>SPEAKER_1:</b> I don't go far.</div><div class='transcript-line' data-time='31'><span class='time-stamp-tag'>00:31</span><b>SPEAKER_1:</b> I just <span class='kw'>jog around my village for about 20 minutes</span>.</div><div class='transcript-line' data-time='34'><span class='time-stamp-tag'>00:34</span><b>SPEAKER_1:</b> I cycle to work now too.</div><div class='transcript-line' data-time='36'><span class='time-stamp-tag'>00:36</span><b>SPEAKER_1:</b> I'm happy because now I am getting enough exercise.</div><div class='transcript-line' data-time='40'><span class='time-stamp-tag'>00:40</span><b>SPEAKER_1:</b> Last year, I didn't do any.</div><div class='transcript-line' data-time='46'><span class='time-stamp-tag'>00:46</span><b>SPEAKER_2:</b> I have always loved sports.</div><div class='transcript-line' data-time='48'><span class='time-stamp-tag'>00:48</span><b>SPEAKER_2:</b> I played volleyball and soccer at school and university, and we were always successful.</div><div class='transcript-line' data-time='55'><span class='time-stamp-tag'>00:55</span><b>SPEAKER_2:</b> I <span class='kw'>always preferred team sports to exercising alone</span>.</div><div class='transcript-line' data-time='59'><span class='time-stamp-tag'>00:59</span><b>SPEAKER_2:</b> I like learning about other people's skills and choosing the best way to play.</div><div class='transcript-line' data-time='65'><span class='time-stamp-tag'>01:05</span><b>SPEAKER_2:</b> I never enjoyed running or cycling for miles in the countryside.</div><div class='transcript-line' data-time='69'><span class='time-stamp-tag'>01:09</span><b>SPEAKER_2:</b> It's so boring.</div><div class='transcript-line' data-time='71'><span class='time-stamp-tag'>01:11</span><b>SPEAKER_2:</b> I only run in the gym.</div><div class='transcript-line' data-time='73'><span class='time-stamp-tag'>01:13</span><b>SPEAKER_2:</b> There, I can chat to people.</div><div class='transcript-line' data-time='76'><span class='time-stamp-tag'>01:16</span><b>SPEAKER_2:</b> I don't go to the gym now because I just moved to a village, and there isn't one here.</div><div class='transcript-line' data-time='82'><span class='time-stamp-tag'>01:22</span><b>SPEAKER_2:</b> There are no sports teams either.</div><div class='transcript-line' data-time='84'><span class='time-stamp-tag'>01:24</span><b>SPEAKER_2:</b> I hate not getting any exercise.</div><div class='transcript-line' data-time='87'><span class='time-stamp-tag'>01:27</span><b>SPEAKER_2:</b> I play badminton with a colleague once a month, but that's all.</div><div class='transcript-line' data-time='136'><span class='time-stamp-tag'>02:16</span><b>SPEAKER_3:</b> I always enjoyed exercise.</div><div class='transcript-line' data-time='138'><span class='time-stamp-tag'>02:18</span><b>SPEAKER_3:</b> Not team games like football or volleyball, but solo sports like running and cycling.</div><div class='transcript-line' data-time='146'><span class='time-stamp-tag'>02:26</span><b>SPEAKER_3:</b> I was a great cyclist when I was younger.</div><div class='transcript-line' data-time='149'><span class='time-stamp-tag'>02:29</span><b>SPEAKER_3:</b> I won some big international races, but then I had a <span class='kw'>really bad car accident</span>, and after that, I couldn't use my legs.</div><div class='transcript-line' data-time='158'><span class='time-stamp-tag'>02:38</span><b>SPEAKER_3:</b> For a while, I got really lazy.</div><div class='transcript-line' data-time='201'><span class='time-stamp-tag'>03:21</span><b>SPEAKER_3:</b> I didn't do anything.</div><div class='transcript-line' data-time='204'><span class='time-stamp-tag'>03:24</span><b>SPEAKER_3:</b> But finally, I joined a wheelchair sports club.</div><div class='transcript-line' data-time='208'><span class='time-stamp-tag'>03:28</span><b>SPEAKER_3:</b> We played games like badminton and volleyball in our wheelchairs.</div><div class='transcript-line' data-time='213'><span class='time-stamp-tag'>03:33</span><b>SPEAKER_3:</b> It was quite fun, but I was never a serious player.</div><div class='transcript-line' data-time='217'><span class='time-stamp-tag'>03:37</span><b>SPEAKER_3:</b> But there, I met a girl who races in her wheelchair.</div><div class='transcript-line' data-time='221'><span class='time-stamp-tag'>03:41</span><b>SPEAKER_3:</b> I tried that and loved it.</div><div class='transcript-line' data-time='224'><span class='time-stamp-tag'>03:44</span><b>SPEAKER_3:</b> I'm <span class='kw'>training for a race next month</span>.</div><div class='transcript-line' data-time='227'><span class='time-stamp-tag'>03:47</span><b>SPEAKER_3:</b> Wish me luck.</div>",
       "answers": {
-        "lis_s1_01": "A",
-        "lis_s1_02": "B",
-        "lis_s1_03": "A",
-        "lis_s1_04": "B",
+        "lis_s1_01": "B",
+        "lis_s1_02": "A",
+        "lis_s1_03": "C",
+        "lis_s1_04": "A",
         "lis_s1_05": "B"
       },
       "questions": {
-        "lis_s1_01": { "num": 1, "type": "choice", "q": "1. What is the guest's surname?", "options": ["A. Berardelli", "B. Bernard", "C. Baradelli"], "answer": "A" },
-        "lis_s1_02": { "num": 2, "type": "choice", "q": "2. What type of room was booked for one night?", "options": ["A. Double room", "B. Single room", "C. Suite room"], "answer": "B" },
-        "lis_s1_03": { "num": 3, "type": "choice", "q": "3. What number should the guest dial for the reception desk?", "options": ["A. Dial 0", "B. Dial 9", "C. Dial 1"], "answer": "A" },
-        "lis_s1_04": { "num": 4, "type": "choice", "q": "4. What is the latest luggage checkout time at reception?", "options": ["A. 10 o'clock", "B. 12 o'clock", "C. 2 o'clock"], "answer": "B" },
-        "lis_s1_05": { "num": 5, "type": "choice", "q": "5. What time was the morning wake-up call confirmed?", "options": ["A. 7:00 a.m.", "B. 7:30 a.m.", "C. 8:00 a.m."], "answer": "B" }
+        "lis_s1_01": {
+          "num": 1,
+          "type": "choice",
+          "q": "1. What sport has the first speaker recently started playing with a friend?",
+          "options": [
+            "A. Football",
+            "B. Badminton",
+            "C. Volleyball"
+          ],
+          "answer": "B",
+          "time": 11,
+          "explanation": {
+            "steps": [
+              "Người nói đầu tiên chia sẻ rằng anh ấy gần đây bắt đầu chơi cầu lông với một người bạn."
+            ]
+          }
+        },
+        "lis_s1_02": {
+          "num": 2,
+          "type": "choice",
+          "q": "2. How long does the first speaker usually jog around his village?",
+          "options": [
+            "A. About 20 minutes",
+            "B. About 30 minutes",
+            "C. About 40 minutes"
+          ],
+          "answer": "A",
+          "time": 31,
+          "explanation": {
+            "steps": [
+              "Anh ấy cho biết mình chạy bộ quanh làng trong khoảng 20 phút."
+            ]
+          }
+        },
+        "lis_s1_03": {
+          "num": 3,
+          "type": "choice",
+          "q": "3. What kind of sports did the second speaker always prefer?",
+          "options": [
+            "A. Solo sports",
+            "B. Water sports",
+            "C. Team sports"
+          ],
+          "answer": "C",
+          "time": 55,
+          "explanation": {
+            "steps": [
+              "Người nói thứ hai khẳng định cô luôn thích các môn thể thao đồng đội hơn là tập luyện một mình."
+            ]
+          }
+        },
+        "lis_s1_04": {
+          "num": 4,
+          "type": "choice",
+          "q": "4. What happened to the third speaker that stopped him from using his legs?",
+          "options": [
+            "A. A bad car accident",
+            "B. A bicycle crash",
+            "C. A running injury"
+          ],
+          "answer": "A",
+          "time": 153,
+          "explanation": {
+            "steps": [
+              "Người nói thứ ba gặp một vụ tai nạn ô tô rất nghiêm trọng khiến anh không thể sử dụng đôi chân của mình."
+            ]
+          }
+        },
+        "lis_s1_05": {
+          "num": 5,
+          "type": "choice",
+          "q": "5. What event is the third speaker currently training for?",
+          "options": [
+            "A. A swimming competition",
+            "B. A wheelchair race",
+            "C. A cycling marathon"
+          ],
+          "answer": "B",
+          "time": 224,
+          "explanation": {
+            "steps": [
+              "Anh ấy đang tập luyện chăm chỉ cho một giải đua xe lăn sẽ diễn ra vào tháng tới."
+            ]
+          }
+        }
       }
     },
     {
       "partNum": 2,
-      "title": "Audio 2 (Level B2): Working in the Film Industry (Ngành điện ảnh)",
-      "audioUrl": "https://archive.org/download/lisb2-3/lisb2-1.mp3",
+      "title": "Part 2 (Level A2): Hotel Reservation (Đặt phòng khách sạn)",
+      "audioUrl": "audio-diag/t1-s1-a2-hotel.mp3",
       "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='0'><span class='time-stamp-tag'>00:00</span><b>SPEAKER_0:</b> Good evening.</div><div class='transcript-line' data-time='1'><span class='time-stamp-tag'>00:01</span><b>SPEAKER_0:</b> Welcome to St.</div><div class='transcript-line' data-time='1'><span class='time-stamp-tag'>00:01</span><b>SPEAKER_0:</b> John's Manner Hotel.</div><div class='transcript-line' data-time='3'><span class='time-stamp-tag'>00:03</span><b>SPEAKER_0:</b> How can I help you?</div><div class='transcript-line' data-time='4'><span class='time-stamp-tag'>00:04</span><b>SPEAKER_1:</b> Hi, I have a reservation under the name Lisa Beradelli.</div><div class='transcript-line' data-time='8'><span class='time-stamp-tag'>00:08</span><b>SPEAKER_0:</b> Let me check.</div><div class='transcript-line' data-time='8'><span class='time-stamp-tag'>00:08</span><b>SPEAKER_0:</b> Lisa Beradelli.</div><div class='transcript-line' data-time='10'><span class='time-stamp-tag'>00:10</span><b>SPEAKER_1:</b> How do you spell that?</div><div class='transcript-line' data-time='11'><span class='time-stamp-tag'>00:11</span><b>SPEAKER_1:</b> B-E-R-A-R-D-E-L-L-I.</div><div class='transcript-line' data-time='16'><span class='time-stamp-tag'>00:16</span><b>SPEAKER_0:</b> Thank you, Miss Beradelli.</div><div class='transcript-line' data-time='17'><span class='time-stamp-tag'>00:17</span><b>SPEAKER_0:</b> I see a reservation for a twin room for two nights.</div><div class='transcript-line' data-time='21'><span class='time-stamp-tag'>00:21</span><b>SPEAKER_1:</b> Actually, I booked a single room for one night.</div><div class='transcript-line' data-time='24'><span class='time-stamp-tag'>00:24</span><b>SPEAKER_1:</b> I'm terribly sorry.</div><div class='transcript-line' data-time='25'><span class='time-stamp-tag'>00:25</span><b>SPEAKER_1:</b> I was looking at a different reservation.</div><div class='transcript-line' data-time='27'><span class='time-stamp-tag'>00:27</span><b>SPEAKER_1:</b> Let me find the correct one.</div><div class='transcript-line' data-time='29'><span class='time-stamp-tag'>00:29</span><b>SPEAKER_1:</b> Ah, here it is.</div><div class='transcript-line' data-time='31'><span class='time-stamp-tag'>00:31</span><b>SPEAKER_1:</b> A single room for one night.</div><div class='transcript-line' data-time='33'><span class='time-stamp-tag'>00:33</span><b>SPEAKER_0:</b> No problem.</div><div class='transcript-line' data-time='34'><span class='time-stamp-tag'>00:34</span><b>SPEAKER_0:</b> May I please see some ID?</div><div class='transcript-line' data-time='36'><span class='time-stamp-tag'>00:36</span><b>SPEAKER_1:</b> Sure.</div><div class='transcript-line' data-time='36'><span class='time-stamp-tag'>00:36</span><b>SPEAKER_1:</b> Here's my passport.</div><div class='transcript-line' data-time='37'><span class='time-stamp-tag'>00:37</span><b>SPEAKER_1:</b> Thank you.</div><div class='transcript-line' data-time='38'><span class='time-stamp-tag'>00:38</span><b>SPEAKER_0:</b> Breakfast is included and is served from 7:00 a.m. to 10:00 a.m. in the dining area.</div><div class='transcript-line' data-time='43'><span class='time-stamp-tag'>00:43</span><b>SPEAKER_1:</b> Great, thanks.</div><div class='transcript-line' data-time='45'><span class='time-stamp-tag'>00:45</span><b>SPEAKER_1:</b> Can I have dinner at the restaurant this evening?</div><div class='transcript-line' data-time='47'><span class='time-stamp-tag'>00:47</span><b>SPEAKER_0:</b> I'm afraid we don't have any tables available this evening, but you can order room service.</div><div class='transcript-line' data-time='52'><span class='time-stamp-tag'>00:52</span><b>SPEAKER_0:</b> Just dial zero to talk to the reception desk.</div><div class='transcript-line' data-time='55'><span class='time-stamp-tag'>00:55</span><b>SPEAKER_1:</b> Okay, thank you.</div><div class='transcript-line' data-time='56'><span class='time-stamp-tag'>00:56</span><b>SPEAKER_0:</b> Here is your key card and the Wi-Fi password.</div><div class='transcript-line' data-time='59'><span class='time-stamp-tag'>00:59</span><b>SPEAKER_0:</b> Check out time is 11:00 a.m.</div><div class='transcript-line' data-time='61'><span class='time-stamp-tag'>01:01</span><b>SPEAKER_1:</b> Is it possible to do a late check out?</div><div class='transcript-line' data-time='64'><span class='time-stamp-tag'>01:04</span><b>SPEAKER_0:</b> Unfortunately, that's not possible, but you can leave your luggage at reception and check out at 12:00.</div><div class='transcript-line' data-time='70'><span class='time-stamp-tag'>01:10</span><b>SPEAKER_1:</b> That works.</div><div class='transcript-line' data-time='71'><span class='time-stamp-tag'>01:11</span><b>SPEAKER_1:</b> Thank you.</div><div class='transcript-line' data-time='72'><span class='time-stamp-tag'>01:12</span><b>SPEAKER_0:</b> Is there anything else you need?</div><div class='transcript-line' data-time='74'><span class='time-stamp-tag'>01:14</span><b>SPEAKER_1:</b> Yes, actually, my phone is running out of battery and I forgot my charger.</div><div class='transcript-line' data-time='78'><span class='time-stamp-tag'>01:18</span><b>SPEAKER_1:</b> Can I request a wake-up call?</div><div class='transcript-line' data-time='80'><span class='time-stamp-tag'>01:20</span><b>SPEAKER_0:</b> Of course, no problem.</div><div class='transcript-line' data-time='82'><span class='time-stamp-tag'>01:22</span><b>SPEAKER_0:</b> What time would you like the call?</div><div class='transcript-line' data-time='83'><span class='time-stamp-tag'>01:23</span><b>SPEAKER_1:</b> At 7:00 a.m., please.</div><div class='transcript-line' data-time='85'><span class='time-stamp-tag'>01:25</span><b>SPEAKER_1:</b> Um, actually, make it 7:30.</div><div class='transcript-line' data-time='87'><span class='time-stamp-tag'>01:27</span><b>SPEAKER_0:</b> Of course.</div><div class='transcript-line' data-time='88'><span class='time-stamp-tag'>01:28</span><b>SPEAKER_1:</b> Thanks.</div><div class='transcript-line' data-time='89'><span class='time-stamp-tag'>01:29</span><b>SPEAKER_0:</b> You're welcome.</div><div class='transcript-line' data-time='90'><span class='time-stamp-tag'>01:30</span><b>SPEAKER_0:</b> If you need anything else, just let us know.</div><div class='transcript-line' data-time='93'><span class='time-stamp-tag'>01:33</span><b>SPEAKER_0:</b> Have a pleasant stay.</div><div class='transcript-line' data-time='94'><span class='time-stamp-tag'>01:34</span><b>SPEAKER_1:</b> Thank you.</div><div class='transcript-line' data-time='95'><span class='time-stamp-tag'>01:35</span><b>SPEAKER_1:</b> Good night.</div>",
       "answers": {
-        "lis_s1_06": "B",
+        "lis_s1_06": "A",
         "lis_s1_07": "B",
-        "lis_s1_08": "B",
-        "lis_s1_09": "A",
+        "lis_s1_08": "A",
+        "lis_s1_09": "B",
         "lis_s1_10": "B"
       },
       "questions": {
-        "lis_s1_06": { "num": 6, "type": "choice", "q": "6. How long has the speaker worked in the film industry?", "options": ["A. 3 years", "B. 8 years", "C. 10 years"], "answer": "B" },
-        "lis_s1_07": { "num": 7, "type": "choice", "q": "7. What do people in junior roles spend most of their time doing on set?", "options": ["A. Writing script ideas", "B. Standing and waiting", "C. Talking with directors"], "answer": "B" },
-        "lis_s1_08": { "num": 8, "type": "choice", "q": "8. Why have many talented individuals left the film business?", "options": ["A. Low salaries", "B. Too much drama and stress", "C. Strict office hours"], "answer": "B" },
-        "lis_s1_09": { "num": 9, "type": "choice", "q": "9. How long does a close-knit film crew typically work together?", "options": ["A. Up to 3 months", "B. Exactly 6 months", "C. Over a year"], "answer": "A" },
-        "lis_s1_10": { "num": 10, "type": "choice", "q": "10. What unique language feature must new workers quickly learn on set?", "options": ["A. Formal grammar", "B. Slang words and jargon", "C. Foreign accents"], "answer": "B" }
+        "lis_s1_06": {
+          "num": 6,
+          "type": "choice",
+          "q": "6. What is the guest's surname?",
+          "options": [
+            "A. Berardelli",
+            "B. Bernard",
+            "C. Baradelli"
+          ],
+          "answer": "A"
+        },
+        "lis_s1_07": {
+          "num": 7,
+          "type": "choice",
+          "q": "7. What type of room was booked for one night?",
+          "options": [
+            "A. Double room",
+            "B. Single room",
+            "C. Suite room"
+          ],
+          "answer": "B"
+        },
+        "lis_s1_08": {
+          "num": 8,
+          "type": "choice",
+          "q": "8. What number should the guest dial for the reception desk?",
+          "options": [
+            "A. Dial 0",
+            "B. Dial 9",
+            "C. Dial 1"
+          ],
+          "answer": "A"
+        },
+        "lis_s1_09": {
+          "num": 9,
+          "type": "choice",
+          "q": "9. What is the latest luggage checkout time at reception?",
+          "options": [
+            "A. 10 o'clock",
+            "B. 12 o'clock",
+            "C. 2 o'clock"
+          ],
+          "answer": "B"
+        },
+        "lis_s1_10": {
+          "num": 10,
+          "type": "choice",
+          "q": "10. What time was the morning wake-up call confirmed?",
+          "options": [
+            "A. 7:00 a.m.",
+            "B. 7:30 a.m.",
+            "C. 8:00 a.m."
+          ],
+          "answer": "B"
+        }
+      }
+    },
+    {
+      "partNum": 3,
+      "title": "Part 3 (Level B1): Talking About Money (Chủ đề Tiền bạc)",
+      "audioUrl": "audio-diag/t1-s1-b1-money.mp3",
+      "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='0'><span class='time-stamp-tag'>00:00</span><b>JOSEPH:</b> Joseph</div><div class='transcript-line' data-time='2'><span class='time-stamp-tag'>00:02</span><b>JOSEPH:</b> I've been saving money to buy a new bike.</div><div class='transcript-line' data-time='4'><span class='time-stamp-tag'>00:04</span><b>JOSEPH:</b> I'm a waiter, so I don't earn a lot.</div><div class='transcript-line' data-time='7'><span class='time-stamp-tag'>00:07</span><b>JOSEPH:</b> <span class='kw'>Every month I put some of the cash from my tips in a jar</span>, and I hope I'll be able to afford a bike in a couple of months.</div><div class='transcript-line' data-time='14'><span class='time-stamp-tag'>00:14</span><b>JOSEPH:</b> It's sometimes tough to save money because I have many expenses.</div><div class='transcript-line' data-time='17'><span class='time-stamp-tag'>00:17</span><b>JOSEPH:</b> But I think it's better than taking a loan or using a credit card.</div><div class='transcript-line' data-time='21'><span class='time-stamp-tag'>00:21</span><b>JOSEPH:</b> I don't want to borrow any money for my bike.</div><div class='transcript-line' data-time='24'><span class='time-stamp-tag'>00:24</span><b>JOSEPH:</b> It's hard to wait, but I know it will be worth it when I can ride my new bike everywhere.</div><div class='transcript-line' data-time='29'><span class='time-stamp-tag'>00:29</span><b>TAYLOR:</b> Taylor</div><div class='transcript-line' data-time='31'><span class='time-stamp-tag'>00:31</span><b>TAYLOR:</b> Years ago, I used to withdraw cash for my shopping all the time, or sometimes I'd write checks.</div><div class='transcript-line' data-time='36'><span class='time-stamp-tag'>00:36</span><b>TAYLOR:</b> But these days, <span class='kw'>I exclusively use cards for everything</span>, even for small purchases like a coffee at the cafe.</div><div class='transcript-line' data-time='44'><span class='time-stamp-tag'>00:44</span><b>TAYLOR:</b> It's just so much more convenient.</div><div class='transcript-line' data-time='46'><span class='time-stamp-tag'>00:46</span><b>TAYLOR:</b> And honestly, many places don't even accept cash anymore.</div><div class='transcript-line' data-time='50'><span class='time-stamp-tag'>00:50</span><b>TAYLOR:</b> Even street performers here in London have card readers, because people rarely carry cash around anymore.</div><div class='transcript-line' data-time='57'><span class='time-stamp-tag'>00:57</span><b>DINA:</b> Dina</div><div class='transcript-line' data-time='59'><span class='time-stamp-tag'>00:59</span><b>DINA:</b> <span class='kw'>My best friend had some pretty expensive and unexpected medical expenses recently, and last month she couldn't afford her rent.</span></div><div class='transcript-line' data-time='106'><span class='time-stamp-tag'>01:46</span><b>DINA:</b> She decided to get a loan, but I had some savings and couldn't let her do that.</div><div class='transcript-line' data-time='111'><span class='time-stamp-tag'>01:51</span><b>DINA:</b> Not with the high interest rates that banks are charging these days.</div><div class='transcript-line' data-time='115'><span class='time-stamp-tag'>01:55</span><b>DINA:</b> I lent her the money and told her that she could pay me back when she was doing better.</div><div class='transcript-line' data-time='119'><span class='time-stamp-tag'>01:59</span><b>DINA:</b> What are friends for, if not to help each other in times of need?</div><div class='transcript-line' data-time='124'><span class='time-stamp-tag'>02:04</span><b>LIAM:</b> Liam</div><div class='transcript-line' data-time='126'><span class='time-stamp-tag'>02:06</span><b>LIAM:</b> <span class='kw'>My mortgage payments have increased a lot, and now a big part of my salary is spent on that.</span></div><div class='transcript-line' data-time='131'><span class='time-stamp-tag'>02:11</span><b>LIAM:</b> Because so much of my money goes into the mortgage, I can't afford to spend it on other things.</div><div class='transcript-line' data-time='137'><span class='time-stamp-tag'>02:17</span><b>LIAM:</b> When friends ask me if I want to go out for dinner, I often say that I don't feel like it, but the truth is that I can't afford to eat out every week.</div><div class='transcript-line' data-time='145'><span class='time-stamp-tag'>02:25</span><b>LIAM:</b> I can't think about holidays or buying new things for my house either.</div><div class='transcript-line' data-time='149'><span class='time-stamp-tag'>02:29</span><b>LIAM:</b> It's really hard when you have to spend so much on just your home.</div><div class='transcript-line' data-time='153'><span class='time-stamp-tag'>02:33</span><b>BEN:</b> Ben</div><div class='transcript-line' data-time='155'><span class='time-stamp-tag'>02:35</span><b>BEN:</b> I had to take my car to the mechanic last week, and they charged me a fortune for the repair.</div><div class='transcript-line' data-time='200'><span class='time-stamp-tag'>03:20</span><b>BEN:</b> I don't usually save money for emergencies, so I had to use my credit card.</div><div class='transcript-line' data-time='204'><span class='time-stamp-tag'>03:24</span><b>BEN:</b> I plan to pay it back as soon as I get my next paycheck.</div><div class='transcript-line' data-time='208'><span class='time-stamp-tag'>03:28</span><b>BEN:</b> But now I've learned that <span class='kw'>it's important to include unexpected expenses in your budget</span>.</div><div class='transcript-line' data-time='212'><span class='time-stamp-tag'>03:32</span><b>BEN:</b> From now on, I'll set aside some money every month for emergencies.</div><div class='transcript-line' data-time='217'><span class='time-stamp-tag'>03:37</span><b>SOPHIE:</b> Sophie</div><div class='transcript-line' data-time='219'><span class='time-stamp-tag'>03:39</span><b>SOPHIE:</b> I lent my cousin some money a while ago, and she hasn't paid me back yet.</div><div class='transcript-line' data-time='223'><span class='time-stamp-tag'>03:43</span><b>SOPHIE:</b> Recently, she asked for more money, but I said no until she returned what she already owed.</div><div class='transcript-line' data-time='229'><span class='time-stamp-tag'>03:49</span><b>SOPHIE:</b> Now she's upset, and we've stopped talking.</div><div class='transcript-line' data-time='232'><span class='time-stamp-tag'>03:52</span><b>SOPHIE:</b> I think mixing money with family or friends isn't a good idea.</div><div class='transcript-line' data-time='236'><span class='time-stamp-tag'>03:56</span><b>SOPHIE:</b> It often causes issues and can ruin relationships.</div><div class='transcript-line' data-time='240'><span class='time-stamp-tag'>04:00</span><b>SOPHIE:</b> Next time, if someone needs to borrow from me, I'll just say, 'I'm sorry, but I'm in a difficult situation myself.'</div>",
+      "answers": {
+        "lis_s1_11": "A",
+        "lis_s1_12": "B",
+        "lis_s1_13": "B",
+        "lis_s1_14": "C",
+        "lis_s1_15": "A"
+      },
+      "questions": {
+        "lis_s1_11": {
+          "num": 11,
+          "type": "choice",
+          "q": "11. What is Joseph doing to buy a new bike?",
+          "options": [
+            "A. Saving cash from his tips in a jar",
+            "B. Taking a bank loan",
+            "C. Using his credit card"
+          ],
+          "answer": "A",
+          "time": 7,
+          "explanation": {
+            "steps": [
+              "Joseph chia sẻ rằng anh ấy bỏ tiền boa vào một cái hũ mỗi tháng để mua xe đạp."
+            ]
+          }
+        },
+        "lis_s1_12": {
+          "num": 12,
+          "type": "choice",
+          "q": "12. How does Taylor currently pay for most things?",
+          "options": [
+            "A. By writing checks",
+            "B. Using cards exclusively",
+            "C. Only with cash"
+          ],
+          "answer": "B",
+          "time": 37,
+          "explanation": {
+            "steps": [
+              "Taylor cho biết ngày nay cô ấy hoàn toàn dùng thẻ cho mọi thứ."
+            ]
+          }
+        },
+        "lis_s1_13": {
+          "num": 13,
+          "type": "choice",
+          "q": "13. Why did Dina lend money to her best friend?",
+          "options": [
+            "A. Her friend asked to buy a car",
+            "B. Her friend had high medical expenses and couldn't pay rent",
+            "C. Her friend wanted to go on holiday"
+          ],
+          "answer": "B",
+          "time": 59,
+          "explanation": {
+            "steps": [
+              "Dina cho bạn mượn tiền vì bạn cô ấy gặp chi phí y tế bất ngờ và không trả được tiền thuê nhà."
+            ]
+          }
+        },
+        "lis_s1_14": {
+          "num": 14,
+          "type": "choice",
+          "q": "14. Why can't Liam go out for dinner with friends very often?",
+          "options": [
+            "A. He is too busy working",
+            "B. He dislikes eating out",
+            "C. His mortgage payments take up most of his salary"
+          ],
+          "answer": "C",
+          "time": 126,
+          "explanation": {
+            "steps": [
+              "Liam giải thích rằng tiền trả góp mua nhà tốn quá lớn nên anh ấy không đủ tiền đi ăn ngoài."
+            ]
+          }
+        },
+        "lis_s1_15": {
+          "num": 15,
+          "type": "choice",
+          "q": "15. What lesson did Ben learn after repairing his car?",
+          "options": [
+            "A. To include unexpected expenses in his budget",
+            "B. Never to use a mechanic again",
+            "C. To stop driving entirely"
+          ],
+          "answer": "A",
+          "time": 208,
+          "explanation": {
+            "steps": [
+              "Ben đã rút ra bài học là phải đưa các khoản chi phí bất ngờ vào ngân sách của mình."
+            ]
+          }
+        }
       }
     }
   ]

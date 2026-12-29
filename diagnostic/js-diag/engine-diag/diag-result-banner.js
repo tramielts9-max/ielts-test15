@@ -1,16 +1,16 @@
 /**
  * diagnostic/js-diag/engine-diag/diag-result-banner.js
  * BÁO CÁO CHẨN ĐOÁN ĐIỀU HÀNH 1 TRANG (EXECUTIVE DIAGNOSTIC REPORT)
- * - So sánh Bản 1 (Chuẩn giờ 00:00) vs Bản 2 (Toàn diện) chấm thật độc lập
- * - Biểu đồ Current vs. Target Band cho cả 4 kỹ năng (L, R, W, S) + Ngữ pháp & Từ vựng Core 3000
- * - Reality Check tính khả thi theo Deadline & Giờ học mỗi ngày
- * - Phân tích Phản xạ 4 trạng thái (Vững / Phân vân / Khoanh vội / Hổng thật)
- * - Khối minh bạch "Vì sao hệ thống xếp lộ trình này cho em?"
- * - Bộ nút hành động nhanh: [Chỉ xem câu SAI], Đẩy vào Sổ tay Lỗi sai, Game Boost Band VOL->CAM, Báo cáo Phụ huynh, Lộ trình
+ * - Luật Mặt Tiền: 0 chữ "AI" / "Gemini"
+ * - Cơ chế "Ủ Lộ Trình" tự nhiên: khách mới (pending) xem điểm & soi lỗi ngay; hoàn thành 20p Thực hành VOL->CAM
+ *   sẽ mở khóa toàn bộ Khung Lộ Trình Cứng (có ổ khóa 🔒 bài học) + Số buổi dự kiến + Học phí minh bạch (300k/250k)
+ * - Gắn sẵn khung Video hướng dẫn đọc kết quả (result_overview)
  */
 
 import { stateManager } from '../../../js/state.js';
 import { showToast } from '../../../js/shared/ui-toast.js';
+import { diagAccessQuota } from '../diag-access-quota.js';
+import { diagVideoGuides } from '../diag-video-guides.js';
 
 export class DiagResultBanner {
   constructor() {
@@ -25,7 +25,6 @@ export class DiagResultBanner {
 
     const monthsAvail = dl.includes('3') ? 3 : (dl.includes('9') || dl.includes('12') ? 10 : (dl.includes('chưa') ? 9 : 5));
     const dailyH = hrs.includes('2') || hrs.includes('3') ? 2.5 : (hrs.includes('1.5') ? 1.5 : 1.0);
-    // Trung bình chuẩn cần ~180-200 giờ học thực chất cho mỗi 1.0 Band IELTS
     const neededHours = Math.round(gap * 190);
     const availHours = Math.round(monthsAvail * 26 * dailyH);
 
@@ -46,8 +45,124 @@ export class DiagResultBanner {
     return {
       color: '#991B1B', bg: '#FEE2E2', border: '#FCA5A5',
       badge: '⚡ DEADLINE GẤP — CẦN TĂNG TỐC',
-      text: `Khoảng cách +${gap.toFixed(1)} Band cần khoảng ${neededHours}h thực học, trong khi quỹ hiện tại chỉ ~${availHours}h (${dailyH}h/ngày × ${monthsAvail} tháng). Khuyến nghị nâng lên ≥2h/ngày hoặc học tăng cường 1-1 các kỹ năng kéo điểm.`
+      text: `Khoảng cách +${gap.toFixed(1)} Band cần khoảng ${neededHours}h thực học, trong khi quỹ hiện tại chỉ ~${availHours}h (${dailyH}h/ngày × ${monthsAvail} tháng). Khuyến nghị nâng lên ≥2h/ngày hoặc kèm sát 1-1 các kỹ năng kéo điểm.`
     };
+  }
+
+  estimateRoadmapPlan(data = {}, boostResult = null) {
+    const officialBand = parseFloat(data.officialResult?.band || data.potentialResult?.band || 4.0) || 4.0;
+    const intake = data.intakeProfile || {};
+    const targetBand = parseFloat(String(intake.targetBand || '6.5').replace('+', '')) || 6.5;
+    const bp = data.blueprintProfile || {};
+    const gap = Math.max(0.5, targetBand - officialBand);
+
+    // Ước lượng số buổi thực tế (1 buổi = 2 tiếng, trung bình ~12–16 buổi cho mỗi 1.0 Band; nếu bài CAM bật nhanh giảm nhẹ ~10%)
+    let baseSessions = Math.round(gap * 14);
+    if (bp.includeCore3000) baseSessions += 6;
+    if (boostResult && parseFloat(boostResult.deltaBand) >= 1.0) {
+      baseSessions = Math.max(8, Math.round(baseSessions * 0.9));
+    }
+    baseSessions = Math.max(8, Math.min(48, Math.ceil(baseSessions / 4) * 4));
+
+    const stages = [];
+    if (bp.includeCore3000 || officialBand < 4.5) {
+      stages.push({
+        name: 'Trạm 1 · Xây gốc Ngữ pháp & 3000 Từ Cơ Bản',
+        sessions: Math.min(12, Math.max(6, Math.round(baseSessions * 0.28))),
+        focus: (bp.wrongGrammarTags || []).length > 0
+          ? `Vá đúng các chủ điểm vừa sai (${(bp.wrongGrammarTags || []).slice(0, 4).join(', ')}) + nạp 3000 từ nền tảng.`
+          : 'Củng cố cấu trúc câu nền tảng, phát âm chuẩn /IPA/ và vốn từ cốt lõi.'
+      });
+    }
+    stages.push({
+      name: 'Trạm 2 · Nắm trọn Phương pháp 4 Kỹ năng (Nghe · Đọc · Viết · Nói)',
+      sessions: Math.max(8, Math.round(baseSessions * 0.36)),
+      focus: 'Thuần thục quy trình đọc đối chiếu, nghe bắt bẫy, khung viết Task 1 & Task 2 và phản xạ Speaking Part 1–2.'
+    });
+    stages.push({
+      name: 'Trạm 3 · Luyện đề Cambridge & Bứt phá Band mục tiêu',
+      sessions: Math.max(6, baseSessions - stages.reduce((s, st) => s + st.sessions, 0)),
+      focus: `Bấm giờ chuẩn thi thật, mổ xẻ riêng từng lỗi sai lặp lại để chốt vững Band ${targetBand.toFixed(1)}.`
+    });
+
+    const total1on1 = baseSessions * 300000;
+    const totalGroup = baseSessions * 250000;
+    const formatVnd = (n) => n.toLocaleString('vi-VN') + 'đ';
+
+    return {
+      officialBand,
+      targetBand,
+      baseSessions,
+      stages,
+      total1on1Text: formatVnd(total1on1),
+      totalGroupText: formatVnd(totalGroup),
+      chunk8OneOnOne: formatVnd(8 * 300000),
+      chunk8Group: formatVnd(8 * 250000)
+    };
+  }
+
+  buildUnlockedRoadmapHtml(boostResult = null) {
+    const data = this.lastRenderPayload || {};
+    const plan = this.estimateRoadmapPlan(data, boostResult);
+    const bp = data.blueprintProfile || {};
+    const wrongG = (bp.wrongGrammarTags || []).slice(0, 5);
+    const core3000Msg = bp.includeCore3000
+      ? '🔴 <b>BẬT Bộ 3000 Từ Cơ Bản</b> (Vốn từ nền dưới ngưỡng an toàn 75%)'
+      : '🟢 <b>MIỄN Bộ 3000 Từ Cơ Bản</b> (Đã vững nền ➔ đi thẳng IELTS 300/540)';
+
+    return `
+      <div style="background:#FFFFFF; border:2.5px solid #16A34A; border-radius:18px; padding:18px 20px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:2px dashed #DCFCE7; padding-bottom:10px; margin-bottom:12px;">
+          <div>
+            <span style="font-size:11px; font-weight:900; background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:999px;">🗺️ ĐÃ MỞ KHÓA LỘ TRÌNH CÁ NHÂN HÓA & DỰ TOÁN HỌC PHÍ</span>
+            <h4 style="margin:6px 0 0 0; font-size:17px; font-weight:900; color:#15803D;">
+              Lộ trình từ Band ${plan.officialBand.toFixed(1)} ➔ Mục tiêu Band ${plan.targetBand.toFixed(1)} (~${plan.baseSessions} buổi · 2 tiếng/buổi)
+            </h4>
+          </div>
+          ${boostResult ? `<span style="font-size:11.5px; font-weight:800; color:#0369A1; background:#E0F2FE; padding:4px 10px; border-radius:999px;">⚡ Đã tối ưu theo tốc độ tiếp thu (${boostResult.volScore}/${boostResult.volTotal} ➔ ${boostResult.camScore}/${boostResult.camTotal})</span>` : ''}
+        </div>
+
+        <div style="font-size:12.5px; line-height:1.6; margin-bottom:12px; color:#334155;">
+          <div>• ${core3000Msg}</div>
+          ${wrongG.length > 0 ? `<div>• <b>Chuyên đề Ngữ pháp cần vá gấp:</b> ${wrongG.join(', ')}</div>` : '<div>• 🟢 Ngữ pháp nền tảng khá vững — giảm tải phần sơ cấp.</div>'}
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+          ${plan.stages.map((st) => `
+            <div style="background:#F8FAFC; border:1.5px solid #E2E8F0; border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:220px;">
+                <b style="font-size:13.5px; color:#0F172A;">${st.name} (${st.sessions} buổi)</b>
+                <div style="font-size:12px; color:#475569; margin-top:2px;">${st.focus}</div>
+              </div>
+              <span style="font-size:11.5px; font-weight:800; color:#64748B; background:#E2E8F0; padding:4px 10px; border-radius:999px; white-space:nowrap;">🔒 Bài học mở khi nhập học</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+          <div style="background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:12px; padding:11px 13px;">
+            <div style="font-size:11.5px; font-weight:900; color:#991B1B;">GÓI KÈM 1-1 ONLINE (300k / ca 2h)</div>
+            <div style="font-size:16px; font-weight:900; color:#8B1518; margin:3px 0;">Dự toán trọn tuyến: ${plan.total1on1Text}</div>
+            <div style="font-size:11.5px; color:#7F1D1D; font-weight:700;">Đóng gọn từng chặng 8 buổi: ${plan.chunk8OneOnOne}</div>
+          </div>
+          <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:12px; padding:11px 13px;">
+            <div style="font-size:11.5px; font-weight:900; color:#1E40AF;">NHÓM SIÊU NHỎ 2–4 BẠN (250k / ca 2h)</div>
+            <div style="font-size:16px; font-weight:900; color:#0284C7; margin:3px 0;">Dự toán trọn tuyến: ${plan.totalGroupText}</div>
+            <div style="font-size:11.5px; color:#1E3A8A; font-weight:700;">Đóng gọn từng chặng 8 buổi: ${plan.chunk8Group}</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px; color:#475569; font-weight:700; line-height:1.5;">
+          🛡️ <b>Chính sách minh bạch:</b> Hoàn 100% học phí số buổi chưa học nếu 4 buổi đầu thấy không phù hợp. Thầy Đinh Nguyên Phúc sẽ rà lại bản lộ trình này lần cuối cùng Ba/Mẹ trong buổi trao đổi 20 phút để khớp lịch thi ở trường của con.
+        </div>
+      </div>
+    `;
+  }
+
+  unlockRoadmapPreview(boostResult = null) {
+    const slot = document.getElementById('diagRoadmapPreviewMount');
+    if (!slot) return;
+    slot.innerHTML = this.buildUnlockedRoadmapHtml(boostResult);
   }
 
   renderSkillBar(label, currentBand, targetBand, color, extraText = '') {
@@ -92,6 +207,17 @@ export class DiagResultBanner {
     const vp = bp.vocabProfile || {};
     const rc = this.computeRealityCheck(official.band || potential.band, intake);
 
+    // Kiểm tra trạng thái mở khóa lộ trình (Active/Admin hoặc đã hoàn thành bài thực hành VOL->CAM)
+    const testId = window.diagEngine?.testId || 'test_01';
+    const isAdmin = diagAccessQuota.isAdminUser();
+    const isActiveStudent = (diagAccessQuota.cachedQuota?.accessStatus === 'active');
+    let savedBoost = null;
+    try {
+      const raw = localStorage.getItem(`tram_boost_completed_${testId}`);
+      if (raw) savedBoost = JSON.parse(raw);
+    } catch (e) {}
+    const shouldShowUnlockedRoadmap = isAdmin || isActiveStudent || !!savedBoost;
+
     const reflexHtml = reflex ? `
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px; margin-top:8px;">
         <div style="background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:8px; text-align:center;">
@@ -114,20 +240,34 @@ export class DiagResultBanner {
       ${reflex.listeningSeeks > 0 ? `<div style="font-size:11.5px; color:var(--diag-muted); margin-top:6px; font-weight:700;">🎧 Listening: Tua lại ${reflex.listeningSeeks} lần trong lúc làm bài.</div>` : ''}
     ` : '';
 
-    // Khối "Vì sao hệ thống xếp lộ trình này cho em?"
-    const wrongG = (bp.wrongGrammarTags || []).slice(0, 5);
-    const weakR = (bp.failedReadingSkills || []).slice(0, 5);
-    const core3000Msg = bp.includeCore3000
-      ? '🔴 <b>BẬT Bộ 3000 Từ Cơ Bản</b> (Vốn từ nền dưới ngưỡng an toàn 75%)'
-      : '🟢 <b>MIỄN Bộ 3000 Từ Cơ Bản</b> (Đã vững nền từ vựng cơ bản ➔ vào thẳng IELTS 300/540)';
+    // Khối Lộ Trình: ủ trong lúc chờ làm 20p Thực hành VOL->CAM đối với khách mới
+    const roadmapBoxHtml = shouldShowUnlockedRoadmap
+      ? this.buildUnlockedRoadmapHtml(savedBoost)
+      : `
+        <div style="background:linear-gradient(135deg, #FFFBEB, #FEF3C7); border:2.5px solid #F59E0B; border-radius:16px; padding:16px 18px;">
+          <div style="font-size:12px; font-weight:900; color:#92400E; margin-bottom:4px;">⏳ ĐANG HOÀN THIỆN LỘ TRÌNH CÁ NHÂN HÓA & DỰ TOÁN SỐ BUỔI</div>
+          <div style="font-size:13.5px; line-height:1.65; color:#78350F; font-weight:700; margin-bottom:12px;">
+            Hệ thống đã chấm xong điểm 4 kỹ năng của em. Để tính chính xác số buổi (không tính dư buổi!), hệ thống cần đo thêm <b>tốc độ tiếp thu thực tế</b> của em qua phần <b>Thực hành Đọc hiểu 20 phút</b> ngay bên dưới — hoàn thành xong là <b>mở khóa ngay Khung Lộ trình chi tiết & Dự toán học phí</b>!
+          </div>
+          <button type="button" onclick="window.diagBoostTutorial && window.diagBoostTutorial.openFromCurrentTest()" class="btn-3d btn-3d-red" style="padding:11px 20px; font-size:13.5px; background:linear-gradient(135deg, #D97706, #EA580C); border-bottom-color:#9A3412;">
+            📘 Bắt đầu 20 phút Thực hành & Mở khóa Lộ trình ngay &rarr;
+          </button>
+        </div>
+      `;
+
+    const topRightActionBtn = (isAdmin || isActiveStudent)
+      ? `<a href="../curriculum-system/roadmap.html" class="btn-3d btn-3d-blue" style="padding:8px 16px; font-size:12.5px;">🚀 Vào Lộ trình học &rarr;</a>`
+      : `<a href="https://zalo.me/0967561243" target="_blank" class="btn-3d btn-3d-blue" style="padding:8px 16px; font-size:12.5px;">💬 Nhắn Zalo thầy Phúc &rarr;</a>`;
 
     banner.innerHTML = `
       <div class="diag-exec-report">
+        <div id="resultVideoGuideMount"></div>
+
         <!-- TOP HEADER -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:2px dashed var(--diag-border); padding-bottom:14px; margin-bottom:16px;">
           <div>
             <span style="font-size:11.5px; font-weight:900; background:#D1FAE5; color:#065F46; padding:3px 10px; border-radius:999px; text-transform:uppercase;">
-              📊 BÁO CÁO CHẨN ĐOÁN 4 KỸ NĂNG TOÀN DIỆN
+              📊 BÁO CÁO CHẨN ĐOÁN 4 KỸ NĂNG — TRẠM IELTS
             </span>
             <div style="font-size:13.5px; font-weight:800; color:var(--diag-muted); margin-top:6px;">
               ⏱️ Thời gian làm bài: <b>${timeSpentStr}</b> ${data.isOvertime
@@ -136,9 +276,9 @@ export class DiagResultBanner {
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">← Danh mục</a>
+            <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">← Cổng Khảo Thí</a>
             <a href="../parent-report.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">📄 Báo cáo Phụ huynh</a>
-            <a href="../curriculum-system/roadmap.html" class="btn-3d btn-3d-blue" style="padding:8px 16px; font-size:12.5px;">🚀 Vào Lộ trình học &rarr;</a>
+            ${topRightActionBtn}
           </div>
         </div>
 
@@ -179,8 +319,8 @@ export class DiagResultBanner {
             <b style="font-size:13.5px; color:var(--diag-text); display:block; margin-bottom:10px;">📈 Bản đồ 4 Kỹ năng (Hiện tại vs Mục tiêu Band ${targetBandNum.toFixed(1)}):</b>
             ${this.renderSkillBar('🎧 Listening', potential.lBand, targetBandNum, '#0284C7', potential.lScore)}
             ${this.renderSkillBar('📖 Reading', potential.rBand, targetBandNum, '#8B1518', potential.rScore)}
-            ${this.renderSkillBar('✍️ Writing (AI)', potential.wBand, targetBandNum, '#7C3AED')}
-            ${this.renderSkillBar('🎤 Speaking (AI)', potential.sBand, targetBandNum, '#D97706')}
+            ${this.renderSkillBar('✍️ Writing', potential.wBand, targetBandNum, '#7C3AED')}
+            ${this.renderSkillBar('🎤 Speaking', potential.sBand, targetBandNum, '#D97706')}
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed var(--diag-border); font-size:12px; font-weight:800;">
               <span>📐 Ngữ pháp: <b style="color:#059669;">${potential.gScore || '0/0'}</b></span>
               <span>🔤 Từ vựng: <b style="color:#0284C7;">${potential.vScore || `${vp.score || 0}/${vp.total || 0}`}</b></span>
@@ -188,31 +328,26 @@ export class DiagResultBanner {
           </div>
 
           <div style="display:flex; flex-direction:column; gap:12px;">
-            <!-- REALITY CHECK -->
             <div style="background:${rc.bg}; border:2px solid ${rc.border}; border-radius:14px; padding:12px 14px; color:${rc.color};">
-              <div style="font-size:12px; font-weight:900; margin-bottom:4px;">${rc.badge} — REALITY CHECK DEADLINE</div>
+              <div style="font-size:12px; font-weight:900; margin-bottom:4px;">${rc.badge} — ĐÁNH GIÁ QUỸ THỜI GIAN</div>
               <div style="font-size:12.5px; line-height:1.55; font-weight:700;">${rc.text}</div>
             </div>
 
-            <!-- VÌ SAO XẾP LỘ TRÌNH NÀY -->
-            <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:12px 14px; font-size:12.5px; line-height:1.6;">
-              <b style="color:var(--diag-red); display:block; margin-bottom:4px;">🧭 Vì sao hệ thống xếp lộ trình này cho em?</b>
-              <div>• ${core3000Msg}</div>
-              ${wrongG.length > 0 ? `<div>• <b>Vá gấp Ngữ pháp sai:</b> ${wrongG.join(', ')}</div>` : '<div>• 🟢 Ngữ pháp nền tảng khá vững — giảm tải bài sơ cấp.</div>'}
-              ${weakR.length > 0 ? `<div>• <b>Đặc trị dạng Reading yếu:</b> ${weakR.join(', ')}</div>` : ''}
-              <div>• <b>Định vị:</b> ${potential.reason || ''}</div>
-            </div>
+            ${reflexHtml ? `
+              <div style="background:var(--diag-subsurface); border:1.5px solid var(--diag-border); border-radius:14px; padding:12px 14px;">
+                <b style="font-size:12.5px; color:var(--diag-text);">⚡ Tốc độ phản xạ & độ chắc chắn từng câu:</b>
+                ${reflexHtml}
+              </div>
+            ` : ''}
           </div>
         </div>
 
-        ${reflexHtml ? `
-          <div style="margin-bottom:16px;">
-            <b style="font-size:13px; color:var(--diag-text);">⚡ Phân tích tốc độ phản xạ & độ chắc chắn từng câu:</b>
-            ${reflexHtml}
-          </div>
-        ` : ''}
+        <!-- KHỐI LỘ TRÌNH (Ủ TRƯỚC -> MỞ KHÓA SAU KHI XONG THỰC HÀNH 20P) -->
+        <div id="diagRoadmapPreviewMount" style="margin-bottom:16px;">
+          ${roadmapBoxHtml}
+        </div>
 
-        <!-- CỤM HÀNH ĐỘNG SAU NỘP BÀI (GAME TUTORIAL + CHỈ XEM CÂU SAI + SỔ TAY LỖI SAI) -->
+        <!-- CỤM HÀNH ĐỘNG SAU NỘP BÀI -->
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding-top:14px; border-top:2px dashed var(--diag-border);">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <label style="display:inline-flex; align-items:center; gap:7px; background:#FEF2F2; color:#991B1B; border:2px solid #FCA5A5; border-radius:12px; padding:8px 14px; font-size:12.5px; font-weight:900; cursor:pointer; user-select:none;">
@@ -226,12 +361,13 @@ export class DiagResultBanner {
           </div>
 
           <button type="button" id="btnLaunchBoostPack" onclick="window.diagBoostTutorial && window.diagBoostTutorial.openFromCurrentTest()" class="btn-3d btn-3d-red" style="padding:10px 18px; font-size:13px; background:linear-gradient(135deg, #D97706, #EA580C); border-bottom-color:#9A3412;">
-            🎮 HỌC THỬ 20P BOOST BAND (PHÁ ĐỀ VOL ➔ THỬ THÁCH CAM) &rarr;
+            📘 THỰC HÀNH PHƯƠNG PHÁP ĐỌC 20P & MỞ LỘ TRÌNH &rarr;
           </button>
         </div>
       </div>
     `;
 
+    diagVideoGuides.mountStepGuide('resultVideoGuideMount', 'result_overview');
     banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -246,12 +382,12 @@ export class DiagResultBanner {
       try {
         stateManager.saveErrorNote({
           skill: item.skill || 'Reading',
-          sourceTitle: item.sourceTitle || 'Diagnostic Placement Test',
+          sourceTitle: item.sourceTitle || 'Kiểm tra đầu vào',
           questionText: item.questionText || '',
           userAnswer: item.userAnswer || '',
           correctAnswer: item.correctAnswer || '',
           explanation: item.explanation || '',
-          trapType: item.trapType || 'Diagnostic Error'
+          trapType: item.trapType || 'Lỗi cần ôn tập'
         });
         savedCount++;
       } catch (e) {}
@@ -261,7 +397,7 @@ export class DiagResultBanner {
       btn.disabled = true;
       btn.innerText = `✓ Đã đẩy ${savedCount} câu sai vào Sổ tay!`;
     }
-    showToast(`✅ Đã lưu ${savedCount} câu sai vào Sổ tay Lỗi sai (error-notebook.html)!`);
+    showToast(`✅ Đã lưu ${savedCount} câu sai vào Sổ tay Lỗi sai!`);
   }
 }
 

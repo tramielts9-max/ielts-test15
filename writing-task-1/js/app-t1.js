@@ -33,7 +33,7 @@ let isTask1TimerRunning = false;
 const CATEGORIES = ["ALL", "Line Graph", "Bar Chart", "Pie Chart", "Table", "Mixed Charts", "Map", "Floor Plan", "Process"];
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
-marked.setOptions({ breaks: true, gfm: true });
+if (typeof marked !== 'undefined') marked.setOptions({ breaks: true, gfm: true });
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupWorkspaceListeners();

@@ -259,7 +259,7 @@ export class DiagSpeakingEngine {
             ${this.data.title || 'Phòng Phỏng Vấn Speaking'}
           </h3>
           <div style="font-size:13px; color:var(--diag-muted); font-weight:700;">
-            Giám khảo AI sẽ hỏi từng câu một, thu âm thật bằng Micro để chấm chuẩn phát âm /IPA/ và độ trôi chảy.
+            Giám khảo ảo sẽ hỏi từng câu một, thu âm thật bằng Micro để đánh giá chuẩn phát âm /IPA/ và độ trôi chảy.
           </div>
         </div>
 
@@ -289,7 +289,7 @@ export class DiagSpeakingEngine {
               <select id="diagVoiceSelect" onchange="window.diagSpeakingEngine.selectedVoiceName=this.value" style="flex:1; padding:9px 12px; border-radius:12px; border:1.5px solid var(--diag-border); font-size:13px; font-weight:700; background:var(--diag-surface); color:var(--diag-text);"></select>
             </div>
             <div style="font-size:12px; color:var(--diag-muted); line-height:1.55; margin-top:4px;">
-              • Đeo tai nghe hoặc nói gần Micro máy tính để AI nghe rõ âm cuối (/s/, /t/, /d/).<br>
+              • Đeo tai nghe hoặc nói gần Micro máy tính để hệ thống thu rõ âm cuối (/s/, /t/, /d/).<br>
               • Có thể bấm phím <b>Space</b> để kết thúc câu trả lời và chuyển ngay sang câu kế tiếp.
             </div>
           </div>
@@ -429,7 +429,7 @@ export class DiagSpeakingEngine {
               ${this.isReviewMode ? '📜 BÀI NÓI SPEAKING ĐÃ NỘP' : `✅ Đã ghi nhận ${doneCount}/${this.flatItems.length} câu Speaking (${audioCount} file Audio thật)`}
             </h3>
             <div style="font-size:12.5px; color:var(--diag-muted); font-weight:700; margin-top:3px;">
-              ${this.isReviewMode ? 'Em có thể xem lại từng câu hỏi, transcript và phiếu chấm AI bên dưới.' : 'Em có thể nghe lại giọng mình, thu lại bất kỳ câu nào, rồi bấm Nộp bài Chẩn đoán bên dưới.'}
+              ${this.isReviewMode ? 'Em có thể xem lại từng câu hỏi, transcript và phiếu đánh giá chi tiết bên dưới.' : 'Em có thể nghe lại giọng mình, thu lại bất kỳ câu nào, rồi bấm Nộp bài Chẩn đoán bên dưới.'}
             </div>
           </div>
           ${!this.isReviewMode ? `
@@ -461,7 +461,7 @@ export class DiagSpeakingEngine {
                 </div>
               ` : ''}
               <div style="font-size:13px; color:var(--diag-muted); font-weight:600; background:var(--diag-surface); border:1px solid var(--diag-border); border-radius:10px; padding:8px 12px;">
-                ${txt ? `📝 "${txt}"` : (aud ? '<i>(Đã có file Audio thật — AI sẽ nghe trực tiếp để chấm)</i>' : '<i>(Chưa trả lời câu này)</i>')}
+                ${txt ? `📝 "${txt}"` : (aud ? '<i>(Đã ghi nhận file Audio thật để đánh giá phát âm)</i>' : '<i>(Chưa trả lời câu này)</i>')}
               </div>
             </div>
           `;
@@ -477,7 +477,7 @@ export class DiagSpeakingEngine {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
             <b style="font-size:15.5px; color:#B45309;">⌨️ Chế độ gõ câu trả lời dự phòng (không có Micro)</b>
-            <div style="font-size:12px; color:var(--diag-muted); font-weight:700;">Lưu ý: Không có Audio thật nên AI chỉ chấm được Fluency/Vocab/Grammar, phần Pronunciation sẽ ghi chú ước lượng tạm.</div>
+            <div style="font-size:12px; color:var(--diag-muted); font-weight:700;">Lưu ý: Không có Audio thật nên hệ thống chỉ chấm được Fluency/Vocab/Grammar, phần Pronunciation sẽ ước lượng tạm.</div>
           </div>
           <button type="button" onclick="window.diagSpeakingEngine.viewMode='setup'; window.diagSpeakingEngine.render();" class="dspk-mini-pill">
             🎙️ Quay lại Phòng thi Nói
@@ -898,7 +898,7 @@ export class DiagSpeakingEngine {
 
     mount.innerHTML = `
       <div class="dspk-studio-score">
-        <b>⏳ Giám khảo AI đang ${sub.hasAudio ? `nghe trực tiếp ${sub.audioList.length} file ghi âm thật để chấm /IPA/ từng từ` : `phân tích câu trả lời (${totalWords} từ)`}...</b>
+        <b>⏳ Hệ thống Trạm IELTS đang ${sub.hasAudio ? `phân tích trực tiếp ${sub.audioList.length} file ghi âm thật để đánh giá /IPA/ từng từ` : `phân tích câu trả lời (${totalWords} từ)`}...</b>
       </div>
     `;
 
@@ -912,7 +912,7 @@ export class DiagSpeakingEngine {
       mount.innerHTML = this.buildSpeakingStudioReportHtml(result);
       return result;
     } catch (e) {
-      mount.innerHTML = `<div style="color:#DC2626; font-weight:800; padding:16px;">❌ Lỗi kết nối AI Speaking: ${e.message}</div>`;
+      mount.innerHTML = `<div style="color:#DC2626; font-weight:800; padding:16px;">❌ Lỗi kết nối máy chủ chấm Speaking: ${e.message}</div>`;
       return { overallBand: "0.0" };
     }
   }

@@ -200,7 +200,7 @@
             THIẾT LẬP MỤC TIÊU & HỒ SƠ HỌC THUẬT (30 GIÂY)
           </h3>
           <div style="font-size: 12px; opacity: 0.95; font-weight: 600;">
-            Hệ thống AI sẽ dùng thông tin này để khóa mục tiêu và băm lộ trình 5 chặng chuẩn xác cho em.
+            Hệ thống Trạm IELTS sẽ dùng thông tin này để khóa mục tiêu và tính toán lộ trình 5 chặng chuẩn xác cho em.
           </div>
         </div>
       </div>
@@ -211,6 +211,7 @@
 
     <!-- NỘI DUNG 4 BƯỚC KHẢO SÁT -->
     <div style="padding: 24px; overflow-y: auto; flex: 1;" id="intakeModalBody">
+      <div id="intakeVideoGuideMount"></div>
       
       <!-- BƯỚC 1: HỌC LỰC Ở TRƯỜNG -->
       <div id="intakeStep_1" class="intake-step-pane">
@@ -475,6 +476,7 @@
       </span>
     </div>
 
+    <div id="secVideoGuide_grammar"></div>
     <div id="grammarQuestionsMount">
       <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
         ⏳ Đang chuẩn bị ngân hàng câu hỏi...
@@ -504,6 +506,7 @@
       </p>
     </div>
 
+    <div id="secVideoGuide_listening"></div>
     <!-- KHUNG AUDIO PLAYER TỰ ĐỘNG CHUẨN HOÁ -->
     <div class="audio-player-card" id="audioPlayerWrapper">
       <div style="display: flex; align-items: center; gap: 12px;">
@@ -553,6 +556,7 @@
       </span>
     </div>
 
+    <div id="secVideoGuide_reading"></div>
     <div id="readingQuestionsMount">
       <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
         ⏳ Đang nạp dữ liệu bài đọc...
@@ -573,6 +577,7 @@
        PHẦN 4: WRITING DỊCH THUẬT & DÀN Ý (ĐIỀU KHIỂN BỞI DIAG-WRITING.JS)
        ========================================================================= -->
   <div id="section_writing" class="exam-section-card" style="display: none;">
+    <div id="secVideoGuide_writing"></div>
     <div id="writingMountContainer">
       <div style="text-align: center; padding: 30px; font-weight: 800; color: #64748B;">
         ⏳ Đang nạp dữ liệu bài thi Viết...
@@ -593,7 +598,7 @@
        PHẦN 5: SPEAKING (CONTAINER NẠP ĐỘNG & BẢO TOÀN NÚT NỘP BÀI TỔNG THỂ)
        ========================================================================= -->
   <div id="section_speaking" class="exam-section-card" style="display: none;">
-    
+    <div id="secVideoGuide_speaking"></div>
     <!-- KHUNG MOUNT ĐỘNG NƠI DIAG-SPEAKING.JS TỰ ĐỘNG ĐỔ CÂU HỎI -->
     <div id="speakingQuestionsMount">
       <div style="text-align: center; padding: 36px 20px; font-weight: 800; color: #64748B;">

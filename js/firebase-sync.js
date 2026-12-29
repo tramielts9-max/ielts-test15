@@ -867,9 +867,13 @@ export const FirebaseSync = {
               email: cleanStudentEmail(data.email || d.id),
               name: data.name || data.studentName || d.id.split("@")[0] || "Học viên",
               studentCode: data.studentCode || "",
+              zaloPhone: data.zaloPhone || "",
               accessStatus: data.accessStatus || "pending",
               lastSeenAt: data.lastSeenAt || data.updatedAt || "",
               createdAt: data.createdAt || "",
+              parentConfirmedAt: data.parentConfirmedAt || "",
+              parentConfirmedCycleId: data.parentConfirmedCycleId || "",
+              diagnosticQuota: data.diagnosticQuota || null,
               attemptCount: Number(data.attemptCount || 0),
               startBand: data.startBand ?? null,
               targetBand: data.targetBand ?? null,
@@ -975,6 +979,173 @@ export const FirebaseSync = {
       );
     } catch (e) {
       return () => {};
+    }
+  },
+
+  // =========================================================================
+  // 9. PHỄU MỞ CÓ KHÓA (ZALO LEAD + RATE-LIMIT 3 LƯỢT/ĐỀ) & XÁC NHẬN PHỤ HUYNH
+  // =========================================================================
+  async saveLeadZalo(email, zaloPhone, studentName = "", studentRole = "") {
+    const clean = cleanStudentEmail(email);
+    const cleanPhone = String(zaloPhone || "").replace(/[^\d+]/g, "").trim();
+    if (!clean || clean === "guest" || !cleanPhone) return { ok: false, error: "Missing email or phone" };
+    const nowIso = new Date().toISOString();
+    const db = getDb();
+    if (!db) return { ok: false, localOnly: true };
+    try {
+      const ref = doc(db, "students", clean);
+      const snap = await getDoc(ref);
+      const existing = snap.exists() ? (snap.data() || {}) : {};
+      const payload = {
+        email: clean,
+        zaloPhone: cleanPhone,
+        name: existing.name || studentName || clean.split("@")[0] || "Học viên",
+        studentRole: studentRole || existing.studentRole || "",
+        leadCapturedAt: existing.leadCapturedAt || nowIso,
+        lastSeenAt: nowIso
+      };
+      if (!snap.exists() || !existing.accessStatus) {
+        payload.accessStatus = existing.roadmap ? "active" : "pending";
+      }
+      await setDoc(ref, sanitizeForFirestore(payload), { merge: true });
+      return { ok: true, zaloPhone: cleanPhone };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi saveLeadZalo:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async getDiagnosticQuota(email) {
+    const clean = cleanStudentEmail(email);
+    const defaultQuota = {
+      used: { test_01: 0, test_02: 0, test_03: 0, fulltest: 0 },
+      extraAllowance: { test_01: 0, test_02: 0, test_03: 0, fulltest: 0 },
+      zaloPhone: "",
+      accessStatus: "pending",
+      parentConfirmedAt: ""
+    };
+    if (!clean || clean === "guest") return defaultQuota;
+    const db = getDb();
+    if (!db) return defaultQuota;
+    try {
+      const snap = await getDoc(doc(db, "students", clean));
+      if (!snap.exists()) return defaultQuota;
+      const data = snap.data() || {};
+      const dq = data.diagnosticQuota || {};
+      return {
+        used: { ...defaultQuota.used, ...(dq.used || {}) },
+        extraAllowance: { ...defaultQuota.extraAllowance, ...(dq.extraAllowance || {}) },
+        zaloPhone: data.zaloPhone || "",
+        accessStatus: data.accessStatus || (data.roadmap ? "active" : "pending"),
+        parentConfirmedAt: data.parentConfirmedAt || ""
+      };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi getDiagnosticQuota:", e);
+      return defaultQuota;
+    }
+  },
+
+  async incrementDiagnosticAttemptUsed(email, testKey) {
+    const clean = cleanStudentEmail(email);
+    const key = String(testKey || "test_01").trim();
+    if (!clean || clean === "guest") return { ok: false, localOnly: true };
+    const db = getDb();
+    if (!db) return { ok: false, localOnly: true };
+    try {
+      const ref = doc(db, "students", clean);
+      const snap = await getDoc(ref);
+      const data = snap.exists() ? (snap.data() || {}) : {};
+      const dq = data.diagnosticQuota || {};
+      const used = { test_01: 0, test_02: 0, test_03: 0, fulltest: 0, ...(dq.used || {}) };
+      const extraAllowance = { test_01: 0, test_02: 0, test_03: 0, fulltest: 0, ...(dq.extraAllowance || {}) };
+      used[key] = Number(used[key] || 0) + 1;
+      await setDoc(
+        ref,
+        sanitizeForFirestore({
+          email: clean,
+          diagnosticQuota: { used, extraAllowance, updatedAt: new Date().toISOString() }
+        }),
+        { merge: true }
+      );
+      return { ok: true, used, extraAllowance };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi incrementDiagnosticAttemptUsed:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async adminAdjustDiagnosticQuota(email, testKey, mode = "add_one") {
+    const clean = cleanStudentEmail(email);
+    const key = String(testKey || "test_01").trim();
+    const db = getDb();
+    if (!db || !clean) return { ok: false, error: "Invalid email or DB" };
+    try {
+      const ref = doc(db, "students", clean);
+      const snap = await getDoc(ref);
+      const data = snap.exists() ? (snap.data() || {}) : {};
+      const dq = data.diagnosticQuota || {};
+      const used = { test_01: 0, test_02: 0, test_03: 0, fulltest: 0, ...(dq.used || {}) };
+      const extraAllowance = { test_01: 0, test_02: 0, test_03: 0, fulltest: 0, ...(dq.extraAllowance || {}) };
+
+      if (mode === "reset") {
+        used[key] = 0;
+        extraAllowance[key] = 0;
+      } else if (mode === "reset_all") {
+        ["test_01", "test_02", "test_03", "fulltest"].forEach(k => {
+          used[k] = 0;
+          extraAllowance[k] = 0;
+        });
+      } else {
+        extraAllowance[key] = Number(extraAllowance[key] || 0) + 1;
+      }
+
+      const nextDq = { used, extraAllowance, updatedAt: new Date().toISOString() };
+      await setDoc(ref, sanitizeForFirestore({ email: clean, diagnosticQuota: nextDq }), { merge: true });
+      return { ok: true, diagnosticQuota: nextDq };
+    } catch (e) {
+      console.warn("[FirebaseSync] Lỗi adminAdjustDiagnosticQuota:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async saveParentReportConfirm(email, cycleId = "") {
+    const clean = cleanStudentEmail(email);
+    if (!clean || clean === "guest") return { ok: false, error: "Invalid email" };
+    const nowIso = new Date().toISOString();
+    const db = getDb();
+    if (db) {
+      try {
+        await setDoc(
+          doc(db, "students", clean),
+          sanitizeForFirestore({
+            email: clean,
+            parentConfirmedAt: nowIso,
+            parentConfirmedCycleId: String(cycleId || "")
+          }),
+          { merge: true }
+        );
+        return { ok: true, parentConfirmedAt: nowIso };
+      } catch (e) {
+        console.warn("[FirebaseSync] SDK saveParentReportConfirm lỗi, thử REST:", e);
+      }
+    }
+
+    try {
+      const restUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/students/${encodeURIComponent(clean)}?updateMask.fieldPaths=parentConfirmedAt&updateMask.fieldPaths=parentConfirmedCycleId`;
+      const res = await fetch(restUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: {
+            parentConfirmedAt: { stringValue: nowIso },
+            parentConfirmedCycleId: { stringValue: String(cycleId || "") }
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`REST ${res.status}`);
+      return { ok: true, parentConfirmedAt: nowIso };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err) };
     }
   }
 };

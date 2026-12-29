@@ -102,7 +102,7 @@ export class DiagGrammarEngine {
         <span><i class="fa-solid fa-shapes"></i> ${this.testMeta.title} (${this.questions.length} CÂU)</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-3d btn-3d-blue" onclick="window.diagGrammarEngine.startAIGrading()" style="padding:8px 16px; font-size:12.5px; background:#059669; border-bottom-color:#047857;">
-            🤖 AI Chấm & Nhận Xét
+            📋 Chấm & Nhận Xét Chi Tiết
           </button>
         </div>
       </div>
@@ -150,7 +150,7 @@ export class DiagGrammarEngine {
 
     html += `
       <div id="aiGrammarReportCard" style="display:none; background:#FFFFFF; border:3px solid #059669; border-radius:20px; padding:24px; margin-top:20px;">
-        <h3 style="color:#059669; margin:0 0 10px 0; font-size:18px; font-weight:900;">🤖 BÁO CÁO PHÂN TÍCH TỪ AI GEMINI</h3>
+        <h3 style="color:#059669; margin:0 0 10px 0; font-size:18px; font-weight:900;">📋 BÁO CÁO PHÂN TÍCH NGỮ PHÁP CHI TIẾT</h3>
         <div id="aiGrammarStreamText" style="line-height:1.7; font-size:14.5px; color:#1E293B;"></div>
       </div>
     `;
@@ -168,7 +168,7 @@ export class DiagGrammarEngine {
           <div style="font-size:13px; color:#047857; margin-top:2px;">100 câu toàn diện 5 chuyên đề</div>
         </div>
         <button type="button" class="btn-3d btn-3d-blue" onclick="window.diagGrammarEngine.startAIGrading()" style="padding:10px 20px; font-size:13.5px; background:#059669; border-bottom-color:#047857;">
-          🤖 CHẤM BÀI BẰNG AI GEMINI
+          📋 CHẤM & PHÂN TÍCH CHI TIẾT
         </button>
       </div>
     `;
@@ -218,7 +218,7 @@ export class DiagGrammarEngine {
 
     html += `
       <div id="aiGrammarReportCard" style="display:none; background:#FFFFFF; border:3px solid #059669; border-radius:20px; padding:24px; margin-top:20px;">
-        <h3 style="color:#059669; margin:0 0 10px 0; font-size:18px; font-weight:900;">🤖 BÁO CÁO PHÂN TÍCH TỪ AI GEMINI</h3>
+        <h3 style="color:#059669; margin:0 0 10px 0; font-size:18px; font-weight:900;">📋 BÁO CÁO PHÂN TÍCH NGỮ PHÁP CHI TIẾT</h3>
         <div id="aiGrammarStreamText" style="line-height:1.75; font-size:14.5px; color:#1E293B;"></div>
       </div>
     `;
@@ -384,7 +384,7 @@ export class DiagGrammarEngine {
 
     reportBox.style.display = 'block';
     reportBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    streamEl.innerHTML = `⏳ <b>AI Gemini đang đọc toàn bộ bài làm Ngữ pháp của Em để đối chiếu cấu trúc và chấm điểm...</b>`;
+    streamEl.innerHTML = `⏳ <b>Hệ thống Trạm IELTS đang đối chiếu cấu trúc bài làm Ngữ pháp của Em để chấm điểm...</b>`;
 
     const apiKey = getGeminiKey();
     const studentSubmission = this.questions.map(q => {

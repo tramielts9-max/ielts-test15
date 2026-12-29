@@ -18,6 +18,8 @@ import { diagReadingEngine } from './diag-reading.js';
 import { diagWritingEngine } from './diag-writing.js';
 import { diagSpeakingEngine } from './diag-speaking.js';
 import { diagBoostTutorial } from './diag-boost-tutorial.js';
+import { diagAccessQuota } from './diag-access-quota.js';
+import { diagVideoGuides } from './diag-video-guides.js';
 
 import { DiagSnapshotSync, DIAGNOSTIC_META, CLOUD_SCRIPT_URL } from './engine-diag/diag-snapshot-sync.js';
 import { DiagDraftStorage } from './engine-diag/diag-draft-storage.js';
@@ -73,6 +75,16 @@ class DiagnosticEngineMaster {
     await this.initReadingFromJson();
     await this.initWritingFromJson();
     await this.initSpeakingFromJson();
+
+    // Gắn sẵn khung Video hướng dẫn từng bước (cấu hình tập trung tại data-diag/video-guides.json)
+    diagVideoGuides.load().then(() => {
+      diagVideoGuides.mountStepGuide('intakeVideoGuideMount', 'intake_survey');
+      diagVideoGuides.mountStepGuide('secVideoGuide_grammar', 'sec_grammar');
+      diagVideoGuides.mountStepGuide('secVideoGuide_listening', 'sec_listening');
+      diagVideoGuides.mountStepGuide('secVideoGuide_reading', 'sec_reading');
+      diagVideoGuides.mountStepGuide('secVideoGuide_writing', 'sec_writing');
+      diagVideoGuides.mountStepGuide('secVideoGuide_speaking', 'sec_speaking');
+    }).catch(() => {});
 
     this.initSpeechRecognition();
     this.draftStorage.restoreLocalDraft();
@@ -384,14 +396,21 @@ class DiagnosticEngineMaster {
   // 4. NỘP BÀI: CHẤM THẬT 2 BẢN + CHỜ AI WRITING & SPEAKING TRƯỚC KHI CHỐT BAND
   // =========================================================================
   async submitFullExam() {
-    if (!confirm("Em có chắc chắn muốn nộp bài thi để AI chấm đầy đủ 4 kỹ năng (Nghe, Đọc, Viết, Nói) và xuất Báo cáo Chẩn đoán không?")) {
+    await diagAccessQuota.loadQuota().catch(() => {});
+    const qStat = diagAccessQuota.getStatusForTest(this.testId);
+    if (!qStat.allowed) {
+      diagAccessQuota.showQuotaExhaustedNotice('bài kiểm tra này');
+      return;
+    }
+
+    if (!confirm("Em có chắc chắn muốn nộp bài thi để hệ thống chấm đầy đủ 4 kỹ năng (Nghe, Đọc, Viết, Nói) và xuất Báo cáo Chẩn đoán không?")) {
       return;
     }
 
     const btnSubmit = document.getElementById('btnSubmitFullDiagnostic');
     if (btnSubmit) {
       btnSubmit.disabled = true;
-      btnSubmit.innerHTML = `⏳ AI đang chấm song song Writing & Speaking (khoảng 10–15 giây)...`;
+      btnSubmit.innerHTML = `⏳ Hệ thống đang chấm song song Writing & Speaking (khoảng 10–15 giây)...`;
     }
 
     this.snapshotSync.stopTimer();
@@ -625,11 +644,13 @@ class DiagnosticEngineMaster {
 
     this.currentAttemptSnapshot = attemptSnapshot;
 
-    // Lưu lên Firestore + LocalStorage qua stateManager
+    // Lưu lên Firestore + LocalStorage qua stateManager + trừ 1 lượt trong hạn mức 3 lượt/đề
     try {
       stateManager.saveAttempt(attemptSnapshot);
-      if (this.testId === 'test_01' && liveOverallScore >= 40) localStorage.setItem('diag_unlocked_test2', 'true');
-      if (this.testId === 'test_02' && liveOverallScore >= 55) localStorage.setItem('diag_unlocked_test3', 'true');
+      diagAccessQuota.consumeAttempt(this.testId).catch(() => {});
+      // Chỉ tự động gợi ý mở nấc cao hơn khi đạt chạm trần (>= 90%), không bắt làm nối tiếp khi còn thấp
+      if (this.testId === 'test_01' && liveOverallScore >= 90) localStorage.setItem('diag_unlocked_test2', 'true');
+      if (this.testId === 'test_02' && liveOverallScore >= 90) localStorage.setItem('diag_unlocked_test3', 'true');
     } catch (e) {}
 
     this.draftStorage.clearLocalDraft();

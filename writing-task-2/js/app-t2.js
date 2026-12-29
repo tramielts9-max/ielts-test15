@@ -39,7 +39,7 @@ const CATEGORIES = [
 ];
 const CLOUD_SCRIPT_URL = CONFIG.DRIVE_STORAGE_URL;
 
-marked.setOptions({ breaks: true, gfm: true });
+if (typeof marked !== 'undefined') marked.setOptions({ breaks: true, gfm: true });
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupWorkspaceListeners();

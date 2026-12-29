@@ -485,10 +485,10 @@ export class DiagWritingEngine {
     mount.innerHTML = `
       <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px; box-shadow:0 8px 24px rgba(37, 99, 235, 0.12);">
         <h4 style="color:#1E40AF; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🤖 PHIẾU CHẤM ĐIỂM WRITING TRỰC TIẾP TỪ AI GEMINI (CHUẨN 4 TIÊU CHÍ RUBRIC)
+          📝 PHIẾU ĐÁNH GIÁ CHI TIẾT WRITING (CHUẨN 4 TIÊU CHÍ IELTS)
         </h4>
         <div id="writingAiEvaluationStream">
-          ⏳ <b>AI Gemini đang đọc và phân tích độc lập Task 1 (${sub.task1Words} từ) và Task 2 (${sub.task2Words} từ)...</b>
+          ⏳ <b>Hệ thống Trạm IELTS đang phân tích độc lập Task 1 (${sub.task1Words} từ) và Task 2 (${sub.task2Words} từ)...</b>
         </div>
       </div>
     `;
@@ -513,7 +513,7 @@ export class DiagWritingEngine {
       streamBox.innerHTML = this.buildWritingAiReportHtml(result, sub.task1Words, sub.task2Words);
       return result;
     } catch (e) {
-      streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối AI: ${e.message}</span>`;
+      streamBox.innerHTML = `<span style="color:#DC2626;">❌ Không thể kết nối máy chủ chấm điểm: ${e.message}</span>`;
       return { overallBand: "0.0", task1Band: "0.0", task2Band: "0.0" };
     }
   }
@@ -523,13 +523,13 @@ export class DiagWritingEngine {
     if (t1Words === 0 && t2Words > 0) {
       taskWarningHtml = `
         <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
-          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 1 (0 từ). Task 2 của em vẫn được AI chấm độc lập (<b>Band ${result.task2Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 1/3 trọng số Task 1.
+          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 1 (0 từ). Task 2 của em vẫn được chấm độc lập (<b>Band ${result.task2Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 1/3 trọng số Task 1.
         </div>
       `;
     } else if (t2Words === 0 && t1Words > 0) {
       taskWarningHtml = `
         <div style="background:#FEF2F2; border:2px solid #F87171; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:13px; color:#991B1B; font-weight:800;">
-          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 2 (0 từ). Task 1 của em vẫn được AI chấm độc lập (<b>Band ${result.task1Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 2/3 trọng số Task 2.
+          ⚠️ <b>CẢNH BÁO KHẢO THÍ:</b> Em đã bỏ trống Task 2 (0 từ). Task 1 của em vẫn được chấm độc lập (<b>Band ${result.task1Band}</b>), nhưng điểm tổng Writing bị kéo xuống <b>Band ${result.overallBand}</b> vì thiếu 2/3 trọng số Task 2.
         </div>
       `;
     }
@@ -620,7 +620,7 @@ export class DiagWritingEngine {
     mount.innerHTML = `
       <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px; box-shadow:0 8px 24px rgba(37, 99, 235, 0.12);">
         <h4 style="color:#1E40AF; margin:0 0 12px 0; font-size:17px; font-weight:900;">
-          🤖 PHIẾU CHẤM ĐIỂM WRITING ĐÃ LƯU (CHUẨN MAY 2023)
+          📝 PHIẾU ĐÁNH GIÁ WRITING ĐÃ LƯU (CHUẨN 4 TIÊU CHÍ IELTS)
         </h4>
         ${this.buildWritingAiReportHtml(parsed, sub.task1Words, sub.task2Words)}
       </div>

@@ -131,7 +131,7 @@ export class FtScoringCloud {
     aiCard.innerHTML = `
       <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px;">
         <h4 style="color:#1E40AF; margin:0 0 12px 0; font-size:18px; font-weight:900;">
-          🤖 PHIẾU CHẤM WRITING AI (CHUẨN MAY 2023 + STRICT CEILINGS)
+          📝 PHIẾU ĐÁNH GIÁ WRITING (CHUẨN 4 TIÊU CHÍ IELTS)
         </h4>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:14px;">
           <div style="background:#EFF6FF; border:1.5px solid #93C5FD; padding:10px; border-radius:10px; text-align:center;">
@@ -182,10 +182,10 @@ export class FtScoringCloud {
     aiCard.innerHTML = `
       <div style="background:#FFFFFF; border:3px solid #2563EB; border-radius:18px; padding:22px; margin-top:24px;">
         <h4 style="color:#1E40AF; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🤖 PHIẾU CHẤM ĐIỂM WRITING TRỰC TIẾP TỪ AI GEMINI (TASK 1 & TASK 2)
+          📝 PHIẾU ĐÁNH GIÁ WRITING CHI TIẾT (TASK 1 & TASK 2)
         </h4>
         <div id="ftInlineWritingAiStream" style="font-size:14px; line-height:1.75; color:#1E293B;">
-          ⏳ <b>AI Gemini đang đọc toàn bộ bài viết, đối soát tiêu chí chấm điểm IELTS...</b>
+          ⏳ <b>Hệ thống Trạm IELTS đang phân tích toàn bộ bài viết theo 4 tiêu chí chấm điểm IELTS...</b>
         </div>
       </div>
     `;
@@ -260,10 +260,10 @@ XUẤT BÁO CÁO THEO ĐÚNG CẤU TRÚC MARKDOWN:
     aiCard.innerHTML = `
       <div style="background:#FFFFFF; border:3px solid #D97706; border-radius:18px; padding:22px; margin-top:24px;">
         <h4 style="color:#B45309; margin:0 0 10px 0; font-size:18px; font-weight:900;">
-          🎤 NHẬN XÉT PHẢN XẠ NÓI TRỰC TIẾP TỪ AI GEMINI (FULL 3 PARTS CAMBRIDGE)
+          🎤 PHIẾU ĐÁNH GIÁ PHẢN XẠ NÓI CHI TIẾT (FULL 3 PARTS CAMBRIDGE)
         </h4>
         <div id="ftInlineSpeakingAiStream" style="font-size:14px; line-height:1.75; color:#1E293B;">
-          ⏳ <b>AI Gemini đang đọc toàn bộ các bản ký âm và đánh giá phản xạ...</b>
+          ⏳ <b>Hệ thống Trạm IELTS đang phân tích bài nói và đánh giá phản xạ 4 tiêu chí...</b>
         </div>
       </div>
     `;

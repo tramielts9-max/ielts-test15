@@ -51,7 +51,7 @@ let testRecSeconds = 0;
 let selectedExaminerVoiceURI = '';
 
 if (window.marked) {
-  marked.setOptions({ breaks: true, gfm: true });
+  if (typeof marked !== 'undefined') marked.setOptions({ breaks: true, gfm: true });
 }
 
 // ==================== INITIALIZATION ====================

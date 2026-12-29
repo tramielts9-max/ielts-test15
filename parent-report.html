@@ -543,6 +543,31 @@
 
         <!-- Chi tiết buổi học đã chọn -->
         <div id="sessionDetailsMount"></div>
+
+        <!-- KHỐI 1 CHẠM: BA/MẸ XÁC NHẬN ĐÃ XEM + HỌC SINH TỰ COPY GỬI NHÓM ZALO CHUNG -->
+        <div id="parentConfirmPanel" style="margin-top:20px; background:var(--bg-subtle); border:2.5px solid var(--border); border-radius:20px; padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="flex:1; min-width:220px;">
+              <b style="font-size:15px; color:var(--text-strong); display:block;">✅ Xác nhận theo dõi tuần này (Dành cho Ba/Mẹ)</b>
+              <div id="parentConfirmStatusText" style="font-size:12.5px; color:var(--text-muted); font-weight:700; margin-top:3px;">
+                Ba/Mẹ chỉ cần bấm 1 chạm bên phải để hệ thống ghi nhận đã nắm tiến độ của con tuần này (không cần nhắn tin dài dòng).
+              </div>
+            </div>
+            <button type="button" id="btnParentConfirmRead" style="background:var(--duo-green); color:#FFFFFF; border:none; border-bottom:4px solid var(--duo-green-dark); border-radius:14px; padding:11px 18px; font-family:inherit; font-size:13.5px; font-weight:900; cursor:pointer; white-space:nowrap;">
+              ✓ Ba/Mẹ đã xem báo cáo tuần này
+            </button>
+          </div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1.5px dashed var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">
+              🎒 <b>Dành cho học sinh:</b> Bấm copy rồi tự dán vào nhóm Zalo chung với Ba/Mẹ để xác nhận BTVN tuần này:
+            </span>
+            <button type="button" id="btnStudentCopyZaloHw" style="background:var(--bg-card); color:var(--duo-blue-dark); border:2px solid var(--duo-blue); border-bottom:4px solid var(--duo-blue-dark); border-radius:12px; padding:8px 14px; font-family:inherit; font-size:12.5px; font-weight:900; cursor:pointer; white-space:nowrap;">
+              📋 Copy BTVN & Link gửi Nhóm Zalo
+            </button>
+          </div>
+          <div id="studentCopyZaloToast" style="display:none; margin-top:8px; font-size:12px; font-weight:800; color:#15803D;"></div>
+        </div>
       </div>
 
       <!-- CHẾ ĐỘ 2: CHI TIẾT BÀI NỘP THEO NGÀY (GIỮ NGUYÊN TƯƠNG THÍCH LINK CŨ) -->
@@ -973,6 +998,71 @@
         selectedCycleId = e.target.value;
         renderAll();
       });
+
+      // Nút 1 chạm: Ba/Mẹ xác nhận đã xem báo cáo tuần này (ghi Firestore -> cảnh báo 7 ngày ở admin.html)
+      const btnConfirm = document.getElementById('btnParentConfirmRead');
+      const statusTxt = document.getElementById('parentConfirmStatusText');
+      if (currentEmail) {
+        FirebaseSync.getDiagnosticQuota(currentEmail).then((info) => {
+          if (info?.parentConfirmedAt && statusTxt) {
+            const dt = new Date(info.parentConfirmedAt);
+            const dtStr = isNaN(dt.getTime()) ? info.parentConfirmedAt : dt.toLocaleString('vi-VN');
+            statusTxt.innerHTML = `<span style="color:#15803D;">✓ Ba/Mẹ đã xác nhận xem gần nhất lúc <b>${dtStr}</b>. Có thể bấm lại khi xem báo cáo buổi mới.</span>`;
+          }
+        }).catch(() => {});
+      }
+      if (btnConfirm) {
+        btnConfirm.addEventListener('click', async () => {
+          if (!currentEmail) return;
+          btnConfirm.disabled = true;
+          btnConfirm.innerText = '⏳ Đang ghi nhận...';
+          const res = await FirebaseSync.saveParentReportConfirm(currentEmail, selectedCycleId || '');
+          if (res.ok) {
+            const dtStr = new Date(res.parentConfirmedAt).toLocaleString('vi-VN');
+            btnConfirm.style.background = '#15803D';
+            btnConfirm.innerText = '✓ Đã xác nhận xem!';
+            if (statusTxt) {
+              statusTxt.innerHTML = `<span style="color:#15803D;">✅ Cảm ơn Ba/Mẹ! Hệ thống đã ghi nhận Ba/Mẹ đã xem báo cáo lúc <b>${dtStr}</b>.</span>`;
+            }
+          } else {
+            btnConfirm.disabled = false;
+            btnConfirm.innerText = '✓ Ba/Mẹ đã xem báo cáo tuần này';
+            if (statusTxt) statusTxt.innerHTML = `<span style="color:#DC2626;">⚠️ Chưa kết nối được máy chủ, Ba/Mẹ vui lòng thử bấm lại nhé!</span>`;
+          }
+        });
+      }
+
+      // Nút cho học sinh tự copy mẫu tin BTVN + Link báo cáo gửi vào Nhóm Zalo chung
+      const btnCopyHw = document.getElementById('btnStudentCopyZaloHw');
+      if (btnCopyHw) {
+        btnCopyHw.addEventListener('click', async () => {
+          const stName = document.getElementById('displayStudentName')?.innerText || 'Con';
+          const logs = Array.isArray(latestRoadmap?.live_session_log) ? latestRoadmap.live_session_log : [];
+          const cycle = logs.find(c => c.cycleId === selectedCycleId) || logs[logs.length - 1];
+          const hwLines = [];
+          if (cycle && Array.isArray(cycle.homework_schedule)) {
+            cycle.homework_schedule.forEach(d => {
+              if (!d?.isHidden) (d.tasks || []).forEach(t => hwLines.push(`- ${t.pickedTitle || t.label}`));
+            });
+          }
+          const msg = [
+            `📌 [BÁO CÁO & BTVN] Em ${stName} gửi Ba/Mẹ và Thầy tổng kết ${cycle?.sessionTitle || 'buổi học hôm nay'}:`,
+            hwLines.length > 0 ? `🎯 Bài tập về nhà (${hwLines.length} mục · Hạn: ${cycle?.nextSessionLabel || 'buổi tới'}):\n${hwLines.join('\n')}` : `🎯 Con đã ghi nhận nội dung buổi học hôm nay.`,
+            `🔗 Link Sổ theo dõi (Ba/Mẹ bấm nút xác nhận cuối trang giúp con nhé ạ): ${window.location.href}`
+          ].join('\n\n');
+
+          const toastEl = document.getElementById('studentCopyZaloToast');
+          try {
+            await navigator.clipboard.writeText(msg);
+            if (toastEl) {
+              toastEl.style.display = 'block';
+              toastEl.innerText = '✅ Đã copy tin nhắn BTVN & Link! Con mở nhóm Zalo chung với Ba/Mẹ và dán gửi ngay nhé.';
+            }
+          } catch (e) {
+            prompt('Copy đoạn tin nhắn dưới đây gửi vào Nhóm Zalo chung:', msg);
+          }
+        });
+      }
 
       if (!currentEmail) {
         document.getElementById('loadingBox').style.display = 'none';

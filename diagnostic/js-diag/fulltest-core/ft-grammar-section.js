@@ -107,7 +107,7 @@ export class FtGrammarSection {
               ⚡ Chấm Nhanh Hệ Thống
             </button>
             <button type="button" class="btn-3d btn-3d-blue" onclick="window.ftEngine.gradeGrammarSection(true)" style="background:#059669; border-bottom-color:#047857;">
-              🤖 CHẤM BẰNG AI & XEM LẠI BÀI
+              📋 CHẤM CHI TIẾT & XEM LẠI BÀI
             </button>
           </div>
         </div>
@@ -207,7 +207,7 @@ export class FtGrammarSection {
     }
 
     if (useAI && aiBox) {
-      aiBox.innerHTML = `⏳ <b>AI Gemini đang đọc toàn bộ 100 câu bài làm để đánh giá và định vị Band...</b>`;
+      aiBox.innerHTML = `⏳ <b>Hệ thống Trạm IELTS đang phân tích toàn bộ 100 câu bài làm để đánh giá và định vị Band...</b>`;
       const apiKey = getGeminiKey();
 
       const studentSubmission = (this.grammarData.parts || []).flatMap(p => p.questions || []).map(q => {

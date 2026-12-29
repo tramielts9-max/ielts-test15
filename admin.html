@@ -821,13 +821,33 @@
             ? `<button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.adminToggleAccess('${st.email}', 'active')">🔓 Mở khóa</button>`
             : `<button type="button" class="duo-btn duo-btn-sm duo-btn-green" onclick="window.adminToggleAccess('${st.email}', 'active')">✓ Duyệt</button>`;
 
+        // Cảnh báo quá 7 ngày phụ huynh chưa bấm xác nhận xem báo cáo tuần
+        let parentAlertHtml = '';
+        if (status === 'active') {
+          if (st.parentConfirmedAt) {
+            const daysSince = Math.floor((Date.now() - Date.parse(st.parentConfirmedAt)) / 86400000);
+            if (!isNaN(daysSince) && daysSince >= 7) {
+              parentAlertHtml = `<span style="display:inline-block; margin-top:4px; background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">⚠️ PH ${daysSince} ngày chưa xem BC</span>`;
+            } else {
+              parentAlertHtml = `<span style="display:inline-block; margin-top:4px; background:#DCFCE7; color:#166534; border:1px solid #86EFAC; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">✓ PH đã xem (${formatShortTime(st.parentConfirmedAt)})</span>`;
+            }
+          } else {
+            parentAlertHtml = `<span style="display:inline-block; margin-top:4px; background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;">⏳ PH chưa bấm xác nhận BC</span>`;
+          }
+        }
+
+        const zaloTag = st.zaloPhone
+          ? ` • <span style="color:#0284C7; font-weight:800;">📱 Zalo: ${st.zaloPhone}</span>`
+          : '';
+
         return `
           <tr>
             <td>
               <div style="font-weight:800; color:var(--text-strong); font-size:14.5px;">${st.name || 'Học viên'}</div>
               <div style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-top:2px;">
-                ${st.email} ${st.attemptCount ? `• <b style="color:var(--duo-blue-dark);">${st.attemptCount} bài</b>` : ''}
+                ${st.email}${zaloTag} ${st.attemptCount ? `• <b style="color:var(--duo-blue-dark);">${st.attemptCount} bài</b>` : ''}
               </div>
+              ${parentAlertHtml}
             </td>
             <td><code style="background:var(--bg-subtle); padding:4px 8px; border-radius:8px; font-weight:800; font-size:12px;">${st.studentCode || '—'}</code></td>
             <td>${badgeHtml}</td>
@@ -884,26 +904,81 @@
       }
     };
 
+    window.adminAdjustDiagQuota = async (email, testKey, mode) => {
+      const res = await FirebaseSync.adminAdjustDiagnosticQuota(email, testKey, mode);
+      if (res.ok) {
+        showToast(mode === 'reset_all'
+          ? `↺ Đã reset toàn bộ lượt Test đầu vào về 3 cho ${email}`
+          : (mode === 'reset'
+            ? `↺ Đã reset lượt ${testKey} về 3 cho ${email}`
+            : `✅ Đã cộng thêm +1 lượt ${testKey} cho ${email}`));
+        const name = document.getElementById('detailModalTitle')?.innerText || email;
+        window.openStudentDetailModal(email, name);
+      } else {
+        showToast('⚠️ Lỗi cập nhật lượt Test: ' + (res.error || 'Không rõ'));
+      }
+    };
+
     window.openStudentDetailModal = async (email, name) => {
       document.getElementById('detailModalTitle').innerText = name || email;
       document.getElementById('detailModalSub').innerText = email;
       const body = document.getElementById('detailModalBody');
-      body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">⏳ Đang tải bài làm từ Firestore...</div>`;
+      body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">⏳ Đang tải bài làm & hạn mức Test từ Firestore...</div>`;
       document.getElementById('studentDetailModal').classList.add('open');
 
-      const [fsAttempts] = await Promise.all([
-        FirebaseSync.getStudentAttemptsForAdmin(email, 100)
+      const [fsAttempts, quotaInfo] = await Promise.all([
+        FirebaseSync.getStudentAttemptsForAdmin(email, 100),
+        FirebaseSync.getDiagnosticQuota(email).catch(() => null)
       ]);
       const legacy = legacyAttemptsByEmail[email.toLowerCase().trim()] || [];
       const mergedMap = new Map();
       [...legacy, ...fsAttempts].forEach(a => { if (a && a.id) mergedMap.set(a.id, a); });
       const attempts = Array.from(mergedMap.values()).sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')));
+
+      const safeEmailJs = String(email || '').replace(/'/g, "\\'");
+      const testLabels = [
+        { key: 'test_01', label: 'Test 1 (Nền tảng)' },
+        { key: 'test_02', label: 'Test 2 (Chuẩn hóa)' },
+        { key: 'test_03', label: 'Test 3 (Đỉnh cao)' },
+        { key: 'fulltest', label: 'Full Mock Test' }
+      ];
+      const quotaPanelHtml = `
+        <div style="background:#F8FAFC; border:2px solid var(--border); border-radius:14px; padding:14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <b style="font-size:13.5px; color:var(--text-strong);">🔑 Quản lý Lượt Test Đầu Vào (Mặc định 3 lượt/đề)</b>
+              ${quotaInfo?.zaloPhone ? `<div style="font-size:12px; color:#0284C7; font-weight:800; margin-top:2px;">📱 Số Zalo đã lưu: ${quotaInfo.zaloPhone}</div>` : ''}
+            </div>
+            <button type="button" class="duo-btn duo-btn-sm duo-btn-outline-blue" onclick="window.adminAdjustDiagQuota('${safeEmailJs}', 'all', 'reset_all')">↺ Reset tất cả về 3</button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+            ${testLabels.map(t => {
+              const used = Number(quotaInfo?.used?.[t.key] || 0);
+              const limit = 3 + Number(quotaInfo?.extraAllowance?.[t.key] || 0);
+              const rem = Math.max(0, limit - used);
+              return `
+                <div style="background:#FFFFFF; border:1.5px solid var(--border); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <div>
+                    <div style="font-size:12px; font-weight:800; color:var(--text-strong);">${t.label}</div>
+                    <div style="font-size:11.5px; font-weight:700; color:${rem === 0 ? '#DC2626' : '#166534'};">Đã nộp: ${used}/${limit} (Còn ${rem})</div>
+                  </div>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="duo-btn duo-btn-sm duo-btn-green" style="padding:4px 8px; font-size:11px;" onclick="window.adminAdjustDiagQuota('${safeEmailJs}', '${t.key}', 'add_one')">+1</button>
+                    <button type="button" class="duo-btn duo-btn-sm" style="padding:4px 7px; font-size:11px;" onclick="window.adminAdjustDiagQuota('${safeEmailJs}', '${t.key}', 'reset')" title="Reset về 3 lượt">↺</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
       if (!attempts.length) {
-        body.innerHTML = `<div style="text-align:center; padding:28px; color:var(--text-muted); font-weight:700;">Học viên này chưa có bài nộp nào.</div>`;
+        body.innerHTML = quotaPanelHtml + `<div style="text-align:center; padding:24px; color:var(--text-muted); font-weight:700;">Học viên này chưa có bài nộp nào.</div>`;
         return;
       }
 
-      body.innerHTML = attempts.map(att => {
+      body.innerHTML = quotaPanelHtml + attempts.map(att => {
         const url = resolveReviewPageUrl(att.pageUrl, att.id, email);
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1.5px solid var(--border); flex-wrap:wrap;">

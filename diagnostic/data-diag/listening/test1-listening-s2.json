@@ -1,46 +1,279 @@
 {
   "testId": "test_01",
   "set": 2,
-  "title": "Listening Diagnostic Test 1 - Set 2 (A2 & B2)",
+  "title": "Listening Diagnostic Test 1 - Set 2 (A1 ➔ A2 ➔ B1 · 15 Câu)",
   "parts": [
     {
       "partNum": 1,
-      "title": "Audio 1 (Level A2): Family Life (Đời sống gia đình)",
-      "audioUrl": "https://archive.org/download/lisb2-3/lisa2-2.mp3",
+      "title": "Part 1 (Level A1): My Family (Gia đình của tôi)",
+      "audioUrl": "audio-diag/t1-s2-a1-family.mp3",
       "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='6'><span class='time-stamp-tag'>00:06</span><b>SPEAKER:</b> <span class='kw'>I live with my mom, my brother, and my mum's partner, Dave.</span></div><div class='transcript-line' data-time='11'><span class='time-stamp-tag'>00:11</span><b>SPEAKER:</b> My mum and dad aren't married now.</div><div class='transcript-line' data-time='14'><span class='time-stamp-tag'>00:14</span><b>SPEAKER:</b> My dad lives about 10 miles away with his new wife, Helen.</div><div class='transcript-line' data-time='18'><span class='time-stamp-tag'>00:18</span><b>SPEAKER:</b> <span class='kw'>They have a new baby, Jenny.</span></div><div class='transcript-line' data-time='20'><span class='time-stamp-tag'>00:20</span><b>SPEAKER:</b> She's my half-sister.</div><div class='transcript-line' data-time='28'><span class='time-stamp-tag'>00:28</span><b>SPEAKER:</b> My brother, well, his name is Richard.</div><div class='transcript-line' data-time='30'><span class='time-stamp-tag'>00:30</span><b>SPEAKER:</b> He's 21 now.</div><div class='transcript-line' data-time='32'><span class='time-stamp-tag'>00:32</span><b>SPEAKER:</b> He's two years younger than me.</div><div class='transcript-line' data-time='34'><span class='time-stamp-tag'>00:34</span><b>SPEAKER:</b> He's clever, but he's a little lazy.</div><div class='transcript-line' data-time='37'><span class='time-stamp-tag'>00:37</span><b>SPEAKER:</b> He finished school last year.</div><div class='transcript-line' data-time='40'><span class='time-stamp-tag'>00:40</span><b>SPEAKER:</b> He got really good grades.</div><div class='transcript-line' data-time='42'><span class='time-stamp-tag'>00:42</span><b>SPEAKER:</b> My parents and all his teachers wanted him to go to university, but he didn't want to.</div><div class='transcript-line' data-time='49'><span class='time-stamp-tag'>00:49</span><b>SPEAKER:</b> <span class='kw'>He wanted to make videos and put them on the internet.</span></div><div class='transcript-line' data-time='53'><span class='time-stamp-tag'>00:53</span><b>SPEAKER:</b> But he doesn't work very hard, and his videos aren't popular, so he doesn't make any money.</div><div class='transcript-line' data-time='105'><span class='time-stamp-tag'>01:45</span><b>SPEAKER:</b> <span class='kw'>Probably my cousin George.</span></div><div class='transcript-line' data-time='107'><span class='time-stamp-tag'>01:47</span><b>SPEAKER:</b> He's my dad's brother's son.</div><div class='transcript-line' data-time='109'><span class='time-stamp-tag'>01:49</span><b>SPEAKER:</b> We're almost the same age.</div><div class='transcript-line' data-time='112'><span class='time-stamp-tag'>01:52</span><b>SPEAKER:</b> He's only one month younger than me.</div><div class='transcript-line' data-time='115'><span class='time-stamp-tag'>01:55</span><b>SPEAKER:</b> When we were young, our families spent a lot of time together.</div><div class='transcript-line' data-time='119'><span class='time-stamp-tag'>01:59</span><b>SPEAKER:</b> Now, I don't live with my dad, so I don't see George or his family often.</div><div class='transcript-line' data-time='126'><span class='time-stamp-tag'>02:06</span><b>SPEAKER:</b> But we chat a lot online.</div><div class='transcript-line' data-time='133'><span class='time-stamp-tag'>02:13</span><b>SPEAKER:</b> Hmm, good question.</div><div class='transcript-line' data-time='136'><span class='time-stamp-tag'>02:16</span><b>SPEAKER:</b> We're actually very different.</div><div class='transcript-line' data-time='137'><span class='time-stamp-tag'>02:17</span><b>SPEAKER:</b> He's quieter and more serious than me.</div><div class='transcript-line' data-time='141'><span class='time-stamp-tag'>02:21</span><b>SPEAKER:</b> He hates sports and prefers reading and learning about history.</div><div class='transcript-line' data-time='146'><span class='time-stamp-tag'>02:26</span><b>SPEAKER:</b> <span class='kw'>I prefer science</span>, and I'm much more active than him.</div><div class='transcript-line' data-time='150'><span class='time-stamp-tag'>02:30</span><b>SPEAKER:</b> I suppose we like to make jokes about each other.</div><div class='transcript-line' data-time='153'><span class='time-stamp-tag'>02:33</span><b>SPEAKER:</b> We laugh about how we are different, and of course, we know each other well.</div><div class='transcript-line' data-time='159'><span class='time-stamp-tag'>02:39</span><b>SPEAKER:</b> So, if we are having a bad time, we can talk about our problems.</div>",
       "answers": {
         "lis_s2_01": "B",
-        "lis_s2_02": "A",
-        "lis_s2_03": "B",
+        "lis_s2_02": "B",
+        "lis_s2_03": "A",
         "lis_s2_04": "B",
-        "lis_s2_05": "B"
+        "lis_s2_05": "C"
       },
       "questions": {
-        "lis_s2_01": { "num": 1, "type": "choice", "q": "1. How old is Paul currently?", "options": ["A. 18", "B. 21", "C. 25"], "answer": "B" },
-        "lis_s2_02": { "num": 2, "type": "choice", "q": "2. What is Paul's job apprenticeship?", "options": ["A. Engineer on ships", "B. Carpenter", "C. Electrician"], "answer": "A" },
-        "lis_s2_03": { "num": 3, "type": "choice", "q": "3. What did the siblings usually argue about in the past?", "options": ["A. Doing chores", "B. Playing video games", "C. Watching TV"], "answer": "B" },
-        "lis_s2_04": { "num": 4, "type": "choice", "q": "4. What is the father currently building?", "options": ["A. A garden shed", "B. A sailing boat", "C. A wooden table"], "answer": "B" },
-        "lis_s2_05": { "num": 5, "type": "choice", "q": "5. How long has the mother been away from formal work?", "options": ["A. Over 10 years", "B. Over 20 years", "C. Exactly 5 years"], "answer": "B" }
+        "lis_s2_01": {
+          "num": 1,
+          "type": "choice",
+          "q": "1. Who does the speaker live with?",
+          "options": [
+            "A. Dad, stepmom, and half-sister",
+            "B. Mom, brother, and mom's partner Dave",
+            "C. Alone in an apartment"
+          ],
+          "answer": "B",
+          "time": 6,
+          "explanation": {
+            "steps": [
+              "Người nói chia sẻ rằng họ sống cùng mẹ, anh trai và bạn trai của mẹ là Dave."
+            ]
+          }
+        },
+        "lis_s2_02": {
+          "num": 2,
+          "type": "choice",
+          "q": "2. What is the name of the speaker's half-sister?",
+          "options": [
+            "A. Helen",
+            "B. Jenny",
+            "C. Sarah"
+          ],
+          "answer": "B",
+          "time": 18,
+          "explanation": {
+            "steps": [
+              "Em cùng cha khác mẹ hoặc cùng mẹ khác cha của người nói tên là Jenny."
+            ]
+          }
+        },
+        "lis_s2_03": {
+          "num": 3,
+          "type": "choice",
+          "q": "3. What does Richard want to do instead of going to university?",
+          "options": [
+            "A. Make videos and put them on the internet",
+            "B. Work in an office",
+            "C. Play professional sports"
+          ],
+          "answer": "A",
+          "time": 49,
+          "explanation": {
+            "steps": [
+              "Richard muốn làm video và đăng lên mạng thay vì đi học đại học."
+            ]
+          }
+        },
+        "lis_s2_04": {
+          "num": 4,
+          "type": "choice",
+          "q": "4. How is George related to the speaker?",
+          "options": [
+            "A. He is her brother",
+            "B. He is her cousin",
+            "C. He is her uncle"
+          ],
+          "answer": "B",
+          "time": 105,
+          "explanation": {
+            "steps": [
+              "George là anh họ của người nói."
+            ]
+          }
+        },
+        "lis_s2_05": {
+          "num": 5,
+          "type": "choice",
+          "q": "5. What subject does the speaker prefer compared to George?",
+          "options": [
+            "A. History",
+            "B. Literature",
+            "C. Science"
+          ],
+          "answer": "C",
+          "time": 146,
+          "explanation": {
+            "steps": [
+              "Người nói thích môn khoa học hơn so với George."
+            ]
+          }
+        }
       }
     },
     {
       "partNum": 2,
-      "title": "Audio 2 (Level B2): Work & Commute (Đi lại & Công việc)",
-      "audioUrl": "https://archive.org/download/lisb2-3/lisb2-2.mp3",
+      "title": "Part 2 (Level A2): Family Life (Đời sống gia đình)",
+      "audioUrl": "audio-diag/t1-s2-a2-familylife.mp3",
       "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='0'><span class='time-stamp-tag'>00:00</span><b>SPEAKER:</b> I have one brother, Paul, who's three years older than me.</div><div class='transcript-line' data-time='4'><span class='time-stamp-tag'>00:04</span><b>SPEAKER:</b> I'm 18 now, so he's 21.</div><div class='transcript-line' data-time='7'><span class='time-stamp-tag'>00:07</span><b>SPEAKER:</b> He's an apprentice engineer on ships for the oil and gas industry,</div><div class='transcript-line' data-time='11'><span class='time-stamp-tag'>00:11</span><b>SPEAKER:</b> so he lives away from home for a month, and then lives home for a month before returning to sea again.</div><div class='transcript-line' data-time='17'><span class='time-stamp-tag'>00:17</span><b>SPEAKER:</b> He started that just four months ago.</div><div class='transcript-line' data-time='20'><span class='time-stamp-tag'>00:20</span><b>SPEAKER:</b> We get on well, although we have always argued a lot,</div><div class='transcript-line' data-time='24'><span class='time-stamp-tag'>00:24</span><b>SPEAKER:</b> though not about important things.</div><div class='transcript-line' data-time='26'><span class='time-stamp-tag'>00:26</span><b>SPEAKER:</b> Just usual kid stuff,</div><div class='transcript-line' data-time='28'><span class='time-stamp-tag'>00:28</span><b>SPEAKER:</b> like whose turn it is to play video games and things like that.</div><div class='transcript-line' data-time='33'><span class='time-stamp-tag'>00:33</span><b>SPEAKER:</b> He's actually always been really kind and helpful when I have a problem, or when friends are mean to me.</div><div class='transcript-line' data-time='39'><span class='time-stamp-tag'>00:39</span><b>SPEAKER:</b> I miss him a lot when he isn't at home, although I never tell him that.</div><div class='transcript-line' data-time='44'><span class='time-stamp-tag'>00:44</span><b>SPEAKER:</b> The house is really quiet without him.</div><div class='transcript-line' data-time='47'><span class='time-stamp-tag'>00:47</span><b>SPEAKER:</b> I realize that I quite enjoy arguing with people,</div><div class='transcript-line' data-time='51'><span class='time-stamp-tag'>00:51</span><b>SPEAKER:</b> but I don't know anyone else who likes it.</div><div class='transcript-line' data-time='54'><span class='time-stamp-tag'>00:54</span><b>SPEAKER:</b> My friends think I'm being unkind when I argue, and my dad doesn't like it when I argue with him or Mum.</div><div class='transcript-line' data-time='61'><span class='time-stamp-tag'>01:01</span><b>SPEAKER:</b> My parents are fine.</div><div class='transcript-line' data-time='62'><span class='time-stamp-tag'>01:02</span><b>SPEAKER:</b> My dad used to be an engineer on ships, too.</div><div class='transcript-line' data-time='65'><span class='time-stamp-tag'>01:05</span><b>SPEAKER:</b> But now he has taken early retirement.</div><div class='transcript-line' data-time='68'><span class='time-stamp-tag'>01:08</span><b>SPEAKER:</b> He's building a boat, and wants to sail it around the Mediterranean.</div><div class='transcript-line' data-time='73'><span class='time-stamp-tag'>01:13</span><b>SPEAKER:</b> I admire him for that.</div><div class='transcript-line' data-time='75'><span class='time-stamp-tag'>01:15</span><b>SPEAKER:</b> He always has big ideas, and makes them happen.</div><div class='transcript-line' data-time='79'><span class='time-stamp-tag'>01:19</span><b>SPEAKER:</b> For example, he built our house completely by himself.</div><div class='transcript-line' data-time='84'><span class='time-stamp-tag'>01:24</span><b>SPEAKER:</b> Lots of people have big dreams, but they don't actually do anything to get them.</div><div class='transcript-line' data-time='89'><span class='time-stamp-tag'>01:29</span><b>SPEAKER:</b> But my dad does.</div><div class='transcript-line' data-time='91'><span class='time-stamp-tag'>01:31</span><b>SPEAKER:</b> My mum is really kind and caring, and has always been interested in me, my brother, and my friends.</div><div class='transcript-line' data-time='98'><span class='time-stamp-tag'>01:38</span><b>SPEAKER:</b> She hasn't worked for over 20 years now, so she has plenty of time.</div><div class='transcript-line' data-time='104'><span class='time-stamp-tag'>01:44</span><b>SPEAKER:</b> But I'm hoping to move away from home soon.</div><div class='transcript-line' data-time='106'><span class='time-stamp-tag'>01:46</span><b>SPEAKER:</b> I don't know what she will do when both Paul and I aren't here.</div><div class='transcript-line' data-time='110'><span class='time-stamp-tag'>01:50</span><b>SPEAKER:</b> I think she will be quite bored.</div><div class='transcript-line' data-time='112'><span class='time-stamp-tag'>01:52</span><b>SPEAKER:</b> She isn't very good at finding things to do, like my dad is.</div>",
       "answers": {
-        "lis_s2_06": "A",
-        "lis_s2_07": "B",
+        "lis_s2_06": "B",
+        "lis_s2_07": "A",
         "lis_s2_08": "B",
-        "lis_s2_09": "A",
+        "lis_s2_09": "B",
         "lis_s2_10": "B"
       },
       "questions": {
-        "lis_s2_06": { "num": 6, "type": "choice", "q": "6. What is the speaker's stance regarding their compensation?", "options": ["A. Will not work for low pay", "B. Salary is unimportant", "C. Overtime is required"], "answer": "A" },
-        "lis_s2_07": { "num": 7, "type": "choice", "q": "7. How many paid vacation days does the speaker receive annually?", "options": ["A. 14 days", "B. 21 days", "C. 28 days"], "answer": "B" },
-        "lis_s2_08": { "num": 8, "type": "choice", "q": "8. How long does the daily round-trip car commute take?", "options": ["A. 1 hour", "B. 2 hours", "C. 4 hours"], "answer": "B" },
-        "lis_s2_09": { "num": 9, "type": "choice", "q": "9. How many days each week does the speaker work remotely from home?", "options": ["A. 2 days", "B. 3 days", "C. 5 days"], "answer": "A" },
-        "lis_s2_10": { "num": 10, "type": "choice", "q": "10. What activity helps the speaker relax while stuck in traffic?", "options": ["A. Drinking coffee", "B. Listening to podcasts", "C. Making phone calls"], "answer": "B" }
+        "lis_s2_06": {
+          "num": 6,
+          "type": "choice",
+          "q": "6. How old is Paul currently?",
+          "options": [
+            "A. 18",
+            "B. 21",
+            "C. 25"
+          ],
+          "answer": "B"
+        },
+        "lis_s2_07": {
+          "num": 7,
+          "type": "choice",
+          "q": "7. What is Paul's job apprenticeship?",
+          "options": [
+            "A. Engineer on ships",
+            "B. Carpenter",
+            "C. Electrician"
+          ],
+          "answer": "A"
+        },
+        "lis_s2_08": {
+          "num": 8,
+          "type": "choice",
+          "q": "8. What did the siblings usually argue about in the past?",
+          "options": [
+            "A. Doing chores",
+            "B. Playing video games",
+            "C. Watching TV"
+          ],
+          "answer": "B"
+        },
+        "lis_s2_09": {
+          "num": 9,
+          "type": "choice",
+          "q": "9. What is the father currently building?",
+          "options": [
+            "A. A garden shed",
+            "B. A sailing boat",
+            "C. A wooden table"
+          ],
+          "answer": "B"
+        },
+        "lis_s2_10": {
+          "num": 10,
+          "type": "choice",
+          "q": "10. How long has the mother been away from formal work?",
+          "options": [
+            "A. Over 10 years",
+            "B. Over 20 years",
+            "C. Exactly 5 years"
+          ],
+          "answer": "B"
+        }
+      }
+    },
+    {
+      "partNum": 3,
+      "title": "Part 3 (Level B1): Are Exams Necessary? (Kỳ thi có cần thiết?)",
+      "audioUrl": "audio-diag/t1-s2-b1-exams.mp3",
+      "startTime": 0,
+      "transcriptHtml": "<div class='transcript-line' data-time='0'><span class='time-stamp-tag'>00:00</span><b>SPEAKER 1:</b> It's been five years since I sat my university finals,</div><div class='transcript-line' data-time='3'><span class='time-stamp-tag'>00:03</span><b>SPEAKER 1:</b> and I still have nightmares about turning over a test paper and not knowing the answers.</div><div class='transcript-line' data-time='7'><span class='time-stamp-tag'>00:07</span><b>SPEAKER 1:</b> Ugh, it was the most stressful experience of my life.</div><div class='transcript-line' data-time='10'><span class='time-stamp-tag'>00:10</span><b>SPEAKER 1:</b> After that, I promised I'd never do an exam again, and I haven't.</div><div class='transcript-line' data-time='15'><span class='time-stamp-tag'>00:15</span><b>SPEAKER 1:</b> I'll admit that passing those exams helped me land a decent job,</div><div class='transcript-line' data-time='20'><span class='time-stamp-tag'>00:20</span><b>SPEAKER 1:</b> but I have <span class='kw'>never needed to use any of the information I learned while working here</span>.</div><div class='transcript-line' data-time='25'><span class='time-stamp-tag'>00:25</span><b>SPEAKER 1:</b> Employers seem to think that by hiring someone with a high-level qualification, they are getting a better worker,</div><div class='transcript-line' data-time='30'><span class='time-stamp-tag'>00:30</span><b>SPEAKER 1:</b> but, mmm, that's not strictly true either.</div><div class='transcript-line' data-time='35'><span class='time-stamp-tag'>00:35</span><b>SPEAKER 1:</b> Some people at my workplace have amazing grades in their postgraduate qualifications,</div><div class='transcript-line' data-time='39'><span class='time-stamp-tag'>00:39</span><b>SPEAKER 1:</b> but they are no better at their job than anyone else.</div><div class='transcript-line' data-time='43'><span class='time-stamp-tag'>00:43</span><b>SPEAKER 1:</b> Actually, some of them are awful to work with.</div><div class='transcript-line' data-time='46'><span class='time-stamp-tag'>00:46</span><b>SPEAKER 1:</b> People can be trained to do most jobs,</div><div class='transcript-line' data-time='49'><span class='time-stamp-tag'>00:49</span><b>SPEAKER 1:</b> and the skills you need, like <span class='kw'>having good people skills, being creative, and being able to respond effectively to different situations</span>, just can't be tested in exams.</div><div class='transcript-line' data-time='63'><span class='time-stamp-tag'>01:03</span><b>SPEAKER 2:</b> When I was in school, I was always at the top of the class and aced my exams.</div><div class='transcript-line' data-time='67'><span class='time-stamp-tag'>01:07</span><b>SPEAKER 2:</b> My teachers loved me, and my classmates' parents wished their kids were more like me.</div><div class='transcript-line' data-time='70'><span class='time-stamp-tag'>01:10</span><b>SPEAKER 2:</b> My classmates hated me, of course, but that didn't bother me, to be honest.</div><div class='transcript-line' data-time='75'><span class='time-stamp-tag'>01:15</span><b>SPEAKER 2:</b> Doing well in exams <span class='kw'>gave me confidence and a sense of pride, although I confess I also felt I was better than everyone else</span>, which I now realize is not true.</div><div class='transcript-line' data-time='89'><span class='time-stamp-tag'>01:29</span><b>SPEAKER 2:</b> I simply have a better aptitude for that way of learning, I suppose.</div><div class='transcript-line' data-time='93'><span class='time-stamp-tag'>01:33</span><b>SPEAKER 2:</b> Now, I work with people whose grades aren't even close to mine, and they do better than me in the office.</div><div class='transcript-line' data-time='98'><span class='time-stamp-tag'>01:38</span><b>SPEAKER 2:</b> You would think that would make me upset, but that's not true.</div><div class='transcript-line' data-time='103'><span class='time-stamp-tag'>01:43</span><b>SPEAKER 2:</b> Although I haven't seen any real financial benefit from taking exams,</div><div class='transcript-line' data-time='108'><span class='time-stamp-tag'>01:48</span><b>SPEAKER 2:</b> they have made me a disciplined person who values knowledge, and <span class='kw'>I still take them now for the hobbies I do in my spare time</span>.</div><div class='transcript-line' data-time='114'><span class='time-stamp-tag'>01:54</span><b>SPEAKER 2:</b> I think they are a valuable way to reflect on my progress and how well I'm doing.</div><div class='transcript-line' data-time='122'><span class='time-stamp-tag'>02:02</span><b>SPEAKER 3:</b> Many people think that exams don't test anything except your ability to take exams, you know, how well you can memorize and recall information.</div><div class='transcript-line' data-time='128'><span class='time-stamp-tag'>02:08</span><b>SPEAKER 3:</b> They think that students would learn better by doing projects based on their own interests, where what they learn isn't limited by an exam syllabus.</div><div class='transcript-line' data-time='134'><span class='time-stamp-tag'>02:14</span><b>SPEAKER 3:</b> Well, that method might work for a few people, but in my view, <span class='kw'>most people don't have enough motivation, whereas an exam serves as a clear objective</span> for students.</div><div class='transcript-line' data-time='142'><span class='time-stamp-tag'>02:22</span><b>SPEAKER 3:</b> Plus, I personally think exams test all sorts of skills besides just your ability to remember stuff, like your thought processes, analytical ability, logic, intelligence, and your application of knowledge.</div><div class='transcript-line' data-time='147'><span class='time-stamp-tag'>02:27</span><b>SPEAKER 3:</b> Honestly, I wouldn't want anyone in a powerful position of responsibility who hadn't proved they had those skills,</div><div class='transcript-line' data-time='151'><span class='time-stamp-tag'>02:31</span><b>SPEAKER 3:</b> so in that sense, exams are essential.</div><div class='transcript-line' data-time='157'><span class='time-stamp-tag'>02:37</span><b>SPEAKER 3:</b> Of course, the design of the paper is critical,</div><div class='transcript-line' data-time='161'><span class='time-stamp-tag'>02:41</span><b>SPEAKER 3:</b> a multiple choice paper isn't going to test those sorts of things.</div>",
+      "answers": {
+        "lis_s2_11": "A",
+        "lis_s2_12": "C",
+        "lis_s2_13": "A",
+        "lis_s2_14": "B",
+        "lis_s2_15": "C"
+      },
+      "questions": {
+        "lis_s2_11": {
+          "num": 11,
+          "type": "choice",
+          "q": "11. What does the first speaker say about the exams he passed at university?",
+          "options": [
+            "A. They helped him get a good job, but the content wasn't useful for his work.",
+            "B. They prepared him well for the daily tasks in his career.",
+            "C. They were completely useless for finding employment."
+          ],
+          "answer": "A",
+          "time": 20,
+          "explanation": {
+            "steps": [
+              "Người nói thứ nhất thừa nhận việc đỗ kỳ thi giúp anh có công việc tốt, nhưng kiến thức học được thì anh chưa từng phải dùng đến khi làm việc."
+            ]
+          }
+        },
+        "lis_s2_12": {
+          "num": 12,
+          "type": "choice",
+          "q": "12. According to the first speaker, what kind of skills cannot be evaluated by exams?",
+          "options": [
+            "A. Academic knowledge and research capabilities.",
+            "B. Technical writing and postgraduate qualifications.",
+            "C. People skills, creativity, and adaptability."
+          ],
+          "answer": "C",
+          "time": 49,
+          "explanation": {
+            "steps": [
+              "Người nói thứ nhất cho rằng kỹ năng giao tiếp tốt, sự sáng tạo và khả năng ứng biến với tình huống không thể kiểm tra được qua các kỳ thi."
+            ]
+          }
+        },
+        "lis_s2_13": {
+          "num": 13,
+          "type": "choice",
+          "q": "13. How did the second speaker feel about doing well in exams when she was at school?",
+          "options": [
+            "A. She gained confidence and felt superior to others.",
+            "B. She felt nervous and pressured by her classmates' parents.",
+            "C. She was worried that her classmates hated her."
+          ],
+          "answer": "A",
+          "time": 75,
+          "explanation": {
+            "steps": [
+              "Kết quả thi tốt đã mang lại cho người nói thứ hai sự tự tin, tự hào và từng khiến cô cảm thấy mình giỏi hơn những người khác."
+            ]
+          }
+        },
+        "lis_s2_14": {
+          "num": 14,
+          "type": "choice",
+          "q": "14. Why does the second speaker still take exams nowadays?",
+          "options": [
+            "A. To get a promotion and financial benefits at work.",
+            "B. For her hobbies and to measure her own progress.",
+            "C. To prove to her colleagues that she has better grades."
+          ],
+          "answer": "B",
+          "time": 108,
+          "explanation": {
+            "steps": [
+              "Hiện tại người nói thứ hai vẫn tham gia kỳ thi cho các sở thích lúc rảnh rỗi nhằm theo dõi sự tiến bộ của bản thân."
+            ]
+          }
+        },
+        "lis_s2_15": {
+          "num": 15,
+          "type": "choice",
+          "q": "15. Why does the third speaker believe project-based learning might not work for most students?",
+          "options": [
+            "A. Projects require too many resources and clear syllabuses.",
+            "B. Projects only test memory and recall capabilities.",
+            "C. Most students lack sufficient motivation without a clear exam goal."
+          ],
+          "answer": "C",
+          "time": 134,
+          "explanation": {
+            "steps": [
+              "Người nói thứ ba nhận định phần lớn học sinh sẽ không có đủ động lực nếu không có mục tiêu rõ ràng từ kỳ thi."
+            ]
+          }
+        }
       }
     }
   ]
