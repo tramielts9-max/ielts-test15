@@ -1,11 +1,14 @@
 /**
  * diagnostic/js-diag/diag-trial-tour.js
- * CHẾ ĐỘ TRIAL — THAM QUAN FULL ĐỀ THI THẬT IELTS 4 KỸ NĂNG (CAMBRIDGE 19 TEST 1)
- * - 100% khác đề thi chính (Test 2/3 & Full Mock dùng Cambridge 21) -> không lộ đề!
- * - Tab 1: Full Reading 3 Passages (40 câu thật, chỉ đọc lướt) + Luật thi 60 phút
- * - Tab 2: Full Listening 4 Parts (40 câu thật, gồm cả Map Part 2) + Luật nghe 1 lần + Nút [▶ Làm thử nhanh câu nghe 40s] với 3 mức A1 / Cam P1 / Cam P3
- * - Tab 3: Full Writing Task 1 (ảnh biểu đồ thật phóng to được) + Task 2 thật + Luật 60p (150w/20p + 250w/40p)
- * - Tab 4: Full Speaking 3 Parts thật + Luật chi tiết (cấm trả lời cụt Yes/No, Part 2 nói liên tục 1.5–2p...) + Nghe thử giọng Giám khảo
+ * CHẾ ĐỘ TRIAL — THAM QUAN FULL ĐỀ THI THẬT IELTS 4 KỸ NĂNG (CAMBRIDGE 21 TEST 4)
+ * - 100% đồng nhất độ khó Cam 21 và KHÔNG lộ đề thi chính (Test 2/3 & Full Mock dùng Cam 21 Test 1, 2, 3)!
+ * - Tab 1: Full Reading 3 Passages (40 câu thật Cam 21 Test 4) + Luật 60 phút
+ * - Tab 2: Full Listening 4 Parts (40 câu thật Cam 21 Test 4) + Modal Nghe thử 4 nấc 1-1:
+ *          Nấc 1 (A2-B1) · Nấc 2 (Cam 21 P1) · Nấc 3 (Cam 21 P3) · Nấc 4 (Cam 21 P4)
+ *          Audio cắt lơ lửng giữa câu trước -> giữa câu sau, KHÓA nghe 1 lần (không tua) trước khi nộp,
+ *          100% câu hỏi tiếng Anh thật (điền từ tự gõ / MCQ học thuật).
+ * - Tab 3: Full Writing Task 1 + Task 2 chuẩn thật + Luật 60 phút (150w/20p + 250w/40p)
+ * - Tab 4: Full Speaking 3 Parts thật + Luật thi thật -> CHỈ KHI TỚI TAB 4 MỚI HIỆN KHUNG CHỌN MỨC THI!
  */
 
 import { diagAccessQuota } from './diag-access-quota.js';
@@ -13,51 +16,161 @@ import { diagVideoGuides } from './diag-video-guides.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 
 const READING_FILES = [
-  '../reading/data-r/cam19-test1/cam19-test1-p1.json',
-  '../reading/data-r/cam19-test1/cam19-test1-p2.json',
-  '../reading/data-r/cam19-test1/cam19-test1-p3.json'
+  '../reading/data-r/cam21-test4/cam21-test4-p1.json',
+  '../reading/data-r/cam21-test4/cam21-test4-p2.json',
+  '../reading/data-r/cam21-test4/cam21-test4-p3.json'
 ];
 
 const LISTENING_FILES = [
-  '../listening/data-l/cam19-lis-test1/cam19-lis-test1-p1.json',
-  '../listening/data-l/cam19-lis-test1/cam19-lis-test1-p2.json',
-  '../listening/data-l/cam19-lis-test1/cam19-lis-test1-p3.json',
-  '../listening/data-l/cam19-lis-test1/cam19-lis-test1-p4.json'
+  '../listening/data-l/cam21-lis-test4/cam21-lis-test4-p1.json',
+  '../listening/data-l/cam21-lis-test4/cam21-lis-test4-p2.json',
+  '../listening/data-l/cam21-lis-test4/cam21-lis-test4-p3.json',
+  '../listening/data-l/cam21-lis-test4/cam21-lis-test4-p4.json'
 ];
 
 const QUICK_LISTEN_SAMPLES = [
   {
-    key: 'a1',
-    badge: 'Mức 1 · Cơ bản (A1 · 42 giây)',
+    key: 'b1',
+    shortLabel: 'Nấc 1 (A2–B1)',
+    badge: 'Nấc 1 · Chuẩn Test 1 (A2–B1 · 46s)',
     color: '#16A34A',
-    audioUrl: 'audio-diag/trial-l1.mp3',
-    desc: 'Giọng chậm, rõ chữ — tương đương mức đầu của Test 1 (Nền tảng).',
-    question: 'Trong đoạn nghe giới thiệu căn hộ, căn hộ của người nói nằm ở tầng mấy?',
-    options: ['A. Tầng 4 (the fourth floor)', 'B. Tầng trệt (the ground floor)', 'C. Tầng 3 (the third floor)'],
-    answer: 'A',
-    explain: 'Người nói mở đầu ngay bằng câu căn hộ của họ nằm ở tầng 4 ("on the fourth floor").'
+    audioUrl: 'audio-diag/trial-l1.mp3?v=20261229b',
+    durationLabel: '0:46',
+    desc: 'Trích đoạn hội thoại B1 (bắt đầu từ giữa câu đang nói dở — không có lời mở đầu). Đọc kỹ 2 câu tiếng Anh bên dưới rồi bấm nghe 1 lần duy nhất!',
+    instruction: 'Complete the notes below. Write NO MORE THAN TWO WORDS for each answer.',
+    type: 'gap',
+    questions: [
+      {
+        id: 'l1_q1',
+        num: 1,
+        before: 'Speaker A says eating',
+        after: 'helps numb the throat pain for a short time.',
+        answers: ['ice cream', 'ice-cream', 'icecream'],
+        displayAnswer: 'ice cream',
+        explain: 'Speaker A nói: "It helps when I eat <b>ice cream</b>. It numbs the pain, but only for a while."'
+      },
+      {
+        id: 'l1_q2',
+        num: 2,
+        before: 'Besides cold symptoms (runny nose, cough), Speaker B also had a',
+        after: 'and body aches.',
+        answers: ['headache'],
+        displayAnswer: 'headache',
+        explain: 'Speaker B liệt kê triệu chứng cảm cúm rồi nhấn thêm: "But also, I had a <b>headache</b>. My whole body ached..."'
+      }
+    ],
+    transcriptNote: '"...ning. No real surprise, as my girlfriend had been complaining... It helps when I eat <b>ice cream</b>... I had all the symptoms of a cold, you know, runny nose, cough... But also, I had a <b>headache</b>. My whole body ached..."'
   },
   {
-    key: 'cam_p1',
-    badge: 'Mức 2 · Thi thật IELTS Part 1 (40 giây)',
+    key: 'cam21_p1',
+    shortLabel: 'Nấc 2 (Cam 21 P1)',
+    badge: 'Nấc 2 · Chuẩn Test 2 (Cam 21 Part 1 · 50s)',
     color: '#0284C7',
-    audioUrl: 'audio-diag/trial-l2.mp3',
-    desc: 'Trích trực tiếp Cam 19 Test 1 Part 1 (Hinchingbrooke Country Park) — tốc độ hội thoại đời sống chuẩn phòng thi.',
-    question: 'Công viên Hinchingbrooke có tổng diện tích là bao nhiêu hecta (hectares)?',
-    options: ['A. 40 hecta', 'B. 69 hecta', 'C. 170 hecta'],
-    answer: 'B',
-    explain: 'Sally nói "Altogether the park covers 170 acres, that\'s 69 hectares." (Bẫy kinh điển: 170 là đơn vị mẫu Anh acres, còn đề hỏi hecta là 69!).'
+    audioUrl: 'audio-diag/trial-l2.mp3?v=20261229b',
+    durationLabel: '0:50',
+    desc: 'Trích trực tiếp Cambridge 21 Test 4 Part 1 (cắt giữa chừng đoạn khảo sát mua sắm — có bẫy "clothing shops" & đáp án tách giữa 2 người nói).',
+    instruction: 'Complete the form below. Write ONE WORD ONLY for each answer.',
+    type: 'gap',
+    questions: [
+      {
+        id: 'l2_q1',
+        num: 1,
+        before: 'Opinions about town centre: Thinks there are too many places selling',
+        after: '.',
+        answers: ['coffee'],
+        displayAnswer: 'coffee',
+        explain: 'Bẫy tách người nói: Người phỏng vấn hỏi "there are a lot of new <b>coffee</b> shops now..." và nam xác nhận "No, there are too many of them."'
+      },
+      {
+        id: 'l2_q2',
+        num: 2,
+        before: 'Would like more places in town to buy',
+        after: '.',
+        answers: ['books', 'book'],
+        displayAnswer: 'books',
+        explain: 'Bẫy gây nhiễu: Nam nhắc "we have enough <i>clothing</i> shops" (đã đủ rồi -> loại!), ngay sau đó nói "only one place that sells <b>books</b> at the moment."'
+      }
+    ],
+    transcriptNote: '"...service you get wherever you go... For example, there are a lot of new <b>coffee</b> shops now... No, there are too many of them... Well, I think we have enough clothing shops. But there\'s only one place that sells <b>books</b> at the moment..."'
   },
   {
-    key: 'cam_p3',
-    badge: 'Mức 3 · Thi thật IELTS Part 3 (47 giây)',
+    key: 'cam21_p3',
+    shortLabel: 'Nấc 3 (Cam 21 P3)',
+    badge: 'Nấc 3 · Chuẩn Test 3 (Cam 21 Part 3 · 68s)',
     color: '#D97706',
-    audioUrl: 'audio-diag/trial-l3.mp3',
-    desc: 'Trích trực tiếp Cam 19 Test 1 Part 3 (Marie & Colin) — thảo luận học thuật tốc độ nhanh giữa 2 sinh viên.',
-    question: 'Marie đang dùng nguyên liệu gì để làm thực phẩm thay thế trứng thuần chay?',
-    options: ['A. Bánh mì cũ (stale bread)', 'B. Đậu gà (chickpeas)', 'C. Đậu nành (soybeans)'],
-    answer: 'B',
-    explain: 'Marie nói "Yes. I\'m using chickpeas." (Còn "stale bread" là đồ án của Colin, dùng làm bẫy gây nhiễu!).'
+    audioUrl: 'audio-diag/trial-l3.mp3?v=20261229b',
+    durationLabel: '1:08',
+    desc: 'Trích trực tiếp Cambridge 21 Test 4 Part 3 (2 sinh viên Kiến trúc thảo luận nhanh — 100% bẫy paraphrase & tự bác bỏ ý nhau liên tục).',
+    instruction: 'Choose the correct letter, A, B, or C.',
+    type: 'mcq',
+    questions: [
+      {
+        id: 'l3_q1',
+        num: 1,
+        text: 'Which aspect of their presentation are Mia and Leo both concerned about?',
+        options: [
+          { key: 'A', text: 'A. meeting the deadline' },
+          { key: 'B', text: 'B. finding suitable examples' },
+          { key: 'C', text: 'C. including original ideas' }
+        ],
+        answer: 'B',
+        explain: 'Bẫy paraphrase: "referring to specific cases... need a lot of work" = <b>B. finding suitable examples</b>. Loại A vì hạn 6 tuần ("not too much of a rush"); loại C vì Leo bác bỏ ý tưởng sáng tạo mới ("I don\'t think so").'
+      },
+      {
+        id: 'l3_q2',
+        num: 2,
+        text: 'The students decide to focus their assignment on housing for',
+        options: [
+          { key: 'A', text: 'A. family groups.' },
+          { key: 'B', text: 'B. old people.' },
+          { key: 'C', text: 'C. single people.' }
+        ],
+        answer: 'A',
+        explain: 'Bẫy đổi ý liên tục: nhắc cả "one person" (C — người khác làm rồi) và "elderly" (B — nghe hay nhưng bị gạt), cuối cùng chốt "intergenerational living" (nhiều thế hệ sống chung) = <b>A. family groups</b>.'
+      }
+    ],
+    transcriptNote: '"...Are we meant to come up with creative new suggestions?... we\'ve got to support our points by <b>referring to specific cases</b>... How about housing for different generations living together?... your suggestion about <b>intergenerational living</b> might be more interesting – let\'s go with that..."'
+  },
+  {
+    key: 'cam21_p4',
+    shortLabel: 'Nấc 4 (Cam 21 P4)',
+    badge: 'Nấc 4 · Chuẩn Full Mock (Cam 21 Part 4 · 78s)',
+    color: '#6D28D9',
+    audioUrl: 'audio-diag/trial-l4.mp3?v=20261229b',
+    durationLabel: '1:18',
+    desc: 'Trích trực tiếp Cambridge 21 Test 4 Part 4 (Bài giảng Y khoa độc thoại liên tục 3 câu liền nhau — đúng độ "ngợp" của đề Full Mock 3 tiếng!).',
+    instruction: 'Complete the lecture notes below. Write ONE WORD ONLY for each answer.',
+    type: 'gap',
+    questions: [
+      {
+        id: 'l4_q1',
+        num: 1,
+        before: 'Patients reported an absence or low levels of',
+        after: '.',
+        answers: ['anxiety'],
+        displayAnswer: 'anxiety',
+        explain: '"no feelings of <b>anxiety</b> at any point, or those feelings were only slight" (absence = no feelings; low levels = slight).'
+      },
+      {
+        id: 'l4_q2',
+        num: 2,
+        before: 'Medical records confirmed that patients played music needed less',
+        after: 'than those who weren\'t.',
+        answers: ['medication'],
+        displayAnswer: 'medication',
+        explain: '"didn\'t need as much <b>medication</b> to ease their pain" (needed less = didn\'t need as much).'
+      },
+      {
+        id: 'l4_q3',
+        num: 3,
+        before: 'The best results were achieved when patients were played music while they were',
+        after: '.',
+        answers: ['awake'],
+        displayAnswer: 'awake',
+        explain: 'Bẫy Part 4: Loa nhắc "under general anaesthetic" trước để dụ, rồi mới lật "although the positive effects were greater when patients were <b>awake</b>."'
+      }
+    ],
+    transcriptNote: '"...or a combination. Some patients listened... either they had no feelings of <b>anxiety</b> at any point... didn\'t need as much <b>medication</b> to ease their pain... although the positive effects were greater when patients were <b>awake</b>..."'
   }
 ];
 
@@ -102,38 +215,95 @@ export class DiagTrialTour {
     this.listeningIdx = 0;
     this.readingCache = [null, null, null];
     this.listeningCache = [null, null, null, null];
-    this.quickListenResults = {}; // { a1: true/false, cam_p1: ..., cam_p3: ... }
-    this.activeQuickKey = 'cam_p1';
+
+    // Trạng thái bài nghe thử 4 nấc
+    this.activeQuickKey = 'b1';
+    this.quickAnswers = {};     // { l1_q1: 'ice cream', l3_q1: 'B', ... }
+    this.quickSubmitted = {};   // { b1: { correct: 2, total: 2 }, ... }
+    this.quickPlayState = {};   // { b1: 'idle' | 'playing' | 'finished' }
+    this._activeAudioEl = null;
   }
 
   async init() {
     diagAccessQuota.loadQuota().catch(() => {});
     diagVideoGuides.mountStepGuide('trialTourVideoMount', 'trial_4skills');
+    this.updateHeaderAndDecisionVisibility();
     await this.renderActiveTab();
+  }
+
+  updateHeaderAndDecisionVisibility() {
+    ['reading', 'listening', 'writing', 'speaking'].forEach(k => {
+      const btn = document.getElementById(`trialTab_${k}`);
+      if (!btn) return;
+      btn.classList.toggle('active', k === this.activeTab);
+      btn.classList.toggle('is-visited', this.visitedTabs.has(k) && k !== this.activeTab);
+    });
+
+    const pill = document.getElementById('trialProgressPill');
+    if (pill) {
+      const cnt = this.visitedTabs.size;
+      pill.textContent = cnt >= 4 ? '✅ Đã xem đủ 4/4 kỹ năng' : `👀 Đã xem: ${cnt}/4 kỹ năng`;
+      pill.classList.toggle('is-ready', cnt >= 4);
+    }
+
+    // CHỈ HIỆN KHUNG CHỌN MỨC THI KHI ĐANG Ở TAB 4 (SPEAKING)
+    const decisionBox = document.getElementById('trialDecisionSection');
+    if (decisionBox) {
+      const showDecision = this.activeTab === 'speaking';
+      decisionBox.style.display = showDecision ? 'block' : 'none';
+      if (showDecision) {
+        this.updateSkippedReminder();
+        this.updateDecisionSummary();
+      }
+    }
+  }
+
+  updateSkippedReminder() {
+    const box = document.getElementById('trialSkippedReminder');
+    if (!box) return;
+    const labelMap = {
+      reading: '1. Reading',
+      listening: '2. Listening',
+      writing: '3. Writing'
+    };
+    const missed = ['reading', 'listening', 'writing'].filter(k => !this.visitedTabs.has(k));
+    if (missed.length === 0) {
+      box.style.display = 'none';
+      return;
+    }
+    const links = missed.map(k =>
+      `<button type="button" onclick="window.diagTrialTour.switchTab('${k}')" style="background:#FFF; border:1.5px solid #D97706; color:#92400E; border-radius:8px; padding:3px 9px; font-weight:900; font-size:12px; cursor:pointer; margin-left:6px;">Xem nhanh ${labelMap[k]}</button>`
+    ).join('');
+    box.style.display = 'block';
+    box.innerHTML = `💡 Nhắc nhỏ: Em chưa xem qua ${missed.map(k => `<b>${labelMap[k]}</b>`).join(', ')} — nên lướt qua 30 giây để ước lượng chính xác hơn nhé! ${links}`;
   }
 
   async switchTab(tabKey) {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    this.stopQuickAudio();
     this.activeTab = tabKey;
     this.visitedTabs.add(tabKey);
-    ['reading', 'listening', 'writing', 'speaking'].forEach(k => {
-      const btn = document.getElementById(`trialTab_${k}`);
-      if (!btn) return;
-      btn.classList.toggle('active', k === tabKey);
-      btn.classList.toggle('is-visited', this.visitedTabs.has(k) && k !== tabKey);
-    });
+    this.updateHeaderAndDecisionVisibility();
     await this.renderActiveTab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   scrollToDecision() {
+    if (this.activeTab !== 'speaking') {
+      this.switchTab('speaking').then(() => {
+        setTimeout(() => {
+          document.getElementById('trialDecisionSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      });
+      return;
+    }
     document.getElementById('trialDecisionSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async loadReadingPassage(idx) {
     if (this.readingCache[idx]) return this.readingCache[idx];
     const res = await fetch(`${READING_FILES[idx]}?t=${Date.now()}`);
-    if (!res.ok) throw new Error('Không tải được bài đọc mẫu');
+    if (!res.ok) throw new Error('Không tải được bài đọc mẫu Cam 21 Test 4');
     const data = await res.json();
     this.readingCache[idx] = data;
     return data;
@@ -142,7 +312,7 @@ export class DiagTrialTour {
   async loadListeningPart(idx) {
     if (this.listeningCache[idx]) return this.listeningCache[idx];
     const res = await fetch(`${LISTENING_FILES[idx]}?t=${Date.now()}`);
-    if (!res.ok) throw new Error('Không tải được bài nghe mẫu');
+    if (!res.ok) throw new Error('Không tải được bài nghe mẫu Cam 21 Test 4');
     const data = await res.json();
     this.listeningCache[idx] = data;
     return data;
@@ -189,14 +359,15 @@ export class DiagTrialTour {
         bodyHtml += (g.questionIds || []).map(qid => {
           const q = qMap[qid] || {};
           const num = q.num || qid.replace('q', '');
-          const optsHtml = Array.isArray(q.options) && q.options.length > 0
-            ? `<div style="margin-top:5px; color:#475569; font-size:12.5px; display:flex; flex-direction:column; gap:3px;">${q.options.map(o => `<span>• ${o}</span>`).join('')}</div>`
+          const optsList = Array.isArray(q.options) ? q.options.filter(Boolean) : [];
+          const optsHtml = optsList.length > 0
+            ? `<div style="margin-top:5px; color:#475569; font-size:12.5px; display:flex; flex-direction:column; gap:3px;">${optsList.map(o => `<span>• ${o}</span>`).join('')}</div>`
             : '';
           const typeTag = (g.type || '').includes('tfng') ? '<span style="font-size:11px; color:#0284C7; font-weight:800;"> [TRUE / FALSE / NOT GIVEN]</span>'
             : ((g.type || '').includes('ynng') ? '<span style="font-size:11px; color:#7C3AED; font-weight:800;"> [YES / NO / NOT GIVEN]</span>' : '');
           return `
             <div class="preview-q-card">
-              <b>Câu ${num}.</b> ${q.text || q.q || (isListening ? '(Điền đáp án / Chọn chữ cái tương ứng trên bản đồ)' : '(Nối thông tin / Chọn phương án đúng)')}${typeTag}
+              <b>Câu ${num}.</b> ${q.text || q.q || (isListening ? '(Điền đáp án / Chọn phương án đúng)' : '(Nối thông tin / Chọn phương án đúng)')}${typeTag}
               ${optsHtml}
             </div>
           `;
@@ -229,10 +400,10 @@ export class DiagTrialTour {
   }
 
   // =========================================================================
-  // TAB 1: FULL READING (3 PASSAGES · 40 CÂU THẬT CAM 19 TEST 1)
+  // TAB 1: FULL READING (3 PASSAGES · 40 CÂU THẬT CAM 21 TEST 4)
   // =========================================================================
   async renderReadingTab(mount) {
-    mount.innerHTML = `<div class="trial-card" style="text-align:center; padding:34px; font-weight:800;">⏳ Đang nạp Passage ${this.readingIdx + 1}/3...</div>`;
+    mount.innerHTML = `<div class="trial-card" style="text-align:center; padding:34px; font-weight:800;">⏳ Đang nạp Passage ${this.readingIdx + 1}/3 (Cambridge 21 Test 4)...</div>`;
     let pData;
     try {
       pData = await this.loadReadingPassage(this.readingIdx);
@@ -251,7 +422,7 @@ export class DiagTrialTour {
     mount.innerHTML = `
       <div class="trial-card">
         <div class="rule-banner">
-          <h3>📖 LUẬT THI THẬT — IELTS ACADEMIC READING (60 PHÚT · 40 CÂU HỎI)</h3>
+          <h3>📖 LUẬT THI THẬT — IELTS ACADEMIC READING (60 PHÚT · 40 CÂU HỎI · CAMBRIDGE 21)</h3>
           <div class="rule-grid">
             <div class="rule-chip">⏱️ <b>Áp lực thời gian:</b> Đọc hết <b>cả 3 bài dài (~2.500 từ)</b> và trả lời 40 câu trong đúng <b>60 phút</b> (chưa tới 1,5 phút/câu).</div>
             <div class="rule-chip">🚫 <b>Không từ điển · Không thêm giờ:</b> Hết 60 phút hệ thống tự thu bài. Độ khó tăng mạnh từ Passage 1 ➔ Passage 3.</div>
@@ -272,7 +443,7 @@ export class DiagTrialTour {
 
         <div class="split-exam-view">
           <div class="exam-pane">
-            <div style="font-size:11.5px; font-weight:900; color:#8B1518; margin-bottom:8px;">📄 BÀI ĐỌC THẬT (${pData.title || `Passage ${this.readingIdx + 1}`})</div>
+            <div style="font-size:11.5px; font-weight:900; color:#8B1518; margin-bottom:8px;">📄 BÀI ĐỌC THẬT CAM 21 (${pData.title || `Passage ${this.readingIdx + 1}`})</div>
             ${pData.passageHtml || ''}
           </div>
           <div class="exam-pane">
@@ -282,6 +453,12 @@ export class DiagTrialTour {
             </div>
             ${qHtml}
           </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+          <button type="button" onclick="window.diagTrialTour.switchTab('listening')" class="btn-3d btn-3d-blue" style="padding:11px 22px;">
+            Xong Reading ➔ Xem tiếp 2. Listening &rarr;
+          </button>
         </div>
       </div>
     `;
@@ -293,10 +470,10 @@ export class DiagTrialTour {
   }
 
   // =========================================================================
-  // TAB 2: FULL LISTENING (4 PARTS · 40 CÂU THẬT + LÀM THỬ NHANH 40 GIÂY)
+  // TAB 2: FULL LISTENING (4 PARTS · 40 CÂU THẬT CAM 21 + NGHE THỬ 4 NẤC)
   // =========================================================================
   async renderListeningTab(mount) {
-    mount.innerHTML = `<div class="trial-card" style="text-align:center; padding:34px; font-weight:800;">⏳ Đang nạp Listening Part ${this.listeningIdx + 1}/4...</div>`;
+    mount.innerHTML = `<div class="trial-card" style="text-align:center; padding:34px; font-weight:800;">⏳ Đang nạp Listening Part ${this.listeningIdx + 1}/4 (Cambridge 21 Test 4)...</div>`;
     let lData;
     try {
       lData = await this.loadListeningPart(this.listeningIdx);
@@ -308,34 +485,34 @@ export class DiagTrialTour {
     const qHtml = this.renderQuestionGroupsReadonly(lData, true);
     const lLabels = [
       'Part 1 (Câu 1–10 · Hội thoại đời sống)',
-      'Part 2 (Câu 11–20 · Bản đồ & Giới thiệu)',
+      'Part 2 (Câu 11–20 · Thông báo & Nối ý)',
       'Part 3 (Câu 21–30 · Thảo luận học thuật)',
       'Part 4 (Câu 31–40 · Bài giảng đại học)'
     ];
-    const doneKeys = Object.keys(this.quickListenResults);
+    const doneKeys = Object.keys(this.quickSubmitted);
 
     mount.innerHTML = `
       <div class="trial-card">
         <div class="rule-banner" style="background:#F0F9FF; border-color:#7DD3FC; border-left-color:#0284C7;">
-          <h3>🎧 LUẬT THI THẬT — IELTS LISTENING (~30 PHÚT · 40 CÂU · NGHE DUY NHẤT 1 LẦN)</h3>
+          <h3>🎧 LUẬT THI THẬT — IELTS LISTENING (~30 PHÚT · 40 CÂU · NGHE DUY NHẤT 1 LẦN · CAMBRIDGE 21)</h3>
           <div class="rule-grid">
             <div class="rule-chip">🔊 <b>Chỉ nghe ĐÚNG 1 LẦN:</b> Audio chạy liên tục qua cả 4 Parts (~30 phút), <b>không dừng, không tua lại</b>. Lỡ mất câu nào phải bỏ qua bám câu kế ngay.</div>
-            <div class="rule-chip">📈 <b>4 nấc độ khó:</b> Part 1 (đặt lịch/số/tên riêng) ➔ Part 2 (chỉ đường bản đồ) ➔ Part 3 (2–3 người tranh luận đổi ý liên tục) ➔ Part 4 (bài giảng học thuật độc thoại).</div>
-            <div class="rule-chip">✍️ <b>Chính tả & Số từ:</b> Ghi sai chính tả hoặc thừa chữ (VD đề ghi ONE WORD ONLY mà viết 2 chữ) là mất sạch điểm câu đó.</div>
+            <div class="rule-chip">📈 <b>4 nấc độ khó tăng vọt:</b> Part 1 (điền từ đời sống) ➔ Part 2 (độc thoại/bẫy thông tin) ➔ Part 3 (tranh luận học thuật đổi ý liên tục) ➔ Part 4 (bài giảng đại học).</div>
+            <div class="rule-chip">✍️ <b>Chính tả & Số từ:</b> Tự gõ tiếng Anh — sai 1 chữ cái hoặc thừa số từ quy định (VD: <i>ONE WORD ONLY</i>) là mất sạch điểm câu đó.</div>
           </div>
         </div>
 
-        <!-- THANH KÊU GỌI LÀM THỬ NHANH 1 CÂU NGHE THỰC TẾ -->
+        <!-- THANH KÊU GỌI LÀM THỬ 4 NẤC NGHE THỰC CHIẾN (1 LẦN NGHE · KHÔNG TUA) -->
         <div style="background:linear-gradient(135deg, #FFF7ED, #FFEDD5); border:2.5px solid #FB923C; border-radius:16px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
-            <b style="font-size:15px; color:#9A3412;">⚡ Làm thử nhanh 1 câu Nghe thực tế (đoạn cắt riêng 40 giây — phát tức thì!)</b>
-            <div style="font-size:12.5px; color:#7C2D12; font-weight:700; margin-top:2px;">
-              Bấm nút bên phải để nghe thử trực tiếp tốc độ <b>Mức A1</b>, <b>Part 1 Cambridge thật</b> hoặc <b>Part 3 Cambridge thật</b> và chấm ngay tại chỗ!
-              ${doneKeys.length > 0 ? ` <span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px;">✓ Đã thử ${doneKeys.length}/3 mức</span>` : ''}
+            <b style="font-size:15px; color:#9A3412;">⚡ Nghe thử thực chiến 4 nấc (đúng chuẩn 1 lần nghe · không tua · cắt giữa chừng câu!)</b>
+            <div style="font-size:12.5px; color:#7C2D12; font-weight:700; margin-top:3px;">
+              Thử tai trực tiếp từ <b>Nấc 1 (A2–B1)</b> ➔ <b>Nấc 2 (Cam 21 Part 1)</b> ➔ <b>Nấc 3 (Cam 21 Part 3)</b> ➔ <b>Nấc 4 (Cam 21 Part 4 Lecture)</b> với câu hỏi tiếng Anh thật!
+              ${doneKeys.length > 0 ? ` <span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px;">✓ Đã thử ${doneKeys.length}/4 nấc</span>` : ''}
             </div>
           </div>
-          <button type="button" onclick="window.diagTrialTour.openQuickListenModal('cam_p1')" class="btn-3d btn-3d-red" style="background:#EA580C; border-bottom-color:#9A3412; padding:11px 20px;">
-            ▶ LÀM THỬ 1 CÂU NGHE NGAY (40s) &rarr;
+          <button type="button" onclick="window.diagTrialTour.openQuickListenModal('b1')" class="btn-3d btn-3d-red" style="background:#EA580C; border-bottom-color:#9A3412; padding:11px 20px;">
+            ▶ NGHE THỬ 4 NẤC THỰC CHIẾN &rarr;
           </button>
         </div>
 
@@ -352,10 +529,16 @@ export class DiagTrialTour {
 
         <div class="exam-pane" style="max-height:62vh;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; padding-bottom:8px; border-bottom:1.5px dashed #CBD5E1;">
-            <b style="font-size:14px; color:#0369A1;">📋 ĐỀ NGHE THẬT: ${lData.title || `Part ${this.listeningIdx + 1}`}</b>
+            <b style="font-size:14px; color:#0369A1;">📋 ĐỀ NGHE THẬT CAM 21: ${lData.title || `Part ${this.listeningIdx + 1}`}</b>
             <span style="font-size:11.5px; font-weight:800; color:#64748B;">(Đây là toàn bộ câu hỏi em phải vừa đọc vừa nghe trong phòng thi)</span>
           </div>
           ${qHtml}
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+          <button type="button" onclick="window.diagTrialTour.switchTab('writing')" class="btn-3d btn-3d-blue" style="padding:11px 22px;">
+            Xong Listening ➔ Xem tiếp 3. Writing &rarr;
+          </button>
         </div>
       </div>
     `;
@@ -366,7 +549,21 @@ export class DiagTrialTour {
     this.renderActiveTab();
   }
 
-  openQuickListenModal(sampleKey = 'cam_p1') {
+  // =========================================================================
+  // MODAL NGHE THỬ 4 NẤC (1 LẦN NGHE KHÔNG TUA · CÂU HỎI TIẾNG ANH THẬT)
+  // =========================================================================
+  stopQuickAudio() {
+    if (this._activeAudioEl) {
+      try { this._activeAudioEl.pause(); } catch (e) {}
+      this._activeAudioEl = null;
+    }
+    const replayEl = document.getElementById('quickReplayAudioEl');
+    if (replayEl) {
+      try { replayEl.pause(); } catch (e) {}
+    }
+  }
+
+  openQuickListenModal(sampleKey = 'b1') {
     this.activeQuickKey = sampleKey;
     const modal = document.getElementById('trialQuickListenModal');
     if (!modal) return;
@@ -375,92 +572,279 @@ export class DiagTrialTour {
   }
 
   closeQuickListenModal() {
-    const aud = document.getElementById('quickTrialAudioEl');
-    if (aud) aud.pause();
+    this.stopQuickAudio();
     const modal = document.getElementById('trialQuickListenModal');
     if (modal) modal.style.display = 'none';
     this.updateDecisionSummary();
     if (this.activeTab === 'listening') this.renderActiveTab();
   }
 
-  renderQuickListenModalBody() {
-    const modal = document.getElementById('trialQuickListenModal');
-    if (!modal) return;
-    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === this.activeQuickKey) || QUICK_LISTEN_SAMPLES[1];
-
-    const tabsHtml = QUICK_LISTEN_SAMPLES.map(s => {
-      const active = s.key === item.key;
-      const doneState = this.quickListenResults[s.key];
-      const mark = doneState === true ? ' ✓' : (doneState === false ? ' ✗' : '');
-      return `
-        <button type="button" onclick="window.diagTrialTour.switchQuickListenSample('${s.key}')" style="flex:1; min-width:170px; padding:9px 12px; border-radius:12px; border:2px solid ${active ? s.color : 'var(--diag-border)'}; background:${active ? '#EFF6FF' : 'var(--diag-surface)'}; color:${active ? s.color : 'var(--diag-text)'}; font-family:inherit; font-size:12px; font-weight:900; cursor:pointer;">
-          ${s.badge}${mark}
-        </button>
-      `;
-    }).join('');
-
-    modal.innerHTML = `
-      <div class="boost-modal-shell" style="max-width:740px; max-height:90vh;">
-        <div style="padding:15px 20px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size:11px; font-weight:900; opacity:0.9;">🎧 LÀM THỬ NHANH CÂU NGHE THỰC TẾ (40 GIÂY)</div>
-            <h3 style="margin:2px 0 0 0; font-size:17px; font-weight:900;">Tự đo phản xạ tai qua 3 tốc độ: A1 · Part 1 · Part 3</h3>
-          </div>
-          <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
-        </div>
-
-        <div style="padding:18px 22px; overflow-y:auto;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">${tabsHtml}</div>
-
-          <div style="background:var(--diag-subsurface); border:2px solid ${item.color}; border-radius:14px; padding:14px 16px; margin-bottom:14px;">
-            <div style="font-size:12.5px; font-weight:800; color:${item.color}; margin-bottom:8px;">${item.desc}</div>
-            <audio id="quickTrialAudioEl" controls preload="auto" src="${item.audioUrl}" style="width:100%; height:40px;"></audio>
-            <div style="font-size:11.5px; color:var(--diag-muted); font-weight:700; margin-top:6px;">💡 Mẹo: Hãy đọc câu hỏi bên dưới trước rồi bấm nút ▶ Play ở trên để nghe 1 lần duy nhất như thi thật!</div>
-          </div>
-
-          <div style="background:var(--diag-surface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px 16px; margin-bottom:14px;">
-            <div style="font-size:14.5px; font-weight:900; margin-bottom:10px; color:var(--diag-text);">❓ ${item.question}</div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              ${item.options.map(opt => {
-                const letter = opt.charAt(0);
-                return `
-                  <button type="button" onclick="window.diagTrialTour.checkQuickListen('${item.key}', '${letter}')" class="btn-3d btn-3d-white" style="justify-content:flex-start; text-transform:none; font-size:13.5px; padding:10px 14px;">
-                    ${opt}
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <div id="quickListenFeedbackBox" style="margin-top:12px;"></div>
-          </div>
-
-          <div style="display:flex; justify-content:flex-end;">
-            <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" class="btn-3d btn-3d-blue" style="padding:9px 18px; font-size:13px;">
-              Xong, quay lại xem đề &rarr;
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
   switchQuickListenSample(key) {
-    const aud = document.getElementById('quickTrialAudioEl');
-    if (aud) aud.pause();
+    this.stopQuickAudio();
     this.activeQuickKey = key;
     this.renderQuickListenModalBody();
   }
 
-  checkQuickListen(key, chosen) {
-    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === key);
-    const fb = document.getElementById('quickListenFeedbackBox');
-    if (!item || !fb) return;
-    const isRight = chosen.toUpperCase() === item.answer.toUpperCase();
-    this.quickListenResults[key] = isRight;
+  formatSec(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
 
-    fb.innerHTML = `
-      <div style="background:${isRight ? '#DCFCE7' : '#FEE2E2'}; border:1.5px solid ${isRight ? '#86EFAC' : '#FCA5A5'}; color:${isRight ? '#166534' : '#991B1B'}; border-radius:12px; padding:11px 14px; font-size:13px; font-weight:700; line-height:1.55;">
-        <b>${isRight ? '✅ CHÍNH XÁC!' : `❌ CHƯA ĐÚNG (Đáp án là ${item.answer})`}</b><br>
-        💡 ${item.explain}
+  startOneShotPlay(key) {
+    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === key);
+    if (!item) return;
+    if (this.quickPlayState[key] === 'playing' || this.quickPlayState[key] === 'finished') return;
+
+    this.stopQuickAudio();
+    const aud = new Audio(item.audioUrl);
+    aud.preload = 'auto';
+    this._activeAudioEl = aud;
+    this.quickPlayState[key] = 'playing';
+
+    const btn = document.getElementById('btnOneShotPlay');
+    const fill = document.getElementById('oneShotProgressFill');
+    const timeLbl = document.getElementById('oneShotTimeLabel');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '🔊 ĐANG PHÁT... (NGHE 1 LẦN · KHÔNG DỪNG / KHÔNG TUA)';
+      btn.style.background = '#EA580C';
+    }
+
+    aud.ontimeupdate = () => {
+      if (this.activeQuickKey !== key) return;
+      const dur = aud.duration || 1;
+      const pct = Math.min(100, (aud.currentTime / dur) * 100);
+      if (fill) fill.style.width = `${pct}%`;
+      if (timeLbl) timeLbl.textContent = `${this.formatSec(aud.currentTime)} / ${this.formatSec(dur)}`;
+    };
+
+    aud.onended = () => {
+      this.quickPlayState[key] = 'finished';
+      if (this.activeQuickKey !== key) return;
+      if (fill) fill.style.width = '100%';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '✓ ĐÃ PHÁT XONG 1 LẦN — BẤM "NỘP & CHẤM" ĐỂ XEM ĐÁP ÁN & NGHE LẠI';
+        btn.style.background = '#475569';
+      }
+    };
+
+    aud.onerror = () => {
+      this.quickPlayState[key] = 'idle';
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '▶ THỬ PHÁT LẠI AUDIO';
+      }
+      showToast('⚠️ Không tải được audio mẫu, em bấm thử lại nhé!');
+    };
+
+    aud.play().catch(() => {
+      this.quickPlayState[key] = 'idle';
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  onGapInput(qId, val) {
+    this.quickAnswers[qId] = val;
+  }
+
+  onMcqSelect(qId, optKey) {
+    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === this.activeQuickKey);
+    if (!item || this.quickSubmitted[item.key]) return;
+    this.quickAnswers[qId] = optKey;
+    // Update selected visuals without resetting playing audio!
+    document.querySelectorAll(`[data-mcq-qid="${qId}"]`).forEach(el => {
+      el.classList.toggle('is-selected', el.getAttribute('data-mcq-opt') === optKey);
+    });
+  }
+
+  submitQuickLevel(key) {
+    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === key);
+    if (!item) return;
+    this.stopQuickAudio();
+
+    let correct = 0;
+    const details = {};
+    item.questions.forEach(q => {
+      const raw = String(this.quickAnswers[q.id] || '').trim();
+      let isOk = false;
+      if (item.type === 'gap') {
+        const norm = raw.toLowerCase().replace(/[.,!?;:"'()]/g, '').replace(/\s+/g, ' ');
+        isOk = (q.answers || []).some(a => a.toLowerCase() === norm);
+      } else {
+        isOk = raw.toUpperCase() === String(q.answer).toUpperCase();
+      }
+      if (isOk) correct++;
+      details[q.id] = { raw, isOk };
+    });
+
+    this.quickSubmitted[key] = { correct, total: item.questions.length, details };
+    this.quickPlayState[key] = 'finished';
+    this.renderQuickListenModalBody();
+  }
+
+  renderQuickListenModalBody() {
+    const modal = document.getElementById('trialQuickListenModal');
+    if (!modal) return;
+    const item = QUICK_LISTEN_SAMPLES.find(s => s.key === this.activeQuickKey) || QUICK_LISTEN_SAMPLES[0];
+    const submitted = this.quickSubmitted[item.key] || null;
+    const playState = this.quickPlayState[item.key] || 'idle';
+
+    const tabsHtml = QUICK_LISTEN_SAMPLES.map(s => {
+      const active = s.key === item.key;
+      const res = this.quickSubmitted[s.key];
+      const badgeMark = res ? ` (${res.correct}/${res.total})` : '';
+      return `
+        <button type="button" onclick="window.diagTrialTour.switchQuickListenSample('${s.key}')" style="flex:1; min-width:145px; padding:9px 10px; border-radius:12px; border:2px solid ${active ? s.color : 'var(--diag-border)'}; background:${active ? '#EFF6FF' : 'var(--diag-surface)'}; color:${active ? s.color : 'var(--diag-text)'}; font-family:inherit; font-size:12px; font-weight:900; cursor:pointer; text-align:center;">
+          ${s.shortLabel}${badgeMark}
+        </button>
+      `;
+    }).join('');
+
+    // Audio box: Trước khi nộp -> nút One-shot 1 lần không tua; Sau khi nộp -> mở full audio controls để nghe lại đối chiếu!
+    let audioBoxHtml = '';
+    if (!submitted) {
+      const btnLabel = playState === 'finished'
+        ? '✓ ĐÃ PHÁT XONG 1 LẦN — BẤM "NỘP & CHẤM" BÊN DƯỚI ĐỂ XEM ĐÁP ÁN'
+        : '▶ BẮT ĐẦU NGHE 1 LẦN DUY NHẤT (KHÔNG TUA · ' + item.durationLabel + ')';
+      const btnDisabled = playState === 'finished' ? 'disabled' : '';
+      const btnBg = playState === 'finished' ? '#475569' : item.color;
+      audioBoxHtml = `
+        <div style="background:var(--diag-subsurface); border:2px solid ${item.color}; border-radius:14px; padding:14px 16px; margin-bottom:14px;">
+          <div style="font-size:12.5px; font-weight:800; color:${item.color}; margin-bottom:8px;">${item.badge}</div>
+          <div style="font-size:12.5px; color:var(--diag-text); font-weight:600; margin-bottom:10px; line-height:1.5;">${item.desc}</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <button type="button" id="btnOneShotPlay" ${btnDisabled} onclick="window.diagTrialTour.startOneShotPlay('${item.key}')" class="btn-3d" style="background:${btnBg}; color:#FFF; border-bottom:4px solid rgba(0,0,0,0.25); flex:1; min-width:240px;">
+              ${btnLabel}
+            </button>
+            <span id="oneShotTimeLabel" style="font-size:13px; font-weight:900; color:#334155; font-variant-numeric:tabular-nums;">0:00 / ${item.durationLabel}</span>
+          </div>
+          <div class="oneshot-track"><div id="oneShotProgressFill" class="oneshot-fill" style="width:${playState === 'finished' ? '100%' : '0%'};"></div></div>
+          <div style="font-size:11.5px; color:#64748B; font-weight:700; margin-top:7px;">
+            ⚠️ <b>Lưu ý giống phòng thi:</b> Audio cắt ngay giữa câu đang nói dở (không có câu mở đầu) và chỉ chạy đúng 1 lượt — hãy đọc lướt các câu hỏi bên dưới trước khi bấm ▶!
+          </div>
+        </div>
+      `;
+    } else {
+      audioBoxHtml = `
+        <div style="background:#F0FDF4; border:2px solid #86EFAC; border-radius:14px; padding:13px 16px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <b style="font-size:14px; color:#166534;">📊 Kết quả ${item.shortLabel}: ${submitted.correct}/${submitted.total} câu đúng</b>
+            <span style="font-size:11.5px; font-weight:800; color:#15803D;">🔓 Đã mở thanh tua để em nghe lại đối chiếu!</span>
+          </div>
+          <audio id="quickReplayAudioEl" controls preload="auto" src="${item.audioUrl}" style="width:100%; height:38px;"></audio>
+          <div style="margin-top:8px; font-size:12px; color:#334155; background:#FFFFFF; border:1px solid #BBF7D0; border-radius:9px; padding:8px 11px; line-height:1.55;">
+            <b>📝 Trích đoạn Transcript chính:</b> ${item.transcriptNote}
+          </div>
+        </div>
+      `;
+    }
+
+    // Questions block (100% English)
+    let questionsHtml = '';
+    if (item.type === 'gap') {
+      questionsHtml = item.questions.map(q => {
+        const val = this.quickAnswers[q.id] || '';
+        const det = submitted ? submitted.details[q.id] : null;
+        const cls = det ? (det.isOk ? 'is-correct' : 'is-wrong') : '';
+        const fbHtml = det ? `
+          <div style="margin-top:7px; font-size:12.5px; font-weight:700; color:${det.isOk ? '#166534' : '#991B1B'}; background:${det.isOk ? '#DCFCE7' : '#FEE2E2'}; padding:7px 11px; border-radius:9px; line-height:1.5;">
+            ${det.isOk ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án chuẩn: <b>${q.displayAnswer}</b>`}<br>
+            💡 ${q.explain}
+          </div>
+        ` : '';
+        return `
+          <div class="preview-q-card" style="padding:13px 15px;">
+            <div style="font-size:14px; font-weight:700; line-height:2.1; color:var(--diag-text);">
+              <b>Q${q.num}.</b> ${q.before}
+              <input type="text" class="trial-gap-input ${cls}" value="${val.replace(/"/g, '&quot;')}" ${submitted ? 'disabled' : ''} placeholder="Gõ từ tiếng Anh..." autocomplete="off" spellcheck="false" oninput="window.diagTrialTour.onGapInput('${q.id}', this.value)">
+              ${q.after}
+            </div>
+            ${fbHtml}
+          </div>
+        `;
+      }).join('');
+    } else {
+      questionsHtml = item.questions.map(q => {
+        const chosen = this.quickAnswers[q.id] || '';
+        const det = submitted ? submitted.details[q.id] : null;
+        const optsHtml = q.options.map(o => {
+          let cls = '';
+          if (det) {
+            if (o.key === q.answer) cls = 'is-correct';
+            else if (o.key === chosen && !det.isOk) cls = 'is-wrong';
+          } else if (chosen === o.key) {
+            cls = 'is-selected';
+          }
+          return `
+            <div class="trial-mcq-opt ${cls}" data-mcq-qid="${q.id}" data-mcq-opt="${o.key}" onclick="window.diagTrialTour.onMcqSelect('${q.id}', '${o.key}')">
+              <span>${o.text}</span>
+            </div>
+          `;
+        }).join('');
+        const fbHtml = det ? `
+          <div style="margin-top:8px; font-size:12.5px; font-weight:700; color:${det.isOk ? '#166534' : '#991B1B'}; background:${det.isOk ? '#DCFCE7' : '#FEE2E2'}; padding:7px 11px; border-radius:9px; line-height:1.5;">
+            ${det.isOk ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án là <b>${q.answer}</b>`}<br>
+            💡 ${q.explain}
+          </div>
+        ` : '';
+        return `
+          <div class="preview-q-card" style="padding:13px 15px;">
+            <div style="font-size:14px; font-weight:900; margin-bottom:9px; color:var(--diag-text);">Q${q.num}. ${q.text}</div>
+            <div style="display:flex; flex-direction:column; gap:7px;">${optsHtml}</div>
+            ${fbHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Next level button helper
+    const idx = QUICK_LISTEN_SAMPLES.findIndex(s => s.key === item.key);
+    const nextSample = QUICK_LISTEN_SAMPLES[idx + 1] || null;
+
+    modal.innerHTML = `
+      <div class="boost-modal-shell" style="max-width:790px; max-height:92vh;">
+        <div style="padding:14px 20px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; font-weight:900; opacity:0.9;">🎧 THỬ TAI THỰC CHIẾN 4 NẤC (A2–B1 ➔ CAMBRIDGE 21 TEST 4)</div>
+            <h3 style="margin:2px 0 0 0; font-size:17px; font-weight:900;">Tự đo sức nghe qua 4 nấc — 100% câu hỏi tiếng Anh thật</h3>
+          </div>
+          <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="padding:16px 20px; overflow-y:auto;">
+          <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;">${tabsHtml}</div>
+
+          ${audioBoxHtml}
+
+          <div style="background:var(--diag-surface); border:1.5px solid var(--diag-border); border-radius:14px; padding:14px 16px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:900; color:#8B1518; text-transform:uppercase; margin-bottom:10px;">
+              📋 ${item.instruction}
+            </div>
+            ${questionsHtml}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" class="btn-3d btn-3d-white" style="padding:9px 16px; font-size:12.5px;">
+              Đóng, quay lại xem đề
+            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${!submitted ? `
+                <button type="button" onclick="window.diagTrialTour.submitQuickLevel('${item.key}')" class="btn-3d btn-3d-green" style="padding:10px 20px; font-size:13px;">
+                  ✓ Nộp & Chấm ${item.shortLabel}
+                </button>
+              ` : (nextSample ? `
+                <button type="button" onclick="window.diagTrialTour.switchQuickListenSample('${nextSample.key}')" class="btn-3d btn-3d-blue" style="padding:10px 20px; font-size:13px;">
+                  Thử tiếp ${nextSample.shortLabel} &rarr;
+                </button>
+              ` : `
+                <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" class="btn-3d btn-3d-purple" style="padding:10px 20px; font-size:13px;">
+                  ✓ Hoàn thành cả 4 nấc — Xem tiếp đề &rarr;
+                </button>
+              `)}
+            </div>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -468,11 +852,14 @@ export class DiagTrialTour {
   updateDecisionSummary() {
     const line = document.getElementById('trialListeningSummaryLine');
     if (!line) return;
-    const entries = Object.entries(this.quickListenResults);
-    if (entries.length === 0) return;
-    const labels = { a1: 'Mức A1', cam_p1: 'Part 1 Cam', cam_p3: 'Part 3 Cam' };
-    const summary = entries.map(([k, ok]) => `${labels[k] || k}: ${ok ? '✅ Đúng' : '❌ Chưa bắt kịp'}`).join(' • ');
-    line.innerHTML = `🎧 Kết quả nghe thử vừa rồi của em: <b>${summary}</b> — dựa vào đây và cảm nhận đề Reading/Writing/Speaking vừa xem để chọn đúng 1 bài bên dưới nhé!`;
+    const done = QUICK_LISTEN_SAMPLES.filter(s => this.quickSubmitted[s.key]);
+    if (done.length === 0) return;
+    const summary = done.map(s => {
+      const r = this.quickSubmitted[s.key];
+      const icon = r.correct === r.total ? '✅' : (r.correct > 0 ? '🟡' : '❌');
+      return `${s.shortLabel}: ${icon} <b>${r.correct}/${r.total}</b>`;
+    }).join(' • ');
+    line.innerHTML = `🎧 Kết quả nghe thử thực chiến vừa rồi của em: ${summary} — dựa vào đây và cảm nhận đề Reading/Writing/Speaking vừa xem để chốt đúng 1 bài bên dưới nhé!`;
   }
 
   // =========================================================================
@@ -525,8 +912,8 @@ export class DiagTrialTour {
             </div>
 
             <div style="display:flex; justify-content:flex-end; margin-top:16px;">
-              <button type="button" onclick="window.diagTrialTour.switchTab('speaking')" class="btn-3d btn-3d-blue" style="padding:10px 18px;">
-                Xem tiếp 4. Speaking &rarr;
+              <button type="button" onclick="window.diagTrialTour.switchTab('speaking')" class="btn-3d btn-3d-blue" style="padding:11px 22px;">
+                Xong Writing ➔ Xem kỹ năng cuối: 4. Speaking &rarr;
               </button>
             </div>
           </div>
@@ -600,7 +987,7 @@ export class DiagTrialTour {
 
         <div style="display:flex; justify-content:center;">
           <button type="button" onclick="window.diagTrialTour.scrollToDecision()" class="btn-3d btn-3d-red" style="padding:13px 28px; font-size:14.5px;">
-            🎯 Em đã xem hết 4 kỹ năng! Chọn mức thi phù hợp ngay bên dưới ↓
+            🎯 Xem xong Speaking rồi! Kéo xuống chọn mức thi ngay bên dưới ↓
           </button>
         </div>
       </div>
@@ -629,7 +1016,6 @@ export class DiagTrialTour {
   }
 
   chooseLevel(testKey) {
-    // Mở khóa thẳng đúng nấc học sinh chọn sau khi đã tận mắt xem full đề
     if (testKey === 'test_02') {
       localStorage.setItem('diag_unlocked_test2', 'true');
     } else if (testKey === 'test_03' || testKey === 'fulltest') {

@@ -11,7 +11,7 @@ import { FirebaseSync } from '../../js/firebase-sync.js';
 import { showToast } from '../../js/shared/ui-toast.js';
 import { escapeHtml, sanitizeHtml } from '../../js/shared/sanitize.js';
 import { syncAttemptToCloud } from '../../js/shared/cloud-sync.js';
-import { streamGeminiTask1 } from './api-t1.js';
+import { streamGeminiTask1 } from './api-t1.js?v=20261229';
 
 let manifestData = [];
 let currentItemJson = null;

@@ -6,16 +6,13 @@ export function getApiKey() {
   return `${_RAW_KEY_PREFIX}${_RAW_KEY_SUFFIX}`;
 }
 
-// Danh sách Model theo thứ tự ưu tiên (ưu tiên Flash chuẩn để chấm chính xác & bám sát biểu đồ)
+// Danh sách Model theo thứ tự ưu tiên (ưu tiên model phản hồi 200 ổn định & nhanh nhất, xóa model 404 đã khai tử)
 const ACTIVE_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-3.5-flash',
-  'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-2.5-flash-lite',
-  'gemini-3.7-flash',
-  'gemini-3.8-flash'
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash'
 ];
 
 export async function streamGeminiTask1(promptPayload, onChunk, onReset) {

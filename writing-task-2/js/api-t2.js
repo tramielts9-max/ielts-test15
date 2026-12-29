@@ -8,13 +8,12 @@ export function getApiKey() {
 
 export async function streamGeminiTask2(promptPayload, onChunk, onReset) {
   const apiKey = getApiKey();
-  // Hàng đợi model: Ưu tiên Flash chuẩn để chấm điểm ổn định và chặt chẽ, sau đó fallback Flash Lite
+  // Hàng đợi model: Ưu tiên model ổn định & phản hồi tức thì, loại bỏ model 404 đã khai tử
   const modelsQueue = [
-    "gemini-2.5-flash",
-    "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.0-flash"
+    "gemini-3.5-flash",
+    "gemini-3.8-flash"
   ];
 
   let lastError = null;

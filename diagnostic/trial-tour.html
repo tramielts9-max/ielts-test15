@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chế độ Trial: Tham Quan Full Đề Thi Thật IELTS — Trạm IELTS</title>
+  <title>Chế độ Trial: Tham Quan Full Đề Thi Thật IELTS (Cam 21) — Trạm IELTS</title>
   <script>try{if(localStorage.getItem('ielts_theme_mode')==='dark')document.documentElement.classList.add('dark-theme');}catch(e){}</script>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -95,6 +95,21 @@
     .trial-tab-btn.is-visited:not(.active) {
       border-color: #86EFAC;
       background: #F0FDF4;
+      color: #166534;
+    }
+    .trial-progress-pill {
+      background: #F1F5F9;
+      border: 2px solid #CBD5E1;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .trial-progress-pill.is-ready {
+      background: #DCFCE7;
+      border-color: #86EFAC;
       color: #166534;
     }
     .trial-card {
@@ -197,6 +212,68 @@
       margin-bottom: 10px;
       font-size: 13.5px;
     }
+    .trial-gap-input {
+      display: inline-block;
+      width: 155px;
+      padding: 6px 10px;
+      margin: 0 4px;
+      border: 2px solid #94A3B8;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0F172A;
+      background: #FFFFFF;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+    .trial-gap-input:focus {
+      border-color: #0284C7;
+      box-shadow: 0 0 0 3px rgba(2,132,199,0.16);
+    }
+    .trial-gap-input.is-correct {
+      border-color: #16A34A;
+      background: #F0FDF4;
+      color: #166534;
+    }
+    .trial-gap-input.is-wrong {
+      border-color: #DC2626;
+      background: #FEF2F2;
+      color: #991B1B;
+    }
+    .trial-mcq-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 11px;
+      border: 2px solid var(--diag-border, #E2E8F0);
+      background: var(--diag-surface, #FFFFFF);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--diag-text, #1E293B);
+      transition: all 0.1s;
+    }
+    .trial-mcq-opt:hover { border-color: #93C5FD; }
+    .trial-mcq-opt.is-selected { border-color: #0284C7; background: #EFF6FF; color: #0369A1; }
+    .trial-mcq-opt.is-correct { border-color: #16A34A; background: #DCFCE7; color: #166534; }
+    .trial-mcq-opt.is-wrong { border-color: #DC2626; background: #FEE2E2; color: #991B1B; }
+    .oneshot-track {
+      width: 100%;
+      height: 10px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .oneshot-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284C7, #EA580C);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
     .level-choice-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -234,6 +311,7 @@
       box-sizing: border-box;
     }
     .btn-3d:active { transform: translateY(2px); }
+    .btn-3d:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
     .btn-3d-red { background: var(--tram-red); color: #FFF !important; border-bottom: 4px solid var(--tram-red-shadow); }
     .btn-3d-blue { background: #0284C7; color: #FFF !important; border-bottom: 4px solid #0369A1; }
     .btn-3d-green { background: #16A34A; color: #FFF !important; border-bottom: 4px solid #15803D; }
@@ -252,11 +330,11 @@
 <div class="trial-container">
   <!-- BANNER CHẾ ĐỘ TRIAL -->
   <div class="trial-ribbon">
-    <span>👀 CHẾ ĐỘ TRIAL — THAM QUAN FULL ĐỀ THI THẬT IELTS 4 KỸ NĂNG (KHÔNG TÍNH GIỜ · KHÔNG CHẤM ĐIỂM)</span>
-    <span>Mục tiêu: Nhìn tận mắt độ khó đề thật trong 4–5 phút để chọn đúng 1 bài thi vừa sức nhất!</span>
+    <span>👀 CHẾ ĐỘ TRIAL — THAM QUAN FULL ĐỀ THI THẬT IELTS CAMBRIDGE 21 (KHÔNG TÍNH GIỜ · KHÔNG CHẤM ĐIỂM)</span>
+    <span>Đi lần lượt qua 4 kỹ năng (Reading ➔ Listening ➔ Writing ➔ Speaking) rồi mới chọn mức thi vừa sức nhất!</span>
   </div>
 
-  <!-- HEADER STICKY -->
+  <!-- HEADER STICKY (KHÔNG ĐẶT NÚT CHỌN MỨC THI SỚM) -->
   <div class="trial-header">
     <a href="index-diag.html" class="btn-3d btn-3d-white" style="padding:8px 14px; font-size:12.5px;">
       ← Cổng Khảo Thí
@@ -267,7 +345,7 @@
         1. 📖 Reading (40 câu)
       </button>
       <button type="button" id="trialTab_listening" class="trial-tab-btn" onclick="window.diagTrialTour.switchTab('listening')">
-        2. 🎧 Listening (40 câu + Nghe thử)
+        2. 🎧 Listening (40 câu + Nghe thử 4 nấc)
       </button>
       <button type="button" id="trialTab_writing" class="trial-tab-btn" onclick="window.diagTrialTour.switchTab('writing')">
         3. ✍️ Writing (2 Tasks)
@@ -277,9 +355,9 @@
       </button>
     </div>
 
-    <button type="button" onclick="window.diagTrialTour.scrollToDecision()" class="btn-3d btn-3d-red" style="padding:8px 15px; font-size:12.5px;">
-      🎯 Chọn mức thi &rarr;
-    </button>
+    <div id="trialProgressPill" class="trial-progress-pill">
+      👀 Đã xem: 1/4 kỹ năng
+    </div>
   </div>
 
   <!-- KHUNG VIDEO HƯỚNG DẪN -->
@@ -288,20 +366,21 @@
   <!-- NỘI DUNG TAB ĐANG XEM -->
   <div id="trialTabContentMount">
     <div class="trial-card" style="text-align:center; padding:40px; font-weight:800; color:#64748B;">
-      ⏳ Đang nạp bộ Full Đề Tham Quan (Cambridge 19 Test 1)...
+      ⏳ Đang nạp bộ Full Đề Tham Quan (Cambridge 21 Test 4)...
     </div>
   </div>
 
-  <!-- THANH CHỐT CHỌN MỨC THI Ở CUỐI TRANG -->
-  <div id="trialDecisionSection" class="trial-card" style="border-color:#16A34A; border-bottom-color:#15803D; background:linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);">
+  <!-- THANH CHỐT CHỌN MỨC THI — CHỈ HIỆN KHI XEM TỚI TAB 4 (SPEAKING) -->
+  <div id="trialDecisionSection" class="trial-card" style="display:none; border-color:#16A34A; border-bottom-color:#15803D; background:linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
         <span style="font-size:11.5px; font-weight:900; background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:999px;">
           BƯỚC CUỐI · CHỌN ĐÚNG 1 BÀI KIỂM TRA VỪA SỨC NHẤT
         </span>
         <h2 style="margin:6px 0 4px 0; font-size:20px; font-weight:900; color:#15803D;">
-          Sau khi nhìn tận mắt Full Đề Thi Thật 4 Kỹ Năng, em thấy sức mình ở đâu?
+          Sau khi nhìn tận mắt Full Đề Thi Thật 4 Kỹ Năng (Cam 21), em thấy sức mình ở đâu?
         </h2>
+        <div id="trialSkippedReminder" style="display:none; margin:8px 0; background:#FEF3C7; border:1.5px solid #F59E0B; color:#92400E; border-radius:11px; padding:8px 12px; font-size:12.5px; font-weight:800;"></div>
         <div id="trialListeningSummaryLine" style="font-size:13px; font-weight:700; color:#475569;">
           Bấm chọn 1 trong 4 ô dưới đây — hệ thống sẽ tự mở khóa thẳng bài thi phù hợp nhất (không bắt làm lại từ Test 1 nếu em đã có nền!).
         </div>
@@ -315,7 +394,7 @@
           <span style="font-size:11px; font-weight:900; color:#166534; background:#DCFCE7; padding:3px 9px; border-radius:999px;">BAND 0 – 4.5 · ~45 PHÚT</span>
           <h4 style="margin:8px 0 6px 0; font-size:16.5px; font-weight:900; color:#15803D;">🌱 Test 1: Nền tảng</h4>
           <p style="margin:0; font-size:12.5px; line-height:1.55; color:#475569; font-weight:700;">
-            Đề thi thật vừa xem quá dài/nhiều từ lạ (đọc hiểu &lt;40%), nghe câu mẫu Cam Part 1 thấy nhanh, chưa tự viết được đoạn dài tiếng Anh.
+            Đề Cam 21 vừa xem quá dài/nhiều từ lạ (đọc hiểu &lt;40%), nghe thử Nấc 1 (A2–B1) hoặc Nấc 2 (Part 1) đã thấy nhanh, chưa tự viết được đoạn dài tiếng Anh.
           </p>
         </div>
         <button type="button" onclick="window.diagTrialTour.chooseLevel('test_01')" class="btn-3d btn-3d-green" style="width:100%;">
@@ -329,7 +408,7 @@
           <span style="font-size:11px; font-weight:900; color:#0369A1; background:#E0F2FE; padding:3px 9px; border-radius:999px;">BAND 4.5 – 6.0 · ~90 PHÚT</span>
           <h4 style="margin:8px 0 6px 0; font-size:16.5px; font-weight:900; color:#0284C7;">📈 Test 2: Chuẩn hóa</h4>
           <p style="margin:0; font-size:12.5px; line-height:1.55; color:#475569; font-weight:700;">
-            Đọc lướt Passage 1–2 hiểu được ý chính (~50–65%), nghe bắt được câu mẫu Part 1, nhưng Passage 3 & Writing 250 từ vẫn còn đuối.
+            Đọc lướt Passage 1–2 hiểu ý chính (~50–65%), làm ổn Nấc 1–2 (Part 1), nhưng tới Nấc 3–4 (Part 3–4) hoặc Writing 250 từ vẫn còn đuối.
           </p>
         </div>
         <button type="button" onclick="window.diagTrialTour.chooseLevel('test_02')" class="btn-3d btn-3d-blue" style="width:100%;">
@@ -343,7 +422,7 @@
           <span style="font-size:11px; font-weight:900; color:#92400E; background:#FEF3C7; padding:3px 9px; border-radius:999px;">BAND 6.0 – 7.5+ · ~100 PHÚT</span>
           <h4 style="margin:8px 0 6px 0; font-size:16.5px; font-weight:900; color:#D97706;">🏆 Test 3: Đỉnh cao</h4>
           <p style="margin:0; font-size:12.5px; line-height:1.55; color:#475569; font-weight:700;">
-            Đọc hiểu tốt cả Passage 2–3, nghe bắt kịp câu mẫu Part 3, có thể tự viết thân bài học thuật và phản biện Speaking Part 3.
+            Đọc hiểu tốt cả Passage 2–3, bắt kịp bẫy ở Nấc 3 (Part 3) & Nấc 4 (Part 4), có thể tự viết bài luận học thuật và phản biện Speaking Part 3.
           </p>
         </div>
         <button type="button" onclick="window.diagTrialTour.chooseLevel('test_03')" class="btn-3d btn-3d-gold" style="width:100%;">
@@ -357,7 +436,7 @@
           <span style="font-size:11px; font-weight:900; color:#6D28D9; background:#EDE9FE; padding:3px 9px; border-radius:999px;">FULL THI THẬT · ~3 TIẾNG</span>
           <h4 style="margin:8px 0 6px 0; font-size:16.5px; font-weight:900; color:#6D28D9;">👑 Full Mock Test</h4>
           <p style="margin:0; font-size:12.5px; line-height:1.55; color:#475569; font-weight:700;">
-            Em đã quen cấu trúc thi thật, đủ sức bền ngồi trọn 3 tiếng làm đủ 40 câu Đọc + 40 câu Nghe + 2 bài Viết + 3 Parts Nói.
+            Em theo kịp Nấc 4 (Part 4 Lecture), đã quen cấu trúc thi thật và đủ sức bền ngồi trọn 3 tiếng làm đủ 40 Đọc + 40 Nghe + 2 Viết + 3 Parts Nói.
           </p>
         </div>
         <button type="button" onclick="window.diagTrialTour.chooseLevel('fulltest')" class="btn-3d btn-3d-purple" style="width:100%;">
@@ -373,10 +452,10 @@
   <img id="trialLightboxImg" src="" alt="Phóng to" style="max-width:95vw; max-height:90vh; border-radius:14px; background:#FFF; padding:8px;">
 </div>
 
-<!-- MODAL LÀM THỬ NHANH CÂU NGHE THỰC TẾ (40 GIÂY) -->
+<!-- MODAL LÀM THỬ NHANH 4 NẤC NGHE THỰC TẾ (1 LẦN NGHE · KHÔNG TUA) -->
 <div id="trialQuickListenModal" class="boost-modal-overlay" style="display:none; z-index:999998;"></div>
 
-<script type="module" src="js-diag/diag-trial-tour.js"></script>
+<script type="module" src="js-diag/diag-trial-tour.js?v=20261229b"></script>
 <script type="module" src="../js/shared/theme-manager.js"></script>
 </body>
 </html>
