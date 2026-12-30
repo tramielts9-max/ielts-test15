@@ -1147,6 +1147,103 @@ export const FirebaseSync = {
     } catch (err) {
       return { ok: false, error: err?.message || String(err) };
     }
+  },
+
+  // =========================================================================
+  // HỆ THỐNG BÁO LỖI HỌC VIÊN (COLLECTION: bug_reports)
+  // =========================================================================
+  async saveBugReport(report) {
+    if (!report || !report.id) return { ok: false, error: "Invalid report" };
+    const cleanReport = sanitizeForFirestore({
+      ...report,
+      createdAtMs: Number(report.createdAtMs || Date.now()),
+      status: report.status || "new",
+      updatedAt: new Date().toISOString()
+    });
+    const db = getDb();
+    if (db) {
+      try {
+        await setDoc(doc(db, "bug_reports", String(report.id)), cleanReport, { merge: true });
+        return { ok: true, id: report.id };
+      } catch (e) {
+        console.warn("[FirebaseSync] saveBugReport lỗi:", e);
+        return { ok: false, error: e?.message || String(e) };
+      }
+    }
+    return { ok: false, error: "Firestore chưa sẵn sàng" };
+  },
+
+  async updateBugReportStatus(reportId, status, adminNote = undefined) {
+    if (!reportId) return { ok: false, error: "Missing id" };
+    const db = getDb();
+    if (!db) return { ok: false, error: "Firestore chưa sẵn sàng" };
+    try {
+      const patch = { status: String(status || "new"), updatedAt: new Date().toISOString() };
+      if (adminNote !== undefined) patch.adminNote = String(adminNote || "");
+      await setDoc(doc(db, "bug_reports", String(reportId)), sanitizeForFirestore(patch), { merge: true });
+      return { ok: true };
+    } catch (e) {
+      console.warn("[FirebaseSync] updateBugReportStatus lỗi:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async deleteBugReport(reportId) {
+    if (!reportId) return { ok: false, error: "Missing id" };
+    const db = getDb();
+    if (!db) return { ok: false, error: "Firestore chưa sẵn sàng" };
+    try {
+      await deleteDoc(doc(db, "bug_reports", String(reportId)));
+      return { ok: true };
+    } catch (e) {
+      console.warn("[FirebaseSync] deleteBugReport lỗi:", e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  },
+
+  async getBugReports(maxCount = 200) {
+    const db = getDb();
+    if (!db) return [];
+    try {
+      const q = query(collection(db, "bug_reports"), orderBy("createdAtMs", "desc"), limit(maxCount));
+      const snap = await getDocs(q);
+      const list = [];
+      snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+      return list;
+    } catch (e) {
+      try {
+        const snap = await getDocs(collection(db, "bug_reports"));
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        return list.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      } catch (err) {
+        console.warn("[FirebaseSync] getBugReports lỗi:", err);
+        return [];
+      }
+    }
+  },
+
+  subscribeBugReports(callback, maxCount = 200) {
+    const db = getDb();
+    if (!db) return () => {};
+    try {
+      const q = query(collection(db, "bug_reports"), orderBy("createdAtMs", "desc"), limit(maxCount));
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          callback(list);
+        },
+        (err) => {
+          console.warn("[FirebaseSync] subscribeBugReports lỗi:", err);
+          this.getBugReports(maxCount).then(callback).catch(() => callback([]));
+        }
+      );
+    } catch (e) {
+      console.warn("[FirebaseSync] Không thể lắng nghe bug_reports:", e);
+      return () => {};
+    }
   }
 };
 

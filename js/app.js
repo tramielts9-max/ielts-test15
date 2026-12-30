@@ -13,8 +13,7 @@ import { initAudioTranscriptSync } from './audio-sync.js';
 import { askGemini } from './ai-assistant.js';
 import { TestEvaluator } from './evaluator.js';
 
-// NẠP TỰ ĐỘNG WIDGET BÁO CÁO LỖI HỌC SINH
-import './bug-system/bug-reporter-widget.js';
+// Widget báo lỗi hiện đã được nạp tự động toàn web qua js/shared/theme-manager.js
 
 // 1. Font Size & Theme
 let currentFontSize = parseInt(localStorage.getItem('ielts_font_size')) || 15;

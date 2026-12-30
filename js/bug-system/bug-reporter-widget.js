@@ -1,28 +1,35 @@
 /**
  * js/bug-system/bug-reporter-widget.js
- * WIDGET BÁO CÁO LỖI HỌC VIÊN: BONG BÓNG NỔI + DÁN ẢNH CTRL+V + MIC GHI ÂM
- * BẢN FULL HOÀN CHỈNH 100% - KHÔNG CẮT BỚT, TỰ ĐỘNG TIÊM DOM VÀ PHÒNG THỦ LỖI
+ * BONG BÓNG BÁO LỖI TOÀN WEB — CHỈ DÙNG CHỮ (KHÔNG ICON)
+ * - Tự động hiện trên mọi trang thông qua theme-manager.js
+ * - Kéo thả tự do + nút Thu gọn thành tai nhỏ sát mép màn hình (lưu vị trí)
+ * - Tự động nhận diện trang, tính năng, tab đang mở, thiết bị & 5 lỗi kỹ thuật gần nhất
+ * - Chế độ "Chỉ thẳng chỗ bị lỗi trên trang": bấm đúng phần tử lỗi -> tự đọc selector,
+ *   kiểm tra vật che phủ (coveredBy) và chụp ảnh khoanh viền đỏ bằng html2canvas cục bộ.
  */
 
 import { bugStorageEngine } from './bug-storage.js';
-import { showToast } from '../shared/ui-toast.js';
+
+const POS_STORAGE_KEY = 'tram_bug_bubble_pos_v2';
+const COLLAPSE_STORAGE_KEY = 'tram_bug_bubble_collapsed_v2';
+const CSS_URL = new URL('./bug-system.css?v=20261230', import.meta.url).href;
+const H2C_URL = new URL('../shared/html2canvas.min.js', import.meta.url).href;
 
 class BugReporterWidget {
   constructor() {
-    this.isOpen = false;
-    this.currentScreenshot = null;
-    this.currentAudioBlob = null;
-    this.currentAudioBase64 = null;
-    
-    // Trạng thái ghi âm Mic
-    this.mediaRecorder = null;
-    this.audioChunks = [];
-    this.isRecording = false;
-    this.recordTimer = null;
-    this.recordSeconds = 0;
-    this.audioStream = null;
+    if (typeof window === 'undefined' || window.__tramBugReporterMounted) return;
+    window.__tramBugReporterMounted = true;
 
-    // Chờ DOM sẵn sàng trước khi dựng giao diện
+    this.isOpen = false;
+    this.isPicking = false;
+    this.currentScreenshot = null;
+    this.pickedElement = null;
+    this.recentErrors = [];
+    this._hoveredEl = null;
+    this._h2cPromise = null;
+
+    this.installPassiveErrorHooks();
+
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => this.init());
     } else {
@@ -31,16 +38,63 @@ class BugReporterWidget {
   }
 
   // =========================================================================
-  // 1. KHỞI TẠO VÀ TỰ ĐỘNG TIÊM GIAO DIỆN (AUTO-INJECT)
+  // 1. GHI NHẬN NGẦM TỐI ĐA 5 LỖI KỸ THUẬT GẦN NHẤT
+  // =========================================================================
+  pushError(entry) {
+    const clean = String(entry || '').trim();
+    if (!clean) return;
+    const now = new Date();
+    const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    this.recentErrors.push(`[${ts}] ${clean.slice(0, 260)}`);
+    if (this.recentErrors.length > 5) this.recentErrors.shift();
+  }
+
+  installPassiveErrorHooks() {
+    window.addEventListener('error', (ev) => {
+      if (!ev) return;
+      const msg = ev.message || (ev.target && ev.target.src ? `Khong tai duoc tai nguyen: ${ev.target.src}` : '');
+      if (msg) this.pushError(`JS/Asset: ${msg}`);
+    }, true);
+
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev?.reason?.message || String(ev?.reason || '');
+      if (reason) this.pushError(`Promise: ${reason}`);
+    });
+
+    if (typeof window.fetch === 'function' && !window.__tramBugFetchWrapped) {
+      window.__tramBugFetchWrapped = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        try {
+          const res = await origFetch(...args);
+          if (res && res.status >= 400) {
+            const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+            const safeUrl = rawUrl.replace(/key=[^&]+/gi, 'key=***');
+            this.pushError(`HTTP ${res.status}: ${safeUrl.slice(0, 140)}`);
+          }
+          return res;
+        } catch (err) {
+          const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+          const safeUrl = rawUrl.replace(/key=[^&]+/gi, 'key=***');
+          this.pushError(`Fetch loi: ${safeUrl.slice(0, 120)} (${err?.message || 'network'})`);
+          throw err;
+        }
+      };
+    }
+  }
+
+  // =========================================================================
+  // 2. KHỞI TẠO GIAO DIỆN
   // =========================================================================
   init() {
     try {
       this.ensureStylesheetLoaded();
       this.injectFloatingBubble();
+      this.injectPickerHelpers();
       this.injectModal();
       this.setupGlobalClipboardPaste();
     } catch (e) {
-      console.warn("Lỗi khởi tạo BugReporterWidget:", e);
+      console.warn('BugReporterWidget init error:', e);
     }
   }
 
@@ -49,434 +103,769 @@ class BugReporterWidget {
     const link = document.createElement('link');
     link.id = 'bugSystemCssLink';
     link.rel = 'stylesheet';
-    
-    // Tự dò đường dẫn tương đối phù hợp với mọi thư mục con
-    const isSubFolder = window.location.pathname.split('/').filter(Boolean).length > 1;
-    link.href = isSubFolder ? '../js/bug-system/bug-system.css' : 'js/bug-system/bug-system.css';
-    document.head.appendChild(link);
+    link.href = CSS_URL;
+    document.head?.appendChild(link);
+  }
+
+  showNotice(msg) {
+    let box = document.getElementById('bugWidgetNoticeToast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'bugWidgetNoticeToast';
+      box.setAttribute('data-keep-color', 'true');
+      box.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:2147483646; background:#0F172A; color:#FFFFFF; padding:10px 18px; border-radius:10px; font-family:Be Vietnam Pro, system-ui, sans-serif; font-size:13px; font-weight:700; box-shadow:0 10px 24px rgba(0,0,0,0.28); max-width:90vw; text-align:center;';
+      document.body.appendChild(box);
+    }
+    box.textContent = msg;
+    box.style.display = 'block';
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      if (box) box.style.display = 'none';
+    }, 3400);
   }
 
   // =========================================================================
-  // 2. DỰNG BONG BÓNG NỔI GÓC MÀN HÌNH
+  // 3. BONG BÓNG KÉO THẢ + THU GỌN (CHỈ CHỮ, KHÔNG ICON)
   // =========================================================================
   injectFloatingBubble() {
-    if (document.getElementById('bugReporterBubble')) return;
+    if (document.getElementById('bugReporterWidgetWrap')) return;
 
-    const bubble = document.createElement('div');
-    bubble.id = 'bugReporterBubble';
-    bubble.title = 'Báo cáo lỗi bài làm cho Thầy (Có hỗ trợ chụp màn hình & thu âm)';
-    bubble.innerHTML = `
-      <span class="bug-bubble-icon">🐞</span>
-      <span>Báo Lỗi Bài</span>
+    const wrap = document.createElement('div');
+    wrap.id = 'bugReporterWidgetWrap';
+    wrap.setAttribute('data-keep-color', 'true');
+    wrap.innerHTML = `
+      <button type="button" class="bug-bubble-open-btn" id="btnBugOpenBubble" title="Kéo để di chuyển hoặc bấm để báo lỗi">Báo lỗi</button>
+      <button type="button" class="bug-bubble-collapse-btn" id="btnBugCollapseBubble" title="Thu gọn sát mép màn hình">Thu gọn</button>
     `;
+    document.body.appendChild(wrap);
 
-    bubble.addEventListener('click', () => this.openModal());
-    document.body.appendChild(bubble);
+    // Khôi phục trạng thái vị trí và thu gọn
+    try {
+      const savedCollapsed = localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1';
+      if (savedCollapsed) wrap.classList.add('is-collapsed');
+      const savedPos = JSON.parse(localStorage.getItem(POS_STORAGE_KEY) || 'null');
+      if (savedPos && typeof savedPos.top === 'number') {
+        const clampedTop = Math.max(12, Math.min(window.innerHeight - 54, savedPos.top));
+        wrap.style.top = `${clampedTop}px`;
+        if (!savedCollapsed && typeof savedPos.left === 'number') {
+          const clampedLeft = Math.max(8, Math.min(window.innerWidth - 140, savedPos.left));
+          wrap.style.left = `${clampedLeft}px`;
+          wrap.style.right = 'auto';
+        }
+      }
+    } catch (e) {}
+
+    const openBtn = document.getElementById('btnBugOpenBubble');
+    const collapseBtn = document.getElementById('btnBugCollapseBubble');
+
+    collapseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wrap.classList.add('is-collapsed');
+      wrap.style.left = 'auto';
+      wrap.style.right = '0px';
+      try { localStorage.setItem(COLLAPSE_STORAGE_KEY, '1'); } catch (_) {}
+    });
+
+    // Kéo thả mượt (hỗ trợ cả chuột & cảm ứng), phân biệt rõ kéo vs bấm
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    const onDown = (ev) => {
+      const pt = ev.touches ? ev.touches[0] : ev;
+      dragging = true;
+      moved = false;
+      startX = pt.clientX;
+      startY = pt.clientY;
+      const rect = wrap.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+    };
+
+    const onMove = (ev) => {
+      if (!dragging) return;
+      const pt = ev.touches ? ev.touches[0] : ev;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        moved = true;
+        wrap.classList.add('is-dragging');
+        if (wrap.classList.contains('is-collapsed')) {
+          const nextTop = Math.max(12, Math.min(window.innerHeight - 76, origTop + dy));
+          wrap.style.top = `${nextTop}px`;
+        } else {
+          const w = wrap.offsetWidth || 130;
+          const h = wrap.offsetHeight || 38;
+          const nextLeft = Math.max(6, Math.min(window.innerWidth - w - 6, origLeft + dx));
+          const nextTop = Math.max(8, Math.min(window.innerHeight - h - 8, origTop + dy));
+          wrap.style.left = `${nextLeft}px`;
+          wrap.style.top = `${nextTop}px`;
+          wrap.style.right = 'auto';
+        }
+      }
+    };
+
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+      if (moved) {
+        const rect = wrap.getBoundingClientRect();
+        try {
+          localStorage.setItem(POS_STORAGE_KEY, JSON.stringify({
+            left: Math.round(rect.left),
+            top: Math.round(rect.top)
+          }));
+        } catch (_) {}
+      }
+    };
+
+    openBtn.addEventListener('mousedown', onDown);
+    openBtn.addEventListener('touchstart', onDown, { passive: true });
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchend', onUp);
+
+    openBtn.addEventListener('click', (e) => {
+      if (moved) {
+        e.preventDefault();
+        return;
+      }
+      if (wrap.classList.contains('is-collapsed')) {
+        wrap.classList.remove('is-collapsed');
+        wrap.style.left = 'auto';
+        wrap.style.right = '12px';
+        try { localStorage.setItem(COLLAPSE_STORAGE_KEY, '0'); } catch (_) {}
+      }
+      this.openModal();
+    });
   }
 
   // =========================================================================
-  // 3. DỰNG MODAL BÁO LỖI HOÀN CHỈNH
+  // 4. TỰ ĐỘNG NHẬN DIỆN TRANG & TÍNH NĂNG ĐANG MỞ
+  // =========================================================================
+  getStudentInfo() {
+    let name = '';
+    let email = '';
+    try {
+      const raw = JSON.parse(localStorage.getItem('ielts_user_profile') || localStorage.getItem('tram_user') || 'null');
+      if (raw) {
+        name = raw.name || raw.displayName || '';
+        email = raw.email || '';
+      }
+    } catch (e) {}
+    if (!email) {
+      try {
+        email = localStorage.getItem('ielts_student_email') || localStorage.getItem('userEmail') || '';
+        name = name || localStorage.getItem('ielts_student_name') || localStorage.getItem('userName') || '';
+      } catch (e) {}
+    }
+    if (!email && window.stateManager && typeof window.stateManager.getUser === 'function') {
+      const u = window.stateManager.getUser() || {};
+      name = name || u.name || '';
+      email = email || u.email || '';
+    }
+    return { name: name || 'Học viên', email: email || 'Chưa đăng nhập' };
+  }
+
+  getActiveTabLabel() {
+    const selectors = [
+      '.trial-tab-btn.active',
+      '.diag-tab-btn.active',
+      '.nav-btn.active',
+      '.tab-btn.active',
+      '.sub-pill.active',
+      '.skill-tab.active',
+      '[role="tab"][aria-selected="true"]'
+    ];
+    const parts = [];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el) {
+        const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
+        if (txt && !parts.includes(txt)) parts.push(txt.slice(0, 60));
+      }
+    }
+    return parts.join(' / ');
+  }
+
+  detectDeviceInfo() {
+    const ua = navigator.userAgent || '';
+    let os = 'Khác';
+    if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/Mac OS/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    let browser = 'Trình duyệt khác';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+    else if (/Safari\//i.test(ua)) browser = 'Safari';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+    return `${os} / ${browser}`;
+  }
+
+  detectPageContext() {
+    const path = (window.location.pathname || '').toLowerCase();
+    const params = new URLSearchParams(window.location.search || '');
+    const activeTab = this.getActiveTabLabel();
+
+    let feature = 'Trang chính Trạm IELTS';
+    if (path.includes('trial-tour')) {
+      feature = 'Chế độ Trial (Xem Full đề thi thật Cam 21)';
+    } else if (path.includes('runner-diag')) {
+      const tid = params.get('testId') || '';
+      const set = params.get('set') || '';
+      feature = `Phòng thi Kiểm tra đầu vào (${tid || 'Diagnostic'}${set ? ' - Set ' + set : ''})`;
+    } else if (path.includes('runner-fulltest')) {
+      const set = params.get('set') || '1';
+      feature = `Phòng thi Full Mock Test (Set ${set})`;
+    } else if (path.includes('index-diag')) {
+      feature = 'Cổng Khảo thí & Kiểm tra đầu vào';
+    } else if (path.includes('writing-task-1')) {
+      const t = params.get('test') || '';
+      feature = `Luyện Writing Task 1${t ? ' (' + t + ')' : ''}`;
+    } else if (path.includes('writing-task-2')) {
+      const t = params.get('test') || '';
+      feature = `Luyện Writing Task 2${t ? ' (' + t + ')' : ''}`;
+    } else if (path.includes('pre-writing')) {
+      feature = 'Luyện Tiền Writing (Pre-Writing)';
+    } else if (path.includes('pre-reading')) {
+      feature = 'Luyện Tiền Reading (Pre-Reading)';
+    } else if (path.includes('pre-listening')) {
+      feature = 'Luyện Tiền Listening (Pre-Listening)';
+    } else if (path.includes('pre-speaking')) {
+      feature = 'Luyện Tiền Speaking (Pre-Speaking)';
+    } else if (path.includes('/reading/')) {
+      const t = params.get('test') || params.get('file') || '';
+      feature = `Luyện Reading${t ? ' (' + t + ')' : ''}`;
+    } else if (path.includes('/listening/')) {
+      const t = params.get('test') || params.get('file') || '';
+      feature = `Luyện Listening${t ? ' (' + t + ')' : ''}`;
+    } else if (path.includes('/speaking/')) {
+      feature = 'Phòng luyện Speaking';
+    } else if (path.includes('/grammar/')) {
+      feature = 'Luyện Ngữ pháp (Grammar)';
+    } else if (path.includes('/vocab/')) {
+      feature = 'Luyện Từ vựng (Vocabulary)';
+    } else if (path.includes('curriculum-system') || path.includes('roadmap')) {
+      feature = 'Lộ trình học cá nhân hóa (Roadmap)';
+    } else if (path.includes('parent-report')) {
+      feature = 'Báo cáo học tập Phụ huynh';
+    } else if (path.includes('error-notebook')) {
+      feature = 'Sổ tay lỗi sai (Error Notebook)';
+    } else if (path.includes('admin.html')) {
+      feature = 'Trang Quản trị viên (Admin)';
+    }
+
+    if (activeTab) {
+      feature += ` — Mục: ${activeTab}`;
+    }
+
+    return {
+      featureName: feature,
+      pagePath: (window.location.pathname || '') + (window.location.search || ''),
+      pageUrl: window.location.href,
+      pageTitle: document.title || '',
+      activeTab,
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      themeMode: document.documentElement.classList.contains('dark-theme') ? 'Tối' : 'Sáng',
+      deviceInfo: this.detectDeviceInfo()
+    };
+  }
+
+  // =========================================================================
+  // 5. CHẾ ĐỘ "CHỈ THẲNG VÀO CHỖ BỊ LỖI" + CHỤP ẢNH KHOANH ĐỎ CỤC BỘ
+  // =========================================================================
+  injectPickerHelpers() {
+    if (!document.getElementById('bugPickerOverlayBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'bugPickerOverlayBar';
+      bar.setAttribute('data-keep-color', 'true');
+      bar.innerHTML = `
+        <span>Đang chọn vị trí lỗi: rê chuột vào đúng chỗ gặp lỗi trên trang rồi bấm chọn (nhấn Esc để hủy).</span>
+        <button type="button" class="bug-picker-cancel-btn" id="btnBugCancelPick">Hủy chọn</button>
+      `;
+      document.body.appendChild(bar);
+      document.getElementById('btnBugCancelPick').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.stopElementPicker(true);
+      });
+    }
+
+    if (!document.getElementById('bugPickerHighlightBox')) {
+      const hl = document.createElement('div');
+      hl.id = 'bugPickerHighlightBox';
+      hl.setAttribute('data-keep-color', 'true');
+      hl.innerHTML = `<div id="bugPickerHighlightTag">Phần tử</div>`;
+      document.body.appendChild(hl);
+    }
+  }
+
+  isOwnBugElement(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(
+      el.closest('#bugReporterWidgetWrap') ||
+      el.closest('#bugReportModal') ||
+      el.closest('#bugPickerOverlayBar') ||
+      el.closest('#bugPickerHighlightBox') ||
+      el.closest('#bugWidgetNoticeToast')
+    );
+  }
+
+  buildCssSelector(el) {
+    if (!el || el.nodeType !== 1) return '';
+    const parts = [];
+    let cur = el;
+    let depth = 0;
+    while (cur && cur.nodeType === 1 && depth < 4) {
+      let seg = cur.tagName.toLowerCase();
+      if (cur.id) {
+        seg += `#${cur.id}`;
+        parts.unshift(seg);
+        break;
+      }
+      const cls = Array.from(cur.classList || [])
+        .filter(c => c && !c.startsWith('is-') && c.length < 36)
+        .slice(0, 2);
+      if (cls.length) seg += '.' + cls.join('.');
+      parts.unshift(seg);
+      cur = cur.parentElement;
+      depth++;
+    }
+    return parts.join(' > ');
+  }
+
+  detectCoveringElement(el, rect) {
+    try {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) {
+        return 'Phần tử nằm ngoài khung nhìn màn hình';
+      }
+      const topEl = document.elementFromPoint(cx, cy);
+      if (!topEl || topEl === el || el.contains(topEl) || topEl.contains(el) || this.isOwnBugElement(topEl)) {
+        return '';
+      }
+      return this.buildCssSelector(topEl);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  ensureHtml2CanvasLoaded() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+    if (this._h2cPromise) return this._h2cPromise;
+    this._h2cPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = H2C_URL;
+      s.async = true;
+      s.onload = () => resolve(typeof window.html2canvas === 'function' ? window.html2canvas : null);
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return this._h2cPromise;
+  }
+
+  async captureAnnotatedScreenshot(targetRect) {
+    try {
+      const h2c = await this.ensureHtml2CanvasLoaded();
+      if (!h2c) return null;
+
+      const canvas = await h2c(document.body, {
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        scale: Math.min(window.devicePixelRatio || 1, 1.25),
+        x: window.scrollX,
+        y: window.scrollY,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        windowWidth: window.innerWidth,
+        windowHeight: window.innerHeight,
+        ignoreElements: (el) => this.isOwnBugElement(el)
+      });
+
+      if (targetRect && canvas.width > 0 && canvas.height > 0) {
+        const sx = canvas.width / Math.max(window.innerWidth, 1);
+        const sy = canvas.height / Math.max(window.innerHeight, 1);
+        const rx = Math.max(2, targetRect.left * sx);
+        const ry = Math.max(2, targetRect.top * sy);
+        const rw = Math.max(12, targetRect.width * sx);
+        const rh = Math.max(12, targetRect.height * sy);
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = Math.max(3, 3.5 * sx);
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        const label = 'Vi tri hoc vien chi';
+        const fontSize = Math.max(13, Math.round(13 * sx));
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        const tw = ctx.measureText(label).width + 14;
+        const th = fontSize + 10;
+        const ly = ry - th - 4 > 4 ? ry - th - 4 : Math.min(canvas.height - th - 4, ry + rh + 4);
+        const lx = Math.min(canvas.width - tw - 4, rx);
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(lx, ly, tw, th);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(label, lx + 7, ly + fontSize + 2);
+        ctx.restore();
+      }
+
+      return canvas.toDataURL('image/jpeg', 0.72);
+    } catch (e) {
+      console.warn('Capture screenshot fallback:', e);
+      return null;
+    }
+  }
+
+  startElementPicker() {
+    if (this.isPicking) return;
+    this.isPicking = true;
+
+    const modal = document.getElementById('bugReportModal');
+    const bar = document.getElementById('bugPickerOverlayBar');
+    const hl = document.getElementById('bugPickerHighlightBox');
+    if (modal) modal.classList.remove('is-open');
+    if (bar) bar.classList.add('is-active');
+    if (hl) hl.style.display = 'none';
+    document.body.style.cursor = 'crosshair';
+
+    this._onPickMove = (ev) => {
+      const target = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (!target || this.isOwnBugElement(target) || target === document.body || target === document.documentElement) {
+        if (hl) hl.style.display = 'none';
+        this._hoveredEl = null;
+        return;
+      }
+      this._hoveredEl = target;
+      const r = target.getBoundingClientRect();
+      if (hl) {
+        hl.style.display = 'block';
+        hl.style.left = `${Math.max(0, r.left)}px`;
+        hl.style.top = `${Math.max(0, r.top)}px`;
+        hl.style.width = `${Math.max(8, r.width)}px`;
+        hl.style.height = `${Math.max(8, r.height)}px`;
+        const tagEl = document.getElementById('bugPickerHighlightTag');
+        if (tagEl) {
+          const snippet = (target.innerText || target.getAttribute('placeholder') || target.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 32);
+          tagEl.textContent = snippet ? `${target.tagName.toLowerCase()}: "${snippet}"` : this.buildCssSelector(target);
+        }
+      }
+    };
+
+    this._onPickClick = async (ev) => {
+      if (this.isOwnBugElement(ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      const el = this._hoveredEl || ev.target;
+      const rect = el.getBoundingClientRect();
+      const selector = this.buildCssSelector(el);
+      const textSnippet = (el.innerText || el.value || el.getAttribute('placeholder') || el.getAttribute('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      const coveredBy = this.detectCoveringElement(el, rect);
+
+      this.pickedElement = {
+        selector,
+        tag: el.tagName.toLowerCase(),
+        id: el.id || '',
+        textSnippet,
+        rect: {
+          left: Math.round(rect.left),
+          top: Math.round(rect.top),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height)
+        },
+        coveredBy
+      };
+
+      this.stopElementPicker(false);
+      this.showNotice('Đang chụp lại vị trí em vừa chỉ...');
+      const shot = await this.captureAnnotatedScreenshot(rect);
+      if (shot) {
+        this.currentScreenshot = shot;
+      }
+      this.openModal(true);
+      this.refreshPickedUI();
+      this.showNotice(shot ? 'Đã ghi nhận vị trí lỗi kèm ảnh khoanh đỏ.' : 'Đã ghi nhận vị trí lỗi trên trang.');
+    };
+
+    this._onPickKey = (ev) => {
+      if (ev.key === 'Escape') {
+        this.stopElementPicker(true);
+      }
+    };
+
+    document.addEventListener('mousemove', this._onPickMove, true);
+    document.addEventListener('click', this._onPickClick, true);
+    document.addEventListener('keydown', this._onPickKey, true);
+  }
+
+  stopElementPicker(reopenModal = true) {
+    this.isPicking = false;
+    document.body.style.cursor = '';
+    const bar = document.getElementById('bugPickerOverlayBar');
+    const hl = document.getElementById('bugPickerHighlightBox');
+    if (bar) bar.classList.remove('is-active');
+    if (hl) hl.style.display = 'none';
+
+    if (this._onPickMove) document.removeEventListener('mousemove', this._onPickMove, true);
+    if (this._onPickClick) document.removeEventListener('click', this._onPickClick, true);
+    if (this._onPickKey) document.removeEventListener('keydown', this._onPickKey, true);
+    this._hoveredEl = null;
+
+    if (reopenModal) this.openModal(true);
+  }
+
+  // =========================================================================
+  // 6. MODAL BÁO LỖI (100% CHỮ — KHÔNG ICON)
   // =========================================================================
   injectModal() {
     if (document.getElementById('bugReportModal')) return;
 
     const modal = document.createElement('div');
     modal.id = 'bugReportModal';
+    modal.setAttribute('data-keep-color', 'true');
     modal.innerHTML = `
       <div class="bug-modal-card">
-        <!-- HEADER -->
         <div class="bug-modal-header">
-          <h3 class="bug-modal-title">
-            <span>🐞</span>
-            <span>Báo Cáo Lỗi Bài Làm & Góp Ý</span>
-          </h3>
-          <button type="button" class="bug-modal-close-btn" id="btnBugCloseModal" title="Đóng bảng">✕</button>
+          <div>
+            <h3 class="bug-modal-title">Báo cáo lỗi trên trang</h3>
+            <p class="bug-modal-subtitle">Hệ thống tự ghi nhận trang đang mở và lỗi kỹ thuật đi kèm để thầy sửa nhanh.</p>
+          </div>
+          <button type="button" class="bug-modal-close-btn" id="btnBugCloseModal">Đóng</button>
         </div>
 
-        <!-- THÔNG TIN VỊ TRÍ TỰ ĐỘNG -->
-        <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:8px 12px; margin-bottom:14px; font-size:12px; color:#92400E; display:flex; justify-content:space-between; align-items:center;">
-          <div>📍 Vị trí: <b id="bugLocationTitle">${document.title || 'Bài làm IELTS'}</b></div>
-          <span style="background:#FCD34D; color:#78350F; padding:1px 6px; border-radius:4px; font-weight:800; font-size:11px;" id="bugLocationModule">Tự động nhận diện</span>
+        <div class="bug-context-box" id="bugAutoContextBox">
+          Đang nhận diện vị trí trang...
         </div>
 
-        <!-- FORM NHẬP LIỆU -->
         <div class="bug-form-group">
-          <label class="bug-form-label">Phân loại vấn đề gặp phải:</label>
+          <label class="bug-form-label" for="bugIssueTypeSelect">Loại lỗi gặp phải</label>
           <select id="bugIssueTypeSelect" class="bug-select">
-            <option value="Chấm sai đáp án">❌ Chấm sai đáp án / Kết quả không đúng</option>
-            <option value="Thiếu lựa chọn đề">⚠️ Đề bài thiếu đáp án / Lựa chọn bị lỗi</option>
-            <option value="Mất nút nộp bài">🔘 Bị mất nút nộp bài / Không nộp được</option>
-            <option value="Lỗi âm thanh">🔊 Lỗi audio nghe / File nghe không chạy</option>
-            <option value="Lỗi giao diện">📱 Lỗi giao diện / Chữ bị che / Vỡ khung</option>
-            <option value="Khác" selected>💬 Vấn đề kỹ thuật khác / Góp ý</option>
+            <option value="Lỗi giao diện / bị che nút">Lỗi giao diện / bị che nút không bấm được</option>
+            <option value="Không chấm bài / không nộp được">Không chấm bài / không nộp được bài</option>
+            <option value="Lỗi âm thanh / audio không chạy">Lỗi âm thanh / audio không phát được</option>
+            <option value="Sai đề / sai đáp án / lỗi hiển thị câu hỏi">Sai đề / sai đáp án / lỗi hiển thị câu hỏi</option>
+            <option value="Không lưu được bài làm / lịch sử">Không lưu được bài làm / lịch sử</option>
+            <option value="Lỗi khác">Lỗi khác / góp ý</option>
           </select>
         </div>
 
         <div class="bug-form-group">
-          <label class="bug-form-label">Mô tả chi tiết lỗi:</label>
-          <textarea id="bugDescriptionInput" class="bug-textarea" placeholder="Em đang làm câu số mấy, đề bài gặp hiện tượng gì, đáp án đúng theo em là gì..."></textarea>
+          <label class="bug-form-label" for="bugDescriptionInput">Mô tả ngắn lỗi em đang gặp</label>
+          <textarea id="bugDescriptionInput" class="bug-textarea" placeholder="Ví dụ: Em làm xong câu 10 nhưng nút Nộp bài bị thanh khác che mất nên không bấm được..."></textarea>
         </div>
 
-        <!-- ẢNH CHỤP MÀN HÌNH (PASTE CTRL+V HOẶC UPLOAD) -->
         <div class="bug-form-group">
-          <label class="bug-form-label">Bằng chứng ảnh chụp màn hình (Chụp rồi bấm Ctrl+V để dán):</label>
-          <div class="bug-paste-zone" id="bugPasteZone">
-            <div class="bug-paste-zone-text" id="bugPasteZoneText">
-              📸 <b>Bấm Ctrl + V để dán ảnh màn hình vào đây</b><br>
-              <span style="font-size:11px; color:#64748B;">(Hoặc kéo thả file ảnh / nhấp vào để tải ảnh lên)</span>
-            </div>
+          <label class="bug-form-label">Chỉ thẳng chỗ bị lỗi / ảnh minh họa (khuyến khích)</label>
+          <div class="bug-pick-row">
+            <button type="button" class="bug-btn-pick" id="btnBugStartPick">Chỉ thẳng chỗ bị lỗi trên trang</button>
+            <button type="button" class="bug-btn-upload" id="btnBugUploadImg">Chọn ảnh từ máy</button>
             <input type="file" id="bugFileInput" accept="image/*" style="display:none;">
+          </div>
+          <div class="bug-paste-hint">Hoặc bấm Ctrl + V ngay trong khung này để dán ảnh màn hình em vừa chụp.</div>
 
-            <div class="bug-preview-img-box" id="bugImgPreviewBox" style="display:none;">
-              <img id="bugImgPreview" class="bug-preview-img" alt="Ảnh lỗi">
-              <button type="button" class="bug-remove-img-btn" id="btnRemoveBugImg" title="Xóa ảnh này">✕</button>
+          <div class="bug-picked-info" id="bugPickedInfoBox"></div>
+
+          <div class="bug-preview-wrap" id="bugImgPreviewBox">
+            <img id="bugImgPreview" alt="Ảnh minh họa lỗi">
+            <div>
+              <button type="button" class="bug-remove-img-btn" id="btnRemoveBugImg">Xóa ảnh này</button>
             </div>
           </div>
         </div>
 
-        <!-- GHI ÂM GIỌNG NÓI MÔ TẢ (VOICE NOTE) -->
-        <div class="bug-form-group">
-          <label class="bug-form-label">Ghi âm mô tả nhanh (Nếu em lười gõ chữ):</label>
-          <div class="bug-audio-controls">
-            <button type="button" class="bug-btn-record" id="btnBugToggleRecord">
-              <span id="bugRecIcon">🎙️</span>
-              <span id="bugRecLabel">Bấm để nói</span>
-            </button>
-            <span id="bugRecTimer" style="font-size:12.5px; font-weight:800; color:#DC2626; display:none;">00:00</span>
-            <audio id="bugAudioPreview" class="bug-audio-player-mini" controls style="display:none;"></audio>
-            <button type="button" id="btnBugRemoveAudio" style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; color:#64748B; cursor:pointer; display:none;">✕ Thu lại</button>
-          </div>
+        <div class="bug-modal-actions">
+          <button type="button" class="bug-modal-close-btn" id="btnBugCancelModal">Hủy</button>
+          <button type="button" class="bug-btn-submit" id="btnBugSubmitReport">Gửi báo cáo lỗi lên thầy</button>
         </div>
-
-        <!-- NÚT GỬI -->
-        <button type="button" class="bug-btn-submit" id="btnBugSubmitReport">
-          <span>🚀</span>
-          <span>Gửi Báo Cáo Lỗi Lên Thầy</span>
-        </button>
-
       </div>
     `;
 
     document.body.appendChild(modal);
-    this.bindEvents();
-  }
 
-  // =========================================================================
-  // 4. GẮN SỰ KIỆN TƯƠNG TÁC
-  // =========================================================================
-  bindEvents() {
-    // Đóng modal
-    document.getElementById('btnBugCloseModal')?.addEventListener('click', () => this.closeModal());
-    document.getElementById('bugReportModal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'bugReportModal') this.closeModal();
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeModal();
     });
+    document.getElementById('btnBugCloseModal').addEventListener('click', () => this.closeModal());
+    document.getElementById('btnBugCancelModal').addEventListener('click', () => this.closeModal());
+    document.getElementById('btnBugStartPick').addEventListener('click', () => this.startElementPicker());
 
-    // Mở file picker khi click khung dán
-    const pasteZone = document.getElementById('bugPasteZone');
     const fileInput = document.getElementById('bugFileInput');
-    pasteZone?.addEventListener('click', (e) => {
-      if (e.target.id === 'btnRemoveBugImg' || e.target.closest('#btnRemoveBugImg')) return;
-      fileInput?.click();
-    });
-
-    fileInput?.addEventListener('change', (e) => {
+    document.getElementById('btnBugUploadImg').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
-      if (file) this.handleImageFile(file);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        this.currentScreenshot = ev.target.result;
+        this.refreshPickedUI();
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = '';
     });
 
-    // Drag and drop ảnh
-    pasteZone?.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      pasteZone.classList.add('drag-over');
-    });
-    pasteZone?.addEventListener('dragleave', () => pasteZone.classList.remove('drag-over'));
-    pasteZone?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      pasteZone.classList.remove('drag-over');
-      const file = e.dataTransfer?.files?.[0];
-      if (file && file.type.startsWith('image/')) {
-        this.handleImageFile(file);
-      }
+    document.getElementById('btnRemoveBugImg').addEventListener('click', () => {
+      this.currentScreenshot = null;
+      this.refreshPickedUI();
     });
 
-    // Xóa ảnh đã chọn
-    document.getElementById('btnRemoveBugImg')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.clearScreenshot();
-    });
-
-    // Nút ghi âm Mic
-    document.getElementById('btnBugToggleRecord')?.addEventListener('click', () => this.toggleVoiceRecording());
-    document.getElementById('btnBugRemoveAudio')?.addEventListener('click', () => this.clearAudioRecording());
-
-    // Nút submit báo cáo
-    document.getElementById('btnBugSubmitReport')?.addEventListener('click', () => this.submitReport());
+    document.getElementById('btnBugSubmitReport').addEventListener('click', () => this.handleSubmit());
   }
 
-  // =========================================================================
-  // 5. XỬ LÝ DÁN ẢNH TỪ CLIPBOARD (CTRL + V)
-  // =========================================================================
   setupGlobalClipboardPaste() {
     window.addEventListener('paste', (e) => {
-      if (!this.isOpen) return; // Chỉ bắt Ctrl+V khi modal đang mở
-
-      const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+      if (!this.isOpen) return;
+      const items = e.clipboardData?.items;
       if (!items) return;
-
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.indexOf('image') !== -1) {
-          const blob = items[i].getAsFile();
-          if (blob) {
-            e.preventDefault();
-            this.handleImageFile(blob);
-            break;
-          }
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (!blob) continue;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            this.currentScreenshot = ev.target.result;
+            this.refreshPickedUI();
+            this.showNotice('Đã dán ảnh màn hình vào báo cáo lỗi.');
+          };
+          reader.readAsDataURL(blob);
+          break;
         }
       }
     });
   }
 
-  async handleImageFile(fileOrBlob) {
-    try {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const rawBase64 = e.target.result;
-        // Tự động nén qua canvas
-        const compressed = await bugStorageEngine.compressImage(rawBase64);
-        this.currentScreenshot = compressed || rawBase64;
-
-        // Cập nhật giao diện preview
-        const img = document.getElementById('bugImgPreview');
-        const box = document.getElementById('bugImgPreviewBox');
-        const text = document.getElementById('bugPasteZoneText');
-
-        if (img && box && text) {
-          img.src = this.currentScreenshot;
-          box.style.display = 'inline-block';
-          text.style.display = 'none';
-        }
-      };
-      reader.readAsDataURL(fileOrBlob);
-    } catch (err) {
-      console.warn("Lỗi đọc file ảnh:", err);
-    }
+  refreshContextBox() {
+    const ctx = this.detectPageContext();
+    const box = document.getElementById('bugAutoContextBox');
+    if (!box) return;
+    const errCount = this.recentErrors.length;
+    box.innerHTML = `
+      <div><b>Vị trí tự động nhận diện:</b> ${this.escapeHtml(ctx.featureName)}</div>
+      <div style="margin-top:2px; font-size:11.5px; opacity:0.85;">
+        Màn hình: ${this.escapeHtml(ctx.viewport)} | Giao diện: ${this.escapeHtml(ctx.themeMode)} | Thiết bị: ${this.escapeHtml(ctx.deviceInfo)}${errCount > 0 ? ` | Ghi nhận kèm ${errCount} lỗi hệ thống` : ''}
+      </div>
+    `;
   }
 
-  clearScreenshot() {
-    this.currentScreenshot = null;
-    const box = document.getElementById('bugImgPreviewBox');
-    const text = document.getElementById('bugPasteZoneText');
-    const fileInput = document.getElementById('bugFileInput');
-
-    if (box) box.style.display = 'none';
-    if (text) text.style.display = 'block';
-    if (fileInput) fileInput.value = '';
-  }
-
-  // =========================================================================
-  // 6. XỬ LÝ GHI ÂM GIỌNG NÓI MICROPHONE
-  // =========================================================================
-  async toggleVoiceRecording() {
-    if (!this.isRecording) {
-      await this.startRecording();
-    } else {
-      this.stopRecording();
-    }
-  }
-
-  async startRecording() {
-    try {
-      this.audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      this.mediaRecorder = new MediaRecorder(this.audioStream);
-      this.audioChunks = [];
-
-      this.mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) this.audioChunks.push(e.data);
-      };
-
-      this.mediaRecorder.onstop = () => {
-        this.currentAudioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-        
-        // Chuẩn bị URL phát nghe thử
-        const audioUrl = URL.createObjectURL(this.currentAudioBlob);
-        const player = document.getElementById('bugAudioPreview');
-        const removeBtn = document.getElementById('btnBugRemoveAudio');
-
-        if (player) {
-          player.src = audioUrl;
-          player.style.display = 'inline-block';
-        }
-        if (removeBtn) removeBtn.style.display = 'inline-block';
-
-        // Đọc sang Base64 để lưu trữ IndexedDB
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          this.currentAudioBase64 = reader.result;
-        };
-        reader.readAsDataURL(this.currentAudioBlob);
-
-        // Tắt stream micro để giải phóng thiết bị
-        if (this.audioStream) {
-          this.audioStream.getTracks().forEach(track => track.stop());
-          this.audioStream = null;
-        }
-      };
-
-      this.mediaRecorder.start();
-      this.isRecording = true;
-      this.recordSeconds = 0;
-
-      // Cập nhật giao diện nút thu
-      const btn = document.getElementById('btnBugToggleRecord');
-      const label = document.getElementById('bugRecLabel');
-      const icon = document.getElementById('bugRecIcon');
-      const timer = document.getElementById('bugRecTimer');
-
-      btn?.classList.add('recording');
-      if (label) label.innerText = "Dừng nói & Lưu";
-      if (icon) icon.innerText = "■";
-      if (timer) {
-        timer.style.display = 'inline-block';
-        timer.innerText = "00:00";
+  refreshPickedUI() {
+    const infoBox = document.getElementById('bugPickedInfoBox');
+    if (infoBox) {
+      if (this.pickedElement) {
+        const p = this.pickedElement;
+        const coverLine = p.coveredBy
+          ? `<br><b>Phát hiện vật đang che phía trên:</b> ${this.escapeHtml(p.coveredBy)}`
+          : '';
+        infoBox.style.display = 'block';
+        infoBox.innerHTML = `
+          <b>Đã chỉ vào phần tử:</b> ${this.escapeHtml(p.selector)}
+          ${p.textSnippet ? `<br><b>Nội dung chỗ đó:</b> "${this.escapeHtml(p.textSnippet)}"` : ''}
+          ${coverLine}
+        `;
+      } else {
+        infoBox.style.display = 'none';
       }
+    }
 
-      this.recordTimer = setInterval(() => {
-        this.recordSeconds++;
-        const m = String(Math.floor(this.recordSeconds / 60)).padStart(2, '0');
-        const s = String(this.recordSeconds % 60).padStart(2, '0');
-        if (timer) timer.innerText = `${m}:${s}`;
-        
-        // Giới hạn 2 phút để file không quá nặng
-        if (this.recordSeconds >= 120) {
-          this.stopRecording();
-        }
-      }, 1000);
-
-    } catch (err) {
-      showToast("⚠️ Không thể truy cập Micro: " + err.message + "\nEm hãy kiểm tra và cấp quyền micro cho trình duyệt nhé!");
+    const previewWrap = document.getElementById('bugImgPreviewBox');
+    const previewImg = document.getElementById('bugImgPreview');
+    if (previewWrap && previewImg) {
+      if (this.currentScreenshot) {
+        previewImg.src = this.currentScreenshot;
+        previewWrap.style.display = 'block';
+      } else {
+        previewImg.src = '';
+        previewWrap.style.display = 'none';
+      }
     }
   }
 
-  stopRecording() {
-    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.mediaRecorder.stop();
-    }
-    this.isRecording = false;
-    clearInterval(this.recordTimer);
-
-    const btn = document.getElementById('btnBugToggleRecord');
-    const label = document.getElementById('bugRecLabel');
-    const icon = document.getElementById('bugRecIcon');
-    const timer = document.getElementById('bugRecTimer');
-
-    btn?.classList.remove('recording');
-    if (label) label.innerText = "Thu lại âm thanh khác";
-    if (icon) icon.innerText = "🎙️";
-    if (timer) timer.style.display = 'none';
-  }
-
-  clearAudioRecording() {
-    this.currentAudioBlob = null;
-    this.currentAudioBase64 = null;
-    this.recordSeconds = 0;
-
-    const player = document.getElementById('bugAudioPreview');
-    const removeBtn = document.getElementById('btnBugRemoveAudio');
-    const label = document.getElementById('bugRecLabel');
-
-    if (player) {
-      player.src = '';
-      player.style.display = 'none';
-    }
-    if (removeBtn) removeBtn.style.display = 'none';
-    if (label) label.innerText = "Bấm để nói";
-  }
-
-  // =========================================================================
-  // 7. MỞ / ĐÓNG MODAL VÀ ĐIỀU PHỐI DỮ LIỆU
-  // =========================================================================
-  openModal() {
+  openModal(keepDraft = false) {
     this.isOpen = true;
     const modal = document.getElementById('bugReportModal');
-    if (modal) modal.style.display = 'flex';
-
-    // Tự động nhận diện phân hệ & tiêu đề
-    const modTag = document.getElementById('bugLocationModule');
-    const titleTag = document.getElementById('bugLocationTitle');
-
-    const detectedMod = bugStorageEngine.detectModule(window.location.pathname);
-    if (modTag) modTag.innerText = detectedMod;
-    if (titleTag) titleTag.innerText = document.title || 'Bài tập IELTS';
+    if (!modal) return;
+    if (!keepDraft) {
+      this.pickedElement = null;
+      this.currentScreenshot = null;
+      const desc = document.getElementById('bugDescriptionInput');
+      if (desc) desc.value = '';
+    }
+    this.refreshContextBox();
+    this.refreshPickedUI();
+    modal.classList.add('is-open');
   }
 
   closeModal() {
-    if (this.isRecording) {
-      this.stopRecording();
-    }
-    if (this.audioStream) {
-      this.audioStream.getTracks().forEach(t => t.stop());
-      this.audioStream = null;
-    }
-
     this.isOpen = false;
     const modal = document.getElementById('bugReportModal');
-    if (modal) modal.style.display = 'none';
+    if (modal) modal.classList.remove('is-open');
   }
 
-  // =========================================================================
-  // 8. NỘP BÁO CÁO LỖI LÊN HỆ THỐNG
-  // =========================================================================
-  async submitReport() {
-    const issueType = document.getElementById('bugIssueTypeSelect')?.value || 'Khác';
-    const description = document.getElementById('bugDescriptionInput')?.value?.trim() || '';
+  async handleSubmit() {
+    const descEl = document.getElementById('bugDescriptionInput');
+    const typeEl = document.getElementById('bugIssueTypeSelect');
     const submitBtn = document.getElementById('btnBugSubmitReport');
+    const description = (descEl?.value || '').trim();
 
-    // Kiểm tra tối thiểu: Phải có chữ, hoặc có ảnh, hoặc có âm thanh
-    if (!description && !this.currentScreenshot && !this.currentAudioBase64) {
-      showToast("⚠️ Em hãy gõ mô tả ngắn, dán ảnh màn hình hoặc ghi âm giọng nói trước khi gửi nhé!");
+    if (!description && !this.pickedElement && !this.currentScreenshot) {
+      this.showNotice('Em hãy gõ ngắn gọn lỗi đang gặp hoặc bấm "Chỉ thẳng chỗ bị lỗi" trước khi gửi.');
+      descEl?.focus();
       return;
     }
 
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<span>⏳</span> <span>Đang gửi báo cáo lên Thầy...</span>`;
-    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang gửi báo cáo...';
 
-    const payload = {
-      issueType: issueType,
-      description: description,
-      screenshot: this.currentScreenshot,
-      audioData: this.currentAudioBase64,
-      audioDuration: this.recordSeconds,
-      pageUrl: window.location.pathname + window.location.search,
-      pageTitle: document.title || 'Bài làm IELTS',
-      moduleType: bugStorageEngine.detectModule(window.location.pathname)
-    };
+    try {
+      const ctx = this.detectPageContext();
+      const student = this.getStudentInfo();
+      const res = await bugStorageEngine.saveReport({
+        studentName: student.name,
+        studentEmail: student.email,
+        issueType: typeEl?.value || 'Lỗi khác',
+        description: description || '(Học viên đã chỉ trực tiếp vị trí lỗi trên ảnh)',
+        ...ctx,
+        pickedElement: this.pickedElement,
+        consoleErrors: this.recentErrors,
+        screenshot: this.currentScreenshot
+      });
 
-    const res = await bugStorageEngine.createReport(payload);
-
-    if (res.success) {
-      showToast("🎉 Cám ơn em! Thầy đã nhận được báo cáo lỗi chi tiết. Thầy sẽ kiểm tra và khắc phục sớm nhất có thể nhé!");
-      
-      // Reset form
-      if (document.getElementById('bugDescriptionInput')) {
-        document.getElementById('bugDescriptionInput').value = '';
-      }
-      this.clearScreenshot();
-      this.clearAudioRecording();
+      this.pickedElement = null;
+      this.currentScreenshot = null;
+      if (descEl) descEl.value = '';
       this.closeModal();
-    } else {
-      showToast("❌ Không thể gửi báo cáo: " + (res.error || "Lỗi không xác định"));
-    }
-
-    if (submitBtn) {
+      this.showNotice(
+        res.offlineQueued
+          ? 'Đã lưu tạm báo cáo lỗi, hệ thống sẽ tự gửi khi có mạng.'
+          : 'Đã gửi báo cáo lỗi thành công lên hệ thống quản trị của thầy.'
+      );
+    } catch (e) {
+      this.showNotice('Không gửi được báo cáo lỗi lúc này, em thử lại giúp thầy.');
+    } finally {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = `<span>🚀</span> <span>Gửi Báo Cáo Lỗi Lên Thầy</span>`;
+      submitBtn.textContent = 'Gửi báo cáo lỗi lên thầy';
     }
+  }
+
+  escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 }
 
-// KHỞI TẠO TỰ ĐỘNG VÀ ĐẢM BẢO TỒN TẠI TRÊN WINDOW
 export const bugReporterWidget = new BugReporterWidget();
 if (typeof window !== 'undefined') {
   window.bugReporterWidget = bugReporterWidget;

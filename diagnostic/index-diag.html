@@ -145,19 +145,16 @@
       </span>
       <span style="font-size: 13px; font-weight: 800; opacity: 0.95;">(Mỗi tài khoản được tặng 3 lượt kiểm tra miễn phí cho mỗi cấp độ)</span>
     </div>
-    <h2 style="margin: 0 0 10px 0; font-size: 23px; font-weight: 900;">
-      CHẾ ĐỘ TRIAL — XEM TRƯỚC FULL ĐỀ THI THẬT 4 KỸ NĂNG & LUẬT THI
+    <h2 style="margin: 0 0 10px 0; font-size: 23px; font-weight: 900; color: #FFFFFF !important;">
+      CHẾ ĐỘ TRIAL — XEM TRƯỚC FULL ĐỀ THI THẬT 4 KỸ NĂNG &amp; LUẬT THI
     </h2>
-    <p style="margin: 0 0 16px 0; font-size: 14.5px; font-weight: 700; opacity: 0.95; line-height: 1.55; max-width: 880px;">
-      Chưa biết 1 đề IELTS thật trông ra sao hay mình nên làm <b>Test 1, Test 2, Test 3</b> hay <b>Full Mock Test</b>? Vào ngay <b>Chế độ Trial</b> để tận mắt xem trọn 40 câu Reading · 40 câu Listening (có nút <b>làm thử nhanh 1 câu nghe 40s</b>) · Full đề Writing 150/250 chữ · Full Speaking 3 Parts kèm luật thi chi tiết — xong tự chọn đúng 1 bài vừa sức nhất!
+    <p style="margin: 0 0 16px 0; font-size: 14.5px; font-weight: 700; opacity: 0.96; color: #FFF8F0 !important; line-height: 1.55; max-width: 880px;">
+      Chưa biết 1 đề IELTS thật trông ra sao hay mình nên làm <b>Test 1, Test 2, Test 3</b> hay <b>Full Mock Test</b>? Vào ngay <b>Chế độ Trial</b> để tận mắt xem trọn 40 câu Reading · 40 câu Listening (kèm phần <b>nghe thử thực chiến 4 nấc từ A2 ➔ Cam 21 Part 4</b>) · Full đề Writing 150/250 chữ · Full Speaking 3 Parts kèm luật thi chi tiết — xong tự chọn đúng 1 bài vừa sức nhất!
     </p>
     <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-      <a href="trial-tour.html" class="btn-3d" style="background:#FFC800; color:#451A03 !important; border-bottom:5px solid #B45309; padding:12px 22px; font-size:14px;">
+      <a href="trial-tour.html" class="btn-3d" style="background:#FFC800; color:#451A03 !important; border-bottom:5px solid #B45309; padding:12px 24px; font-size:14.5px;">
         👀 VÀO CHẾ ĐỘ TRIAL — XEM FULL ĐỀ THI THẬT (4–5 PHÚT) &rarr;
       </a>
-      <button type="button" onclick="window.openTrialWithLeadCheck()" class="btn-3d btn-3d-white" style="padding:11px 16px; font-size:12.5px;">
-        ⚡ Hoặc làm bài kiểm tra phân luồng nhanh 4 câu
-      </button>
     </div>
   </div>
 
@@ -242,11 +239,11 @@
           <span id="quotaPill_test_02" class="quota-pill">Còn 3/3 lượt</span>
         </h3>
         <div style="font-size: 13.5px; font-weight: 700; color: #64748B; margin-top: 3px;">
-          Dành cho học sinh đã có nền tảng Band 4.5 – 6.0 (Mở ngay qua Trạm Thử Sức 4 Kỹ Năng)
+          Dành cho học sinh đã có nền tảng Band 4.5 – 6.0 (Mở ngay qua Chế độ Trial ở trên cùng)
         </div>
       </div>
       <span id="badgeLockTest2" class="test-badge" style="background: #FEF3C7; color: #92400E; border: 1.5px solid #FCD34D;">
-        🔒 LÀM THỬ SỨC 4 PHÚT ĐỂ MỞ
+        🔒 VÀO CHẾ ĐỘ TRIAL ĐỂ MỞ
       </span>
     </div>
 
@@ -302,11 +299,11 @@
           <span id="quotaPill_test_03" class="quota-pill">Còn 3/3 lượt</span>
         </h3>
         <div style="font-size: 13.5px; font-weight: 700; color: #64748B; margin-top: 3px;">
-          Dành cho học sinh nền khá Band 6.0 – 7.5+ (Mở ngay qua Trạm Thử Sức 4 Kỹ Năng)
+          Dành cho học sinh nền khá Band 6.0 – 7.5+ (Mở ngay qua Chế độ Trial ở trên cùng)
         </div>
       </div>
       <span id="badgeLockTest3" class="test-badge" style="background: #F1ECE6; color: #7E7672; border: 1.5px solid #D3CBC0;">
-        🔒 LÀM THỬ SỨC 4 PHÚT ĐỂ MỞ
+        🔒 VÀO CHẾ ĐỘ TRIAL ĐỂ MỞ
       </span>
     </div>
 
@@ -428,15 +425,8 @@
   import { CONFIG } from '../js/config.js';
   import { showToast } from '../js/shared/ui-toast.js';
   import { stateManager } from '../js/state.js';
-  import { diagQuickScreener } from './js-diag/diag-screener.js';
   import { diagAccessQuota } from './js-diag/diag-access-quota.js';
   import { diagVideoGuides } from './js-diag/diag-video-guides.js';
-
-  window.openTrialWithLeadCheck = function() {
-    diagAccessQuota.ensureZaloLeadCaptured(() => {
-      diagQuickScreener.open();
-    });
-  };
 
   window.startFullMockTest = function() {
     diagAccessQuota.ensureZaloLeadCaptured(() => {
@@ -545,7 +535,7 @@
       if (select2) select2.disabled = true;
       btn2.onclick = (e) => {
         e.preventDefault();
-        showToast("⚡ Hãy bấm 'Vào Trạm Thử Sức 4 Kỹ Năng (4 phút)' ở trên cùng để hệ thống mở thẳng Test 2 nhé!");
+        showToast("👀 Hãy vào 'Chế độ Trial — Xem Full Đề Thi Thật' ở trên cùng để xem qua đề và mở thẳng Test 2 nhé!");
       };
     }
 
@@ -595,7 +585,7 @@
       if (select3) select3.disabled = true;
       btn3.onclick = (e) => {
         e.preventDefault();
-        showToast("⚡ Hãy bấm 'Vào Trạm Thử Sức 4 Kỹ Năng (4 phút)' ở trên cùng để hệ thống mở thẳng Test 3 nhé!");
+        showToast("👀 Hãy vào 'Chế độ Trial — Xem Full Đề Thi Thật' ở trên cùng để xem qua đề và mở thẳng Test 3 nhé!");
       };
     }
   }

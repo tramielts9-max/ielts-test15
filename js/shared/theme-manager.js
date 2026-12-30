@@ -84,6 +84,13 @@ export function normalizeDarkThemeDOM() {
   for (let i = 0; i < elements.length; i++) {
     const el = elements[i];
     if (!el || el.id === 'ieltsGlobalThemeToggleBtn') continue;
+    if (
+      el.closest &&
+      (el.closest('#bugReporterWidgetWrap') ||
+       el.closest('#bugReportModal') ||
+       el.closest('#bugPickerOverlayBar') ||
+       el.closest('#bugPickerHighlightBox'))
+    ) continue;
     const tag = el.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'PATH' || tag === 'IMG' || tag === 'IFRAME' || tag === 'CANVAS') continue;
     // Bảo toàn màu sắc gốc của nút bấm, badge, icon màu đặc trưng
@@ -202,6 +209,8 @@ function initGlobalTheme() {
       applyTheme(getSavedTheme());
       injectFloatingThemeButton();
       startThemeObserver();
+      // Tự động nạp bong bóng báo lỗi toàn web trên mọi trang
+      import('../bug-system/bug-reporter-widget.js?v=20261230').catch(() => {});
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', onReady);

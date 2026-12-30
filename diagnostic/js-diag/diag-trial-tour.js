@@ -30,36 +30,42 @@ const LISTENING_FILES = [
 
 const QUICK_LISTEN_SAMPLES = [
   {
-    key: 'b1',
-    shortLabel: 'Nấc 1 (A2–B1)',
-    badge: 'Nấc 1 · Chuẩn Test 1 (A2–B1 · 46s)',
+    key: 'a2',
+    shortLabel: 'Nấc 1 (A2 · Trắc nghiệm)',
+    badge: 'Nấc 1 · Chuẩn Test 1 (A2 · Trắc nghiệm · 48s)',
     color: '#16A34A',
-    audioUrl: 'audio-diag/trial-l1.mp3?v=20261229b',
-    durationLabel: '0:46',
-    desc: 'Trích đoạn hội thoại B1 (bắt đầu từ giữa câu đang nói dở — không có lời mở đầu). Đọc kỹ 2 câu tiếng Anh bên dưới rồi bấm nghe 1 lần duy nhất!',
-    instruction: 'Complete the notes below. Write NO MORE THAN TWO WORDS for each answer.',
-    type: 'gap',
+    audioUrl: 'audio-diag/trial-l1.mp3?v=20261229c',
+    durationLabel: '0:48',
+    desc: 'Đoạn nghe tốc độ chậm – vừa trình độ A2 (bắt đầu từ giữa mạch nói, không có câu mở đầu). Đọc 2 câu trắc nghiệm bên dưới rồi bấm nghe 1 lần duy nhất!',
+    instruction: 'Listen once and choose the correct letter, A, B, or C.',
+    type: 'mcq',
     questions: [
       {
         id: 'l1_q1',
         num: 1,
-        before: 'Speaker A says eating',
-        after: 'helps numb the throat pain for a short time.',
-        answers: ['ice cream', 'ice-cream', 'icecream'],
-        displayAnswer: 'ice cream',
-        explain: 'Speaker A nói: "It helps when I eat <b>ice cream</b>. It numbs the pain, but only for a while."'
+        text: 'According to the recording, what did Japan become famous for selling to the nation that had defeated it?',
+        options: [
+          { key: 'A', text: 'A. food and clothes' },
+          { key: 'B', text: 'B. cars and televisions' },
+          { key: 'C', text: 'C. ships and computers' }
+        ],
+        answer: 'B',
+        explain: 'Người đọc nói rất rõ ngay đầu đoạn: "selling <b>cars and televisions</b> to the very nation that had defeated it."'
       },
       {
         id: 'l1_q2',
         num: 2,
-        before: 'Besides cold symptoms (runny nose, cough), Speaker B also had a',
-        after: 'and body aches.',
-        answers: ['headache'],
-        displayAnswer: 'headache',
-        explain: 'Speaker B liệt kê triệu chứng cảm cúm rồi nhấn thêm: "But also, I had a <b>headache</b>. My whole body ached..."'
+        text: 'How long did it take for this feudal country with no factories to become an industrial empire?',
+        options: [
+          { key: 'A', text: 'A. a single generation' },
+          { key: 'B', text: 'B. two hundred years' },
+          { key: 'C', text: 'C. five decades' }
+        ],
+        answer: 'A',
+        explain: 'Câu hỏi trong bài nghe nêu rõ: "How did a feudal country with no factories become an industrial empire in <b>a single generation</b>?"'
       }
     ],
-    transcriptNote: '"...ning. No real surprise, as my girlfriend had been complaining... It helps when I eat <b>ice cream</b>... I had all the symptoms of a cold, you know, runny nose, cough... But also, I had a <b>headache</b>. My whole body ached..."'
+    transcriptNote: '"This same country would become the second largest economy on the planet, selling <b>cars and televisions</b> to the very nation that had defeated it... How did a feudal country with no factories become an industrial empire in <b>a single generation</b>? ... To understand any of that, we have to go back."'
   },
   {
     key: 'cam21_p1',
@@ -217,7 +223,7 @@ export class DiagTrialTour {
     this.listeningCache = [null, null, null, null];
 
     // Trạng thái bài nghe thử 4 nấc
-    this.activeQuickKey = 'b1';
+    this.activeQuickKey = 'a2';
     this.quickAnswers = {};     // { l1_q1: 'ice cream', l3_q1: 'B', ... }
     this.quickSubmitted = {};   // { b1: { correct: 2, total: 2 }, ... }
     this.quickPlayState = {};   // { b1: 'idle' | 'playing' | 'finished' }
@@ -507,11 +513,11 @@ export class DiagTrialTour {
           <div>
             <b style="font-size:15px; color:#9A3412;">⚡ Nghe thử thực chiến 4 nấc (đúng chuẩn 1 lần nghe · không tua · cắt giữa chừng câu!)</b>
             <div style="font-size:12.5px; color:#7C2D12; font-weight:700; margin-top:3px;">
-              Thử tai trực tiếp từ <b>Nấc 1 (A2–B1)</b> ➔ <b>Nấc 2 (Cam 21 Part 1)</b> ➔ <b>Nấc 3 (Cam 21 Part 3)</b> ➔ <b>Nấc 4 (Cam 21 Part 4 Lecture)</b> với câu hỏi tiếng Anh thật!
+              Thử tai trực tiếp từ <b>Nấc 1 (A2 Trắc nghiệm)</b> ➔ <b>Nấc 2 (Cam 21 Part 1)</b> ➔ <b>Nấc 3 (Cam 21 Part 3)</b> ➔ <b>Nấc 4 (Cam 21 Part 4 Lecture)</b> với câu hỏi tiếng Anh thật!
               ${doneKeys.length > 0 ? ` <span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px;">✓ Đã thử ${doneKeys.length}/4 nấc</span>` : ''}
             </div>
           </div>
-          <button type="button" onclick="window.diagTrialTour.openQuickListenModal('b1')" class="btn-3d btn-3d-red" style="background:#EA580C; border-bottom-color:#9A3412; padding:11px 20px;">
+          <button type="button" onclick="window.diagTrialTour.openQuickListenModal('a2')" class="btn-3d btn-3d-red" style="background:#EA580C; border-bottom-color:#9A3412; padding:11px 20px;">
             ▶ NGHE THỬ 4 NẤC THỰC CHIẾN &rarr;
           </button>
         </div>
@@ -563,7 +569,7 @@ export class DiagTrialTour {
     }
   }
 
-  openQuickListenModal(sampleKey = 'b1') {
+  openQuickListenModal(sampleKey = 'a2') {
     this.activeQuickKey = sampleKey;
     const modal = document.getElementById('trialQuickListenModal');
     if (!modal) return;
@@ -806,7 +812,7 @@ export class DiagTrialTour {
       <div class="boost-modal-shell" style="max-width:790px; max-height:92vh;">
         <div style="padding:14px 20px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <div style="font-size:11px; font-weight:900; opacity:0.9;">🎧 THỬ TAI THỰC CHIẾN 4 NẤC (A2–B1 ➔ CAMBRIDGE 21 TEST 4)</div>
+            <div style="font-size:11px; font-weight:900; opacity:0.9;">🎧 THỬ TAI THỰC CHIẾN 4 NẤC (A2 TRẮC NGHIỆM ➔ CAMBRIDGE 21 TEST 4)</div>
             <h3 style="margin:2px 0 0 0; font-size:17px; font-weight:900;">Tự đo sức nghe qua 4 nấc — 100% câu hỏi tiếng Anh thật</h3>
           </div>
           <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>

@@ -1,138 +1,263 @@
-/**
- * js/bug-system/bug-system.css
- * HỆ THỐNG GIAO DIỆN BÁO CÁO LỖI HỌC VIÊN & BẢNG ĐIỀU KHIỂN KANBAN ADMIN
- * BẢN FULL HOÀN CHỈNH 100% - KHÔNG CẮT BỚT, TƯƠNG THÍCH MỌI THIẾT BỊ
- */
+/* =========================================================================
+   js/bug-system/bug-system.css
+   HỆ THỐNG BÁO LỖI TOÀN WEB — CHỈ DÙNG CHỮ (KHÔNG ICON), KÉO THẢ & THU GỌN
+   ========================================================================= */
 
-/* ==========================================================================
-   1. BONG BÓNG BÁO LỖI NỔI CỦA HỌC SINH (FLOATING BUG BUBBLE)
-   ========================================================================== */
-#bugReporterBubble {
+/* 1. BONG BÓNG NỔI KÉO THẢ + THU GỌN */
+#bugReporterWidgetWrap {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 999990;
-  display: flex;
+  top: 52%;
+  right: 12px;
+  z-index: 99990;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
+  background: #FFFFFF;
+  border: 2px solid #8B1518;
+  border-bottom: 4px solid #5E0C0E;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  touch-action: none;
+  overflow: hidden;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+#bugReporterWidgetWrap:hover {
+  box-shadow: 0 8px 24px rgba(139, 21, 24, 0.24);
+}
+
+#bugReporterWidgetWrap.is-dragging {
+  opacity: 0.88;
+  cursor: grabbing;
+}
+
+.bug-bubble-open-btn {
+  border: none;
   background: #8B1518;
   color: #FFFFFF;
-  padding: 10px 16px;
-  border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(139, 21, 24, 0.35), 0 3px 0 #5E0C0E;
-  cursor: pointer;
-  user-select: none;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: inherit;
+  font-size: 12.5px;
   font-weight: 800;
+  padding: 8px 12px;
+  cursor: grab;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+
+.bug-bubble-open-btn:active {
+  cursor: grabbing;
+}
+
+.bug-bubble-collapse-btn {
+  border: none;
+  border-left: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 8px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bug-bubble-collapse-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+/* TRẠNG THÁI THU GỌN THÀNH TAI NHỎ SÁT MÉP MÀN HÌNH */
+#bugReporterWidgetWrap.is-collapsed {
+  right: 0 !important;
+  left: auto !important;
+  border-radius: 10px 0 0 10px;
+  border-right: none;
+  border-bottom-width: 2px;
+  opacity: 0.72;
+  background: #8B1518;
+}
+
+#bugReporterWidgetWrap.is-collapsed:hover {
+  opacity: 1;
+}
+
+#bugReporterWidgetWrap.is-collapsed .bug-bubble-collapse-btn {
+  display: none;
+}
+
+#bugReporterWidgetWrap.is-collapsed .bug-bubble-open-btn {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  padding: 10px 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+/* 2. CHẾ ĐỘ CHỈ THẲNG VÀO CHỖ BỊ LỖI (ELEMENT PICKER) */
+#bugPickerOverlayBar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483645;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  max-width: 94vw;
+  background: #0F172A;
+  color: #FFFFFF;
+  border: 2px solid #EF4444;
+  border-radius: 12px;
+  padding: 10px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   font-size: 13px;
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border: 2px solid #FCD34D;
+  font-weight: 700;
 }
 
-#bugReporterBubble:hover {
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 12px 28px rgba(139, 21, 24, 0.45), 0 4px 0 #5E0C0E;
-  background: #9F1239;
+#bugPickerOverlayBar.is-active {
+  display: flex;
 }
 
-#bugReporterBubble:active {
-  transform: translateY(1px) scale(0.98);
-  box-shadow: 0 4px 12px rgba(139, 21, 24, 0.3);
+.bug-picker-cancel-btn {
+  border: 1.5px solid #94A3B8;
+  background: #1E293B;
+  color: #FFFFFF;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-#bugReporterBubble .bug-bubble-icon {
-  font-size: 18px;
-  animation: bugWiggle 3s infinite ease-in-out;
+.bug-picker-cancel-btn:hover {
+  background: #334155;
 }
 
-@keyframes bugWiggle {
-  0%, 100% { transform: rotate(0deg); }
-  10%, 30% { transform: rotate(-12deg); }
-  20%, 40% { transform: rotate(12deg); }
-  50% { transform: rotate(0deg); }
+#bugPickerHighlightBox {
+  position: fixed;
+  z-index: 2147483644;
+  display: none;
+  pointer-events: none;
+  border: 3px solid #DC2626;
+  background: rgba(220, 38, 38, 0.14);
+  border-radius: 6px;
+  box-sizing: border-box;
+  transition: top 0.05s ease, left 0.05s ease, width 0.05s ease, height 0.05s ease;
 }
 
-/* ==========================================================================
-   2. MODAL FORM BÁO LỖI DÀNH CHO HỌC SINH (STUDENT REPORT MODAL)
-   ========================================================================== */
+#bugPickerHighlightTag {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. MODAL BÁO CÁO LỖI */
 #bugReportModal {
   position: fixed;
   inset: 0;
-  z-index: 999999;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  z-index: 2147483640;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background: rgba(15, 23, 42, 0.62);
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+#bugReportModal.is-open {
+  display: flex;
 }
 
 .bug-modal-card {
-  background: #FFFFFF;
-  border: 3px solid #E8E2D8;
-  border-bottom: 7px solid #D3CBC0;
-  border-radius: 24px;
-  max-width: 520px;
   width: 100%;
+  max-width: 560px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 24px 22px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
-  position: relative;
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 2px solid #CBD5E1;
+  border-bottom: 5px solid #94A3B8;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
   box-sizing: border-box;
-  animation: bugModalPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes bugModalPop {
-  0% { opacity: 0; transform: scale(0.92) translateY(20px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 .bug-modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 16px;
+  gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 2px dashed #E2E8F0;
+  margin-bottom: 14px;
+  border-bottom: 1.5px solid #E2E8F0;
 }
 
 .bug-modal-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 900;
   color: #8B1518;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+}
+
+.bug-modal-subtitle {
+  margin: 3px 0 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
 }
 
 .bug-modal-close-btn {
-  background: #F1F5F9;
-  border: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-weight: 900;
-  color: #64748B;
+  border: 1.5px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  border-radius: 9px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
   cursor: pointer;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
 }
 
 .bug-modal-close-btn:hover {
   background: #E2E8F0;
+}
+
+.bug-context-box {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-left: 4px solid #8B1518;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.bug-context-box b {
   color: #0F172A;
 }
 
-/* Các trường nhập liệu */
 .bug-form-group {
-  margin-bottom: 14px;
+  margin-bottom: 13px;
 }
 
 .bug-form-label {
@@ -141,383 +266,303 @@
   font-weight: 800;
   color: #334155;
   margin-bottom: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 .bug-select,
-.bug-textarea,
-.bug-input {
+.bug-textarea {
   width: 100%;
-  padding: 10px 14px;
-  border-radius: 12px;
+  box-sizing: border-box;
   border: 2px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 9px 12px;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  color: #1E293B;
-  box-sizing: border-box;
-  background: #F8FAFC;
+  color: #0F172A;
+  background: #FFFFFF;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .bug-select:focus,
-.bug-textarea:focus,
-.bug-input:focus {
+.bug-textarea:focus {
   border-color: #8B1518;
-  box-shadow: 0 0 0 3px rgba(139, 21, 24, 0.12);
-  background: #FFFFFF;
 }
 
 .bug-textarea {
-  height: 95px;
+  min-height: 88px;
   resize: vertical;
   line-height: 1.5;
 }
 
-/* Khung dán ảnh Ctrl+V hoặc Upload */
-.bug-paste-zone {
-  border: 2.5px dashed #94A3B8;
-  border-radius: 14px;
-  padding: 14px;
-  text-align: center;
-  background: #F1F5F9;
-  cursor: pointer;
-  transition: all 0.2s;
-  position: relative;
-}
-
-.bug-paste-zone:hover,
-.bug-paste-zone.drag-over {
-  border-color: #8B1518;
-  background: #FFF1F2;
-}
-
-.bug-paste-zone-text {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #475569;
-}
-
-.bug-preview-img-box {
-  position: relative;
-  margin-top: 10px;
-  display: inline-block;
-  max-width: 100%;
-}
-
-.bug-preview-img {
-  max-width: 100%;
-  max-height: 160px;
-  border-radius: 10px;
-  border: 2px solid #CBD5E1;
-  object-fit: cover;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-}
-
-.bug-remove-img-btn {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background: #DC2626;
-  color: #FFFFFF;
-  border: 2px solid #FFFFFF;
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  font-weight: 900;
-  font-size: 13px;
+/* KHỐI CHỈ THẲNG CHỖ LỖI + ẢNH MINH HỌA */
+.bug-pick-row {
   display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Nút ghi âm Mic động */
-.bug-audio-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.bug-btn-record {
-  background: #FEF2F2;
-  color: #DC2626;
-  border: 2px solid #FECACA;
-  border-bottom: 4px solid #F87171;
-  padding: 8px 14px;
-  border-radius: 12px;
-  font-weight: 800;
-  font-size: 13px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: all 0.2s;
-}
-
-.bug-btn-record.recording {
-  background: #DC2626;
-  color: #FFFFFF;
-  border-color: #991B1B;
-  border-bottom-color: #7F1D1D;
-  animation: bugAudioPulse 1.2s infinite;
-}
-
-@keyframes bugAudioPulse {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
-  70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
-
-.bug-audio-player-mini {
-  max-height: 36px;
-  outline: none;
-}
-
-/* Nút gửi hoàn tất */
-.bug-btn-submit {
-  width: 100%;
-  background: #8B1518;
-  color: #FFFFFF;
-  border: none;
-  border-bottom: 4px solid #5E0C0E;
-  padding: 12px;
-  border-radius: 14px;
-  font-weight: 900;
-  font-size: 14.5px;
-  cursor: pointer;
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  transition: all 0.2s;
-}
-
-.bug-btn-submit:hover {
-  background: #9F1239;
-  transform: translateY(-1px);
-}
-
-.bug-btn-submit:active {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
-}
-
-.bug-btn-submit:disabled {
-  background: #94A3B8;
-  border-bottom-color: #64748B;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* ==========================================================================
-   3. BẢNG ĐIỀU KHIỂN QUẢN TRỊ ADMIN (ADMIN BUG KANBAN BOARD)
-   ========================================================================== */
-.bug-admin-container {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  color: #0F172A;
-  margin-top: 16px;
-}
-
-.bug-admin-top-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.bug-stat-card {
-  background: #FFFFFF;
-  border: 2px solid #E2E8F0;
-  border-radius: 16px;
-  padding: 14px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.03);
-}
-
-.bug-stat-num {
-  font-size: 26px;
-  font-weight: 900;
-}
-
-.bug-stat-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #64748B;
-}
-
-/* Thanh công cụ lọc Admin */
-.bug-admin-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.bug-kanban-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .bug-kanban-board {
-    grid-template-columns: 1fr;
-  }
-}
-
-.bug-kanban-column {
-  background: #F8FAFC;
-  border: 2px solid #E2E8F0;
-  border-radius: 18px;
-  padding: 14px;
-  min-height: 480px;
-  display: flex;
-  flex-direction: column;
-}
-
-.bug-column-header {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-  border-bottom: 2px solid #E2E8F0;
-  font-weight: 900;
-  font-size: 14px;
+  margin-bottom: 8px;
 }
 
-.bug-column-badge {
-  background: #E2E8F0;
-  color: #334155;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.bug-card-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.bug-btn-pick {
   flex: 1;
+  min-width: 210px;
+  border: 2px solid #0284C7;
+  border-bottom: 4px solid #0369A1;
+  background: #EFF6FF;
+  color: #0369A1;
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
 }
 
-/* Thẻ lỗi đơn lẻ */
-.bug-card {
+.bug-btn-pick:hover {
+  background: #DBEAFE;
+}
+
+.bug-btn-upload {
+  border: 2px solid #CBD5E1;
+  border-bottom: 4px solid #94A3B8;
   background: #FFFFFF;
-  border: 2px solid #E2E8F0;
-  border-radius: 14px;
-  padding: 12px 14px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
-  cursor: grab;
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  position: relative;
+  color: #334155;
+  border-radius: 11px;
+  padding: 9px 13px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-.bug-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
-  border-color: #CBD5E1;
+.bug-btn-upload:hover {
+  background: #F1F5F9;
 }
 
-.bug-card.is-dragging {
-  opacity: 0.5;
-  transform: scale(0.98);
+.bug-picked-info {
+  background: #FEF2F2;
+  border: 1.5px solid #FCA5A5;
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7F1D1D;
+  display: none;
 }
 
-.bug-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.bug-paste-hint {
+  font-size: 11.5px;
+  color: #64748B;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 
-.bug-tag-pill {
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 6px;
-  text-transform: uppercase;
-}
-
-.bug-card-title {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #0F172A;
-  margin: 4px 0 6px 0;
-  line-height: 1.4;
-}
-
-.bug-card-desc {
-  font-size: 12.5px;
-  color: #475569;
-  line-height: 1.45;
-  margin-bottom: 8px;
-  word-break: break-word;
-}
-
-.bug-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 8px;
-  border-top: 1px dashed #E2E8F0;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #64748B;
-}
-
-.bug-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bug-btn-action-icon {
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
-  border-radius: 6px;
-  padding: 4px 6px;
-  cursor: pointer;
-  font-size: 12px;
-  transition: background 0.15s;
-}
-
-.bug-btn-action-icon:hover {
-  background: #E2E8F0;
-}
-
-/* ==========================================================================
-   4. LIGHTBOX XEM ẢNH CHỤP MÀN HÌNH FULL SIZE
-   ========================================================================== */
-#bugImageLightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 1000000;
-  background: rgba(0, 0, 0, 0.88);
+.bug-preview-wrap {
   display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  cursor: zoom-out;
+  position: relative;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 6px;
+  background: #F8FAFC;
+  text-align: center;
 }
 
-#bugImageLightbox img {
-  max-width: 95vw;
-  max-height: 95vh;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  border: 3px solid #FFFFFF;
+.bug-preview-wrap img {
+  max-width: 100%;
+  max-height: 190px;
   object-fit: contain;
+  border-radius: 6px;
+}
+
+.bug-remove-img-btn {
+  margin-top: 6px;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bug-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1.5px solid #E2E8F0;
+}
+
+.bug-btn-submit {
+  flex: 1;
+  border: none;
+  border-bottom: 4px solid #5E0C0E;
+  background: #8B1518;
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.bug-btn-submit:hover {
+  background: #A0181C;
+}
+
+.bug-btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* DARK MODE SUPPORT */
+html.dark-theme #bugReporterWidgetWrap,
+body.dark-theme #bugReporterWidgetWrap {
+  background: #1B2A32;
+  border-color: #DC2626;
+  border-bottom-color: #7F1D1D;
+}
+
+html.dark-theme .bug-bubble-collapse-btn,
+body.dark-theme .bug-bubble-collapse-btn {
+  background: #1B2A32;
+  color: #CBD5E1;
+  border-left-color: #334155;
+}
+
+html.dark-theme .bug-modal-card,
+body.dark-theme .bug-modal-card {
+  background: #162229;
+  color: #F1F5F9;
+  border-color: #334155;
+  border-bottom-color: #0F172A;
+}
+
+html.dark-theme .bug-modal-header,
+body.dark-theme .bug-modal-header,
+html.dark-theme .bug-modal-actions,
+body.dark-theme .bug-modal-actions {
+  border-color: #2A3B47;
+}
+
+html.dark-theme .bug-modal-title,
+body.dark-theme .bug-modal-title {
+  color: #FCA5A5;
+}
+
+html.dark-theme .bug-modal-subtitle,
+body.dark-theme .bug-modal-subtitle,
+html.dark-theme .bug-paste-hint,
+body.dark-theme .bug-paste-hint {
+  color: #94A3B8;
+}
+
+html.dark-theme .bug-context-box,
+body.dark-theme .bug-context-box {
+  background: #1E2E38;
+  border-color: #334155;
+  border-left-color: #EF4444;
+  color: #CBD5E1;
+}
+
+html.dark-theme .bug-context-box b,
+body.dark-theme .bug-context-box b,
+html.dark-theme .bug-form-label,
+body.dark-theme .bug-form-label {
+  color: #F8FAFC;
+}
+
+html.dark-theme .bug-select,
+body.dark-theme .bug-select,
+html.dark-theme .bug-textarea,
+body.dark-theme .bug-textarea {
+  background: #0F1A20;
+  color: #F8FAFC;
+  border-color: #334155;
+}
+
+html.dark-theme .bug-btn-upload,
+body.dark-theme .bug-btn-upload,
+html.dark-theme .bug-modal-close-btn,
+body.dark-theme .bug-modal-close-btn {
+  background: #1E2E38;
+  color: #E2E8F0;
+  border-color: #334155;
+}
+
+html.dark-theme .bug-btn-pick,
+body.dark-theme .bug-btn-pick {
+  background: #0C2A3E;
+  color: #7DD3FC;
+  border-color: #0284C7;
+}
+
+html.dark-theme .bug-picked-info,
+body.dark-theme .bug-picked-info {
+  background: #2C1618;
+  border-color: #7F1D1D;
+  color: #FECACA;
+}
+
+html.dark-theme .bug-preview-wrap,
+body.dark-theme .bug-preview-wrap {
+  background: #0F1A20;
+  border-color: #334155;
+}
+
+/* BẢNG QUẢN LÝ LỖI TRONG ADMIN.HTML */
+.bug-admin-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bug-admin-card {
+  background: var(--bg-card, #FFFFFF);
+  border: 2px solid var(--border, #E5E5E5);
+  border-radius: 14px;
+  padding: 15px 18px;
+}
+
+.bug-admin-card.is-status-new {
+  border-left: 5px solid #DC2626;
+}
+
+.bug-admin-card.is-status-in_progress {
+  border-left: 5px solid #D97706;
+}
+
+.bug-admin-card.is-status-resolved {
+  border-left: 5px solid #16A34A;
+  opacity: 0.85;
+}
+
+.bug-status-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.bug-status-pill.status-new {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.bug-status-pill.status-in_progress {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.bug-status-pill.status-resolved {
+  background: #DCFCE7;
+  color: #166534;
 }

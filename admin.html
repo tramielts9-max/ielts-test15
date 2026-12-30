@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/calendar.css">
+  <link rel="stylesheet" href="js/bug-system/bug-system.css?v=20261230">
 
   <style>
     :root {
@@ -300,6 +301,7 @@
       <button type="button" class="nav-btn" data-admin-tab="calendar" onclick="window.switchAdminTab('calendar')" style="width:auto; padding:8px 12px;">📅 Lịch</button>
       <button type="button" class="nav-btn" data-admin-tab="videos" onclick="window.switchAdminTab('videos')" style="width:auto; padding:8px 12px;">🎬 Video</button>
       <button type="button" class="nav-btn" data-admin-tab="modules" onclick="window.switchAdminTab('modules')" style="width:auto; padding:8px 12px;">⚙️ Kỹ năng</button>
+      <button type="button" class="nav-btn" data-admin-tab="bugs" onclick="window.switchAdminTab('bugs')" style="width:auto; padding:8px 12px;">Báo lỗi <span data-bug-new-badge style="color:#B91C1C;"></span></button>
       <a href="index.html" class="nav-btn" style="width:auto; padding:8px 12px;">🏠 HS</a>
     </div>
 
@@ -326,6 +328,9 @@
             </button>
             <button type="button" class="nav-btn" data-admin-tab="modules" onclick="window.switchAdminTab('modules')">
               <span class="nav-icon">⚙️</span> <span>Bật / Tắt kỹ năng</span>
+            </button>
+            <button type="button" class="nav-btn" data-admin-tab="bugs" onclick="window.switchAdminTab('bugs')">
+              <span>Báo lỗi học viên <span data-bug-new-badge style="color:#B91C1C; font-weight:900;"></span></span>
             </button>
           </nav>
         </div>
@@ -514,6 +519,17 @@
           </div>
           <div id="adminModuleToggleList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:12px;"></div>
         </section>
+
+        <!-- ==================== TAB 5: BÁO LỖI HỌC VIÊN ==================== -->
+        <section id="panelBugs" class="tab-panel">
+          <div class="page-head">
+            <div>
+              <h1>Báo lỗi học viên</h1>
+              <p>Tự động gom báo lỗi từ toàn bộ các trang trên web kèm vị trí phần tử, ảnh khoanh đỏ và lỗi hệ thống để xuất danh sách sửa hàng loạt.</p>
+            </div>
+          </div>
+          <div id="adminBugBoardMount"></div>
+        </section>
       </main>
     </div>
   </div>
@@ -570,6 +586,7 @@
     import { FirebaseSync } from './js/firebase-sync.js';
     import { adminCalendar } from './js/calendar-system.js';
     import { theoryVideoEngine } from './js/theory-video-engine.js?v=20261214';
+    import { bugAdminBoard } from './js/bug-system/bug-admin-kanban.js?v=20261230';
 
     let firestoreStudents = [];
     let legacyStudentsMap = {};
@@ -723,7 +740,8 @@
         students: 'panelStudents',
         calendar: 'panelCalendar',
         videos: 'panelVideos',
-        modules: 'panelModules'
+        modules: 'panelModules',
+        bugs: 'panelBugs'
       };
       const safeTab = map[tab] ? tab : 'students';
       Object.entries(map).forEach(([k, id]) => {
@@ -761,7 +779,7 @@
 
     function syncAdminRouteFromHash() {
       const tab = (window.location.hash || '').replace(/^#/, '').trim();
-      if (['students', 'calendar', 'videos', 'modules'].includes(tab)) {
+      if (['students', 'calendar', 'videos', 'modules', 'bugs'].includes(tab)) {
         window.switchAdminTab(tab, { skipHash: true });
       }
     }
@@ -1149,6 +1167,7 @@
       });
 
       theoryVideoEngine.subscribe(() => renderAdminVideoTable());
+      bugAdminBoard.init('adminBugBoardMount');
       syncAdminRouteFromHash();
     }
 
