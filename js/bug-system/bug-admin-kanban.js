@@ -37,6 +37,10 @@ class BugAdminBoard {
     });
   }
 
+  renderAdminBugDashboard(mountId) {
+    this.init(mountId);
+  }
+
   async reload() {
     this.reports = await bugStorageEngine.getAllReports();
     this.updateNavBadges();
@@ -349,6 +353,8 @@ class BugAdminBoard {
 }
 
 export const bugAdminBoard = new BugAdminBoard();
+export const bugAdminKanban = bugAdminBoard;
 if (typeof window !== 'undefined') {
   window.bugAdminBoard = bugAdminBoard;
+  window.bugAdminKanban = bugAdminBoard;
 }

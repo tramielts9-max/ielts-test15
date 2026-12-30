@@ -156,6 +156,15 @@ class BugStorageEngine {
     return await FirebaseSync.getBugReports(200);
   }
 
+  async getUnresolvedCount() {
+    try {
+      const list = await this.getAllReports();
+      return list.filter(r => (r.status || 'new') !== 'resolved').length;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   subscribeAllReports(cb) {
     return FirebaseSync.subscribeBugReports(cb, 200);
   }
