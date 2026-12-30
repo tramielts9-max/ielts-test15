@@ -43,6 +43,14 @@ body.dark-theme .duo-btn:not(.duo-btn-blue):not(.duo-btn-green):not(.duo-btn-red
   color: #56CCF2 !important;
 }
 body.dark-theme .duo-btn-neutral { color: #F1F7F9 !important; }
+body.dark-theme #sidebarAdminLink {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border-color: rgba(248, 113, 113, 0.55) !important;
+  color: #FECACA !important;
+}
+body.dark-theme #sidebarAdminLink .duo-nav-icon {
+  background: rgba(239, 68, 68, 0.35) !important;
+}
 body.dark-theme .status-active { background: rgba(88, 204, 2, 0.2) !important; color: #9BF06A !important; }
 body.dark-theme .status-pending { background: rgba(255, 200, 0, 0.2) !important; color: #FFE066 !important; }
 body.dark-theme .status-locked { background: rgba(255, 75, 75, 0.22) !important; color: #FFA3A3 !important; }

@@ -128,10 +128,16 @@ class DiagnosticEngineMaster {
 
   async initReadingFromJson() {
     const testNum = this.testId.replace('test_0', '').replace('test_', '');
-    // Với Set 1 của Test 2 & Test 3: ưu tiên nạp bài VOL tinh tuyển khớp Mạch Logic CAM song sinh nếu tồn tại
+    // Với Set 1 của Test 1, Test 2 & Test 3: nạp đúng bộ VOL tinh tuyển khớp Mạch Logic CAM song sinh
     const curatedVolMap = {
+      test_01: '../reading/data-r/vol10-test9/vol10-test9-p1.json',
       test_02: '../reading/data-r/vol10-test10/vol10-test10-p2.json',
       test_03: '../reading/data-r/vol9-test9/vol9-test9-p3.json'
+    };
+    const boostKeyMap = {
+      test_01: 'p1_potter',
+      test_02: 'p2_music',
+      test_03: 'p3_family'
     };
     const defaultPath = `data-diag/reading/test${testNum}-reading-s${this.setNum}.json`;
 
@@ -139,14 +145,12 @@ class DiagnosticEngineMaster {
     if (this.setNum === 1 && curatedVolMap[this.testId]) {
       loaded = await diagReadingEngine.loadTestFromJson(curatedVolMap[this.testId]);
       if (loaded) {
-        diagReadingEngine.curatedBoostKey = this.testId === 'test_02' ? 'p2_music' : 'p3_family';
+        diagReadingEngine.curatedBoostKey = boostKeyMap[this.testId] || null;
       }
     }
     if (!loaded) {
       loaded = await diagReadingEngine.loadTestFromJson(defaultPath);
-      if (loaded && this.testId === 'test_01') {
-        diagReadingEngine.curatedBoostKey = 'p1_potter';
-      }
+      diagReadingEngine.curatedBoostKey = null;
     }
     if (loaded) diagReadingEngine.render();
   }

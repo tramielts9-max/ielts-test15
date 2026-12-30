@@ -561,11 +561,11 @@ export const FirebaseSync = {
     if (db) {
       try {
         const snap = await getDoc(doc(db, "app_data", "study_docs_catalog"));
-        if (snap.exists()) {
-          const data = snap.data();
-          if (Array.isArray(data?.docs)) return data.docs;
-          if (typeof data?.docsJson === "string") return JSON.parse(data.docsJson);
-        }
+        if (!snap.exists()) return [];
+        const data = snap.data();
+        if (Array.isArray(data?.docs)) return data.docs;
+        if (typeof data?.docsJson === "string") return JSON.parse(data.docsJson);
+        return [];
       } catch (e) {}
     }
 
