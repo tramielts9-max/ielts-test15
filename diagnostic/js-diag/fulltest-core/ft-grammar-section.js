@@ -228,13 +228,22 @@ XUẤT BÁO CÁO (DƯỚI 200 TỪ):
 `;
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
-        });
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "Đã ghi nhận bài làm.";
+        const modelsQueue = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
+        let text = '';
+        for (const model of modelsQueue) {
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
+            });
+            if (!res.ok) continue;
+            const data = await res.json();
+            const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (candidate) { text = candidate; break; }
+          } catch (_) {}
+        }
+        text = text || "Đã ghi nhận bài làm.";
         aiBox.innerHTML = `<div style="white-space:pre-wrap; font-family:inherit;">${text}</div>`;
       } catch (err) {
         aiBox.innerHTML = `✅ Hệ thống đã chấm xong đối soát đáp án toàn bộ 100 câu!`;

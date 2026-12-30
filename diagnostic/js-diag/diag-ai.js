@@ -216,13 +216,12 @@ const MASTER_READING_RUBRICS = {
 // =========================================================================
 class DiagnosticAIService {
   constructor() {
-    // Ưu tiên bản Flash chuẩn trước Flash Lite (cân bằng chính xác Writing + nghe Audio Speaking)
+    // Ưu tiên 3.5-flash-lite / 3.1-flash-lite nhanh & ổn định trước, tránh model 404/503 gây treo
     this.modelsQueue = [
-      'gemini-2.5-flash',
-      'gemini-3.5-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
-      'gemini-2.5-flash-lite'
+      'gemini-3.5-flash',
+      'gemini-3.8-flash'
     ];
   }
 

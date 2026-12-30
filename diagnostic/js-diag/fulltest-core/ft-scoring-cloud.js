@@ -223,13 +223,22 @@ XUẤT BÁO CÁO THEO ĐÚNG CẤU TRÚC MARKDOWN:
 `;
 
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${wKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
-      });
-      const data = await res.json();
-      const feedback = data.candidates?.[0]?.content?.parts?.[0]?.text || "Đã ghi nhận bài làm.";
+      const modelsQueue = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+      let feedback = '';
+      for (const model of modelsQueue) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${wKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (candidate) { feedback = candidate; break; }
+        } catch (_) {}
+      }
+      feedback = feedback || "Đã ghi nhận bài làm.";
 
       if (window.marked && streamBox) {
         streamBox.innerHTML = window.marked.parse(feedback);
@@ -293,13 +302,22 @@ XUẤT BÁO CÁO:
 `;
 
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
-      });
-      const data = await res.json();
-      const feedback = data.candidates?.[0]?.content?.parts?.[0]?.text || "Đã ghi nhận bài làm.";
+      const modelsQueue = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+      let feedback = '';
+      for (const model of modelsQueue) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] })
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (candidate) { feedback = candidate; break; }
+        } catch (_) {}
+      }
+      feedback = feedback || "Đã ghi nhận bài làm.";
 
       if (window.marked && streamBox) {
         streamBox.innerHTML = window.marked.parse(feedback);

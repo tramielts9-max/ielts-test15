@@ -265,18 +265,24 @@ YÊU CẦU:
 `;
 
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: promptText }] }] })
-        }
-      );
-      if (!res.ok) return false;
-      const data = await res.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-      return text.toUpperCase().includes("CORRECT") && !text.toUpperCase().includes("INCORRECT");
+      const modelsQueue = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
+      for (const model of modelsQueue) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: promptText }] }] })
+            }
+          );
+          if (!res.ok) continue;
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          if (text) return text.toUpperCase().includes("CORRECT") && !text.toUpperCase().includes("INCORRECT");
+        } catch (_) {}
+      }
+      return false;
     } catch (e) {
       console.warn("[ExerciseEngine] Lỗi gọi AI phúc khảo ngầm:", e);
       return false;

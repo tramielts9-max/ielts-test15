@@ -1288,14 +1288,11 @@ function computeIeltsOverall(scores, fallback = 0) {
 async function callGeminiStructured(apiKey, parts) {
   // Ưu tiên bản Flash chuẩn trước Flash Lite để phân tích âm vị Audio chính xác, tránh ảo giác lỗi
   const modelsQueue = [
-    'gemini-2.5-flash',
-    'gemini-3.5-flash',
-    'gemini-3.6-flash',
-    'gemini-3.7-flash',
-    'gemini-3.8-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
-    'gemini-2.5-flash-lite'
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash'
   ];
   let lastError = null;
   for (const model of modelsQueue) {
@@ -1325,14 +1322,11 @@ async function callGeminiStructured(apiKey, parts) {
 
 async function streamGeminiDirect(apiKey, parts, onChunk) {
   const modelsQueue = [
-    'gemini-2.5-flash',
-    'gemini-3.5-flash',
-    'gemini-3.6-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-3.7-flash',
-    'gemini-3.8-flash'
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash'
   ];
   let lastError = null;
   for (const model of modelsQueue) {

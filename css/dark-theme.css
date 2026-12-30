@@ -242,31 +242,33 @@ body.dark-theme .header-bar {
   color: #E2ECF0 !important;
 }
 
-/* Nút bật tắt chế độ tối nổi kiểu Duolingo 3D (đẩy lên 72px để KHÔNG đè lên thanh Nộp bài dưới đáy) */
+/* Nút bật tắt chế độ tối gọn ở góc dưới-trái để KHÔNG bao giờ đè bộ đếm từ hay nút Nộp bài bên phải */
 #ieltsGlobalThemeToggleBtn {
   position: fixed;
-  bottom: 72px;
-  right: 16px;
-  left: auto;
-  z-index: 99990;
+  bottom: 14px;
+  left: 14px;
+  right: auto;
+  z-index: 99985;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border-radius: 14px;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 12px;
   border: 2px solid #E5DED4;
-  border-bottom: 4px solid #D3CBC0;
+  border-bottom: 3px solid #D3CBC0;
   background: #FFFFFF;
   color: #1E293B;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 12.5px;
-  font-weight: 900;
+  font-size: 11.5px;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-  transition: transform 0.12s ease;
+  opacity: 0.9;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  transition: transform 0.12s ease, opacity 0.12s ease;
 }
 #ieltsGlobalThemeToggleBtn:hover {
   transform: translateY(-2px);
+  opacity: 1;
 }
 body.dark-theme #ieltsGlobalThemeToggleBtn {
   background: #202F36 !important;
