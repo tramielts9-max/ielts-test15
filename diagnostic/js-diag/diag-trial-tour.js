@@ -352,9 +352,14 @@ export class DiagTrialTour {
       if (g.template) {
         const cleanTpl = g.template.replace(/\{\{(q\d+)\}\}/g, (_, qid) => {
           const n = qMap[qid]?.num || qid.replace('q', '');
-          return `<span class="preview-blank">Ô ${n}</span>`;
+          return `<span class="preview-blank">[Câu ${n}]</span>`;
         });
-        bodyHtml += `<div class="preview-q-card">${cleanTpl}</div>`;
+        bodyHtml += `
+          <div style="background:#FFFFFF; border:2px solid #0284C7; border-radius:14px; padding:16px 18px; line-height:1.9; font-size:14px;">
+            ${(g.noteTitle || g.summaryTitle || g.notesTitle) ? `<div style="font-size:15.5px; font-weight:900; color:#8B1518; margin-bottom:8px;">${g.noteTitle || g.summaryTitle || g.notesTitle}</div>` : ''}
+            ${cleanTpl}
+          </div>
+        `;
       } else if (g.tableHtml) {
         const cleanTbl = g.tableHtml.replace(/\{\{(q\d+)\}\}/g, (_, qid) => {
           const n = qMap[qid]?.num || qid.replace('q', '');
@@ -381,9 +386,11 @@ export class DiagTrialTour {
       }
 
       return `
-        <div style="margin-bottom:18px;">
-          <div style="font-size:14.5px; font-weight:900; color:var(--tram-red); margin-bottom:4px;">${g.title || ''}</div>
-          ${g.instructions ? `<div style="font-size:12.5px; color:#475569; margin-bottom:8px; line-height:1.5;">${g.instructions}</div>` : ''}
+        <div style="margin-bottom:22px;">
+          <div style="background:#FDF2F2; border-left:4px solid #8B1518; border-radius:10px; padding:9px 14px; font-size:15px; font-weight:900; color:#8B1518; margin-bottom:6px;">
+            ${g.title || ''}
+          </div>
+          ${g.instructions ? `<div style="font-size:13.5px; color:#475569; margin:6px 0 12px 0; line-height:1.6; font-style:italic;">${g.instructions}</div>` : ''}
           ${bodyHtml}
         </div>
       `;

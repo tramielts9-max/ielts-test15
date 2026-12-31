@@ -135,7 +135,7 @@ window.syncUserAnswer = function(qId, val) {
 
   var textInputs = document.querySelectorAll(`input[id="${qId}_input"]`);
   textInputs.forEach(el => {
-    if (el && el.value !== cleanVal) {
+    if (el && document.activeElement !== el && el.value !== cleanVal) {
       el.value = cleanVal;
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
@@ -214,15 +214,60 @@ function parseOptionsList(rawOptions) {
   if (Array.isArray(rawOptions)) {
     return rawOptions.map((opt, idx) => {
       const defaultKey = String.fromCharCode(65 + idx);
+      if (opt && typeof opt === 'object') {
+        return {
+          key: String(opt.key || opt.letter || defaultKey).trim(),
+          text: String(opt.text || opt.label || '').trim()
+        };
+      }
       if (typeof opt === 'string') {
         const m = opt.match(/^([A-Za-z0-9ivxlcdm]+)[\.\:\-\)\s]\s*(.*)$/i);
-        if (m) return { key: m[1].toUpperCase(), text: m[2] ? m[2].trim() : opt.trim() };
+        if (m) return { key: m[1].trim(), text: m[2] ? m[2].trim() : opt.trim() };
         return { key: defaultKey, text: opt.trim() };
       }
       return { key: defaultKey, text: String(opt) };
     });
   }
+  if (typeof rawOptions === 'object') {
+    return Object.entries(rawOptions).map(([k, v]) => ({
+      key: String(k).trim(),
+      text: String(v || '').trim()
+    }));
+  }
   return [];
+}
+
+function extractLetterOrRomanKeys(group, data, isHeadings = false) {
+  const instrPlain = String(group.instructions || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  if (isHeadings) {
+    const romanOrder = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+    const found = romanOrder.filter(r => new RegExp(`(?:^|[\\s(>])(${r})[\\.\\)\\:\\s]`, 'i').test(instrPlain));
+    if (found.length >= 3) return found;
+    const rangeM = instrPlain.match(/\b(i)\s*[-–—]\s*(iv|v|vi|vii|viii|ix|x|xi|xii)\b/i);
+    if (rangeM) {
+      const endIdx = romanOrder.indexOf(rangeM[2].toLowerCase());
+      if (endIdx >= 0) return romanOrder.slice(0, endIdx + 1);
+    }
+    return ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
+  }
+
+  if (Array.isArray(group.paragraphs) && group.paragraphs.length > 0) return group.paragraphs;
+  const parsedGroupOpts = parseOptionsList(group.options || group.endings || group.headings);
+  if (parsedGroupOpts.length > 0) return parsedGroupOpts.map(o => o.key.toUpperCase());
+
+  const firstQ = (group.questionIds && group.questionIds.length > 0) ? data.questions?.[group.questionIds[0]] : null;
+  const parsedQOpts = parseOptionsList(firstQ?.options);
+  if (parsedQOpts.length > 0) return parsedQOpts.map(o => o.key.toUpperCase());
+
+  const instrMatch = instrPlain.match(/\b([A-C])\s*[-–—]\s*([D-L])\b/);
+  if (instrMatch) {
+    const startCode = instrMatch[1].charCodeAt(0);
+    const endCode = instrMatch[2].charCodeAt(0);
+    const out = [];
+    for (let code = startCode; code <= endCode; code++) out.push(String.fromCharCode(code));
+    return out;
+  }
+  return ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 }
 
 export function buildReadingHtml(data) {
@@ -234,53 +279,104 @@ export function buildReadingHtml(data) {
   data.groups.forEach((group, gIdx) => {
     paperHtml += `<div class="section-title">${group.title || ''}</div>`;
     if (group.instructions) {
-      paperHtml += `<p style="color:var(--text-muted); font-size:13.5px; margin-bottom:12px; line-height:1.5;">${group.instructions}</p>`;
+      paperHtml += `<p style="color:var(--text-muted); font-size:13.5px; margin-bottom:12px; line-height:1.55;">${group.instructions}</p>`;
     }
 
     const gType = (group.type || '').toLowerCase();
     const gMeta = ((group.title || '') + ' ' + (group.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
-    const isTFNG = gType.includes('tfng') || gMeta.includes('true/false/not given');
-    const isYNNG = gType.includes('ynng') || gMeta.includes('yes/no/not given');
+    const isTFNG = gType.includes('tfng') || gType.includes('true_false') || gMeta.includes('true/false/not given') || (gMeta.includes('true') && gMeta.includes('false') && gMeta.includes('not given'));
+    const isYNNG = !isTFNG && (gType.includes('ynng') || gType.includes('yes_no') || gMeta.includes('yes/no/not given') || (gMeta.includes('yes') && gMeta.includes('no') && gMeta.includes('not given')));
 
-    const isMatchingParagraphs = gType.includes('matching_info') || gType.includes('matching_paragraphs') || gMeta.includes('which paragraph') || gMeta.includes('contains the following information') || gMeta.includes('which section');
+    const isMatchingHeadings = gType.includes('matching_headings') || gMeta.includes('list of headings') || gMeta.includes('correct heading');
     const isMatchingEndings = gType.includes('matching_endings') || gMeta.includes('complete each sentence with the correct ending');
+    const isMatchingParagraphs = !isMatchingHeadings && !isMatchingEndings && (
+      gType.includes('matching_info') ||
+      gType.includes('matching_paragraphs') ||
+      gType.includes('matching_names') ||
+      gType.includes('matching_features') ||
+      gType === 'matching' ||
+      gMeta.includes('which paragraph') ||
+      gMeta.includes('contains the following information') ||
+      gMeta.includes('which section')
+    );
+
     const firstGroupQ = (group.questionIds && group.questionIds.length > 0) ? data.questions?.[group.questionIds[0]] : null;
-    const chooseTwoOptions = (Array.isArray(group.options) && group.options.length >= 4)
-      ? group.options
-      : ((firstGroupQ && Array.isArray(firstGroupQ.options) && firstGroupQ.options.length >= 4) ? firstGroupQ.options : null);
-    const isChooseTwo = isGroupChooseTwo(group, data.questions);
+    const rawGroupOpts = group.options || group.endings || group.headings;
+    const parsedGroupOpts = parseOptionsList(rawGroupOpts);
+    const parsedFirstQOpts = parseOptionsList(firstGroupQ?.options);
+    const chooseTwoOptions = parsedGroupOpts.length >= 4
+      ? rawGroupOpts
+      : (parsedFirstQOpts.length >= 4 ? firstGroupQ.options : null);
+    const isChooseTwo = gType === 'mcq_multi' || gType === 'multiselect' || gType === 'mcq_multiple' || isGroupChooseTwo(group, data.questions);
 
-    if (isMatchingParagraphs) {
-      // TỰ ĐỘNG XÁC ĐỊNH CHÍNH XÁC DANH SÁCH ĐOẠN (A ĐẾN G HOẶC H)
-      let paras = null;
-
-      if (Array.isArray(group.paragraphs) && group.paragraphs.length > 0) {
-        paras = group.paragraphs;
-      } else if (Array.isArray(group.options) && group.options.length > 0) {
-        paras = group.options.map(o => typeof o === 'string' ? o.charAt(0).toUpperCase() : (o.key || o));
+    if (isMatchingHeadings && !group.template) {
+      const romanKeys = extractLetterOrRomanKeys(group, data, true);
+      if (parsedGroupOpts.length > 0) {
+        paperHtml += `
+          <div class="unified-notes-card" style="border-color:#0284C7; background:#F0F9FF;">
+            <h3 style="color:#0369A1; margin-bottom:8px;">List of Headings</h3>
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:13.5px;">
+              ${parsedGroupOpts.map(o => `<div><b style="color:#0369A1;">${o.key}.</b> ${o.text}</div>`).join('')}
+            </div>
+          </div>
+        `;
       }
+      paperHtml += `
+        <div class="rd-matrix-table-wrap">
+          <table class="rd-matrix-table">
+            <thead>
+              <tr>
+                <th style="text-align:left; min-width:160px;">Đoạn / Câu hỏi</th>
+                ${romanKeys.map(k => `<th>${k}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${(group.questionIds || []).map(qId => {
+                allQIds.push(qId);
+                const q = data.questions[qId];
+                return `
+                  <tr id="${qId}_row">
+                    <td>
+                      <b>${q?.num || qId}.</b> ${q?.text || ''}
+                      <button type="button" class="btn-comment-anchor" onclick="window.activateReadingBubble('${qId}')">Ghi chú & AI</button>
+                      <div id="${qId}" style="margin-top:4px;">
+                        <div class="result" id="${qId}_result"></div>
+                        ${renderExplanationHtml(qId, q || {})}
+                      </div>
+                    </td>
+                    ${romanKeys.map(k => `
+                      <td style="text-align:center;">
+                        <input type="radio" name="${qId}" value="${k}" onchange="window.syncUserAnswer('${qId}', '${k}')">
+                      </td>
+                    `).join('')}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
 
-      if (!paras && group.questionIds && group.questionIds.length > 0) {
-        const firstQ = data.questions[group.questionIds[0]];
-        if (firstQ && Array.isArray(firstQ.options) && firstQ.options.length > 0) {
-          paras = firstQ.options.map(o => typeof o === 'string' ? o.charAt(0).toUpperCase() : (o.key || o));
-        }
-      }
-
-      if (!paras || paras.length === 0) {
-        const instrMatch = (group.instructions || '').match(/\b([A-C])\s*[-–—]\s*([E-J])\b/i);
-        if (instrMatch) {
-          const startCode = instrMatch[1].toUpperCase().charCodeAt(0);
-          const endCode = instrMatch[2].toUpperCase().charCodeAt(0);
-          paras = [];
-          for (let code = startCode; code <= endCode; code++) {
-            paras.push(String.fromCharCode(code));
-          }
-        }
-      }
-
-      if (!paras || paras.length === 0) {
-        paras = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    } else if (isMatchingParagraphs && !group.template) {
+      const paras = extractLetterOrRomanKeys(group, data, false);
+      if (parsedGroupOpts.length > 0 && parsedGroupOpts.some(o => o.text && o.text.length > 2)) {
+        paperHtml += `
+          <div class="unified-notes-card" style="border-color:#0284C7; background:#F0F9FF;">
+            <h3 style="color:#0369A1; margin-bottom:8px;">${group.optionsTitle || 'Danh sách lựa chọn'}</h3>
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:13.5px;">
+              ${parsedGroupOpts.map(o => `<div><b style="color:#0369A1;">${o.key}.</b> ${o.text}</div>`).join('')}
+            </div>
+          </div>
+        `;
+      } else if (parsedFirstQOpts.length > 0 && parsedFirstQOpts.some(o => o.text && o.text.length > 2)) {
+        paperHtml += `
+          <div class="unified-notes-card" style="border-color:#0284C7; background:#F0F9FF;">
+            <h3 style="color:#0369A1; margin-bottom:8px;">Danh sách lựa chọn</h3>
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:13.5px;">
+              ${parsedFirstQOpts.map(o => `<div><b style="color:#0369A1;">${o.key}.</b> ${o.text}</div>`).join('')}
+            </div>
+          </div>
+        `;
       }
 
       paperHtml += `
@@ -319,9 +415,8 @@ export function buildReadingHtml(data) {
         </div>
       `;
 
-    } else if (isMatchingEndings && (Array.isArray(group.endings) || Array.isArray(group.options))) {
-      const rawList = Array.isArray(group.endings) ? group.endings : group.options;
-      const parsedEndings = parseOptionsList(rawList);
+    } else if (isMatchingEndings && (parsedGroupOpts.length > 0 || parsedFirstQOpts.length > 0)) {
+      const parsedEndings = parsedGroupOpts.length > 0 ? parsedGroupOpts : parsedFirstQOpts;
       const keys = parsedEndings.map(o => o.key);
 
       paperHtml += `

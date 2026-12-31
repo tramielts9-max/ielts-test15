@@ -12,7 +12,7 @@ import { bugStorageEngine } from './bug-storage.js';
 
 const POS_STORAGE_KEY = 'tram_bug_bubble_pos_v2';
 const COLLAPSE_STORAGE_KEY = 'tram_bug_bubble_collapsed_v2';
-const CSS_URL = new URL('./bug-system.css?v=20261230', import.meta.url).href;
+const CSS_URL = new URL('./bug-system.css?v=20261231', import.meta.url).href;
 const H2C_URL = new URL('../shared/html2canvas.min.js', import.meta.url).href;
 
 class BugReporterWidget {
@@ -130,10 +130,12 @@ class BugReporterWidget {
   injectFloatingBubble() {
     if (document.getElementById('bugReporterWidgetWrap')) return;
 
+    const isDarkNow = document.documentElement.classList.contains('dark-theme');
     const wrap = document.createElement('div');
     wrap.id = 'bugReporterWidgetWrap';
     wrap.setAttribute('data-keep-color', 'true');
     wrap.innerHTML = `
+      <button type="button" class="bug-bubble-theme-btn" id="btnBugThemeToggle" title="Đổi giao diện sáng hoặc tối">${isDarkNow ? 'Chế độ sáng' : 'Chế độ tối'}</button>
       <button type="button" class="bug-bubble-open-btn" id="btnBugOpenBubble" title="Kéo để di chuyển hoặc bấm để báo lỗi">Báo lỗi</button>
       <button type="button" class="bug-bubble-collapse-btn" id="btnBugCollapseBubble" title="Thu gọn sát mép màn hình">Thu gọn</button>
     `;
@@ -155,16 +157,34 @@ class BugReporterWidget {
       }
     } catch (e) {}
 
+    const themeBtn = document.getElementById('btnBugThemeToggle');
     const openBtn = document.getElementById('btnBugOpenBubble');
     const collapseBtn = document.getElementById('btnBugCollapseBubble');
+
+    themeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (typeof window.toggleIeltsTheme === 'function') {
+        const next = window.toggleIeltsTheme();
+        themeBtn.textContent = next === 'dark' ? 'Chế độ sáng' : 'Chế độ tối';
+      } else {
+        const isDark = document.documentElement.classList.toggle('dark-theme');
+        document.body?.classList.toggle('dark-theme', isDark);
+        try { localStorage.setItem('ielts_theme_mode', isDark ? 'dark' : 'light'); } catch (_) {}
+        themeBtn.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
+      }
+    });
 
     collapseBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       wrap.classList.add('is-collapsed');
       wrap.style.left = 'auto';
       wrap.style.right = '0px';
+      openBtn.textContent = 'Tiện ích';
       try { localStorage.setItem(COLLAPSE_STORAGE_KEY, '1'); } catch (_) {}
     });
+    if (wrap.classList.contains('is-collapsed')) {
+      openBtn.textContent = 'Tiện ích';
+    }
 
     // Kéo thả mượt (hỗ trợ cả chuột & cảm ứng), phân biệt rõ kéo vs bấm
     let dragging = false;
@@ -239,7 +259,9 @@ class BugReporterWidget {
         wrap.classList.remove('is-collapsed');
         wrap.style.left = 'auto';
         wrap.style.right = '12px';
+        openBtn.textContent = 'Báo lỗi';
         try { localStorage.setItem(COLLAPSE_STORAGE_KEY, '0'); } catch (_) {}
+        return;
       }
       this.openModal();
     });

@@ -177,25 +177,15 @@ export function toggleTheme() {
 }
 
 function updateThemeButtonUI(isDark) {
-  const btn = document.getElementById('ieltsGlobalThemeToggleBtn');
+  const btn = document.getElementById('btnBugThemeToggle') || document.getElementById('ieltsGlobalThemeToggleBtn');
   if (!btn) return;
-  btn.innerHTML = isDark
-    ? `<span>☀️</span><span class="theme-label-text">Chế độ sáng</span>`
-    : `<span>🌙</span><span class="theme-label-text">Chế độ tối</span>`;
-  btn.title = isDark ? 'Chuyển sang Chế độ Sáng' : 'Chuyển sang Chế độ Tối';
+  btn.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
+  btn.title = isDark ? 'Chuyển sang Chế độ sáng' : 'Chuyển sang Chế độ tối';
 }
 
 function injectFloatingThemeButton() {
-  if (typeof document === 'undefined' || !document.body) return;
-  if (document.getElementById('ieltsGlobalThemeToggleBtn')) {
-    updateThemeButtonUI(getSavedTheme() === 'dark');
-    return;
-  }
-  const btn = document.createElement('button');
-  btn.id = 'ieltsGlobalThemeToggleBtn';
-  btn.type = 'button';
-  btn.onclick = () => toggleTheme();
-  document.body.appendChild(btn);
+  // Đã gộp chung nút Chế độ sáng/tối vào thanh tiện ích nổi kéo thả + thu gọn (bug-reporter-widget.js)
+  document.getElementById('ieltsGlobalThemeToggleBtn')?.remove();
   updateThemeButtonUI(getSavedTheme() === 'dark');
 }
 
@@ -209,8 +199,8 @@ function initGlobalTheme() {
       applyTheme(getSavedTheme());
       injectFloatingThemeButton();
       startThemeObserver();
-      // Tự động nạp bong bóng báo lỗi toàn web trên mọi trang
-      import('../bug-system/bug-reporter-widget.js?v=20261230').catch(() => {});
+      // Tự động nạp cụm tiện ích nổi toàn web (Chế độ sáng/tối + Báo lỗi + Thu gọn)
+      import('../bug-system/bug-reporter-widget.js?v=20261231').catch(() => {});
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', onReady);

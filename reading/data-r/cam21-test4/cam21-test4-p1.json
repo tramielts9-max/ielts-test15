@@ -28,7 +28,7 @@
       "id": "g2",
       "type": "notes",
       "title": "Questions 8-13",
-      "instructions": "<i>Complete the notes below.<br>Choose <b>ONE WORD ONLY</b> from the passage for each answer.<br>Write your answers in boxes 8-13 on your answer sheet.</i>",
+      "instructions": "<i>Complete the notes below.<br>Choose <b>NO MORE THAN TWO WORDS</b> from the passage for each answer.<br>Write your answers in boxes 8-13 on your answer sheet.</i>",
       "noteTitle": "Producing biogas from water hyacinth",
       "questionIds": ["q8", "q9", "q10", "q11", "q12", "q13"],
       "template": "<p><b>The process:</b></p><ul><li style=\"margin-bottom: 10px;\">First, place water hyacinth together with some <b>8.</b> {{q8}} into a digester.</li><li style=\"margin-bottom: 10px;\">Leave the mixture until the <b>9.</b> {{q9}} is completed.</li><li style=\"margin-bottom: 10px;\">Use <b>10.</b> {{q10}} to transport the gas to individual homes.</li></ul><p><b>Benefits and challenges:</b></p><ul><li style=\"margin-bottom: 10px;\">There is no need for women to spend so much <b>11.</b> {{q11}} collecting fuel.</li><li style=\"margin-bottom: 10px;\">They can focus on different tasks that bring in <b>12.</b> {{q12}} for their families.</li><li style=\"margin-bottom: 10px;\">The <b>13.</b> {{q13}} of the digesters is beyond the reach of most villages.</li></ul>"

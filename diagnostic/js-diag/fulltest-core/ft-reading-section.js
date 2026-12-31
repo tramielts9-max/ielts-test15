@@ -116,9 +116,10 @@ export class FtReadingSection {
 
     (passage.groups || []).forEach(g => {
       const gType = (g.type || '').toLowerCase();
-      const isTFNG = gType.includes('tfng');
-      const isYNNG = gType.includes('ynng');
-      const isMatchingInfo = gType.includes('matching_info');
+      const gMeta = ((g.title || '') + ' ' + (g.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+      const isTFNG = gType.includes('tfng') || gType.includes('true_false') || gMeta.includes('true/false/not given') || (gMeta.includes('true') && gMeta.includes('false') && gMeta.includes('not given'));
+      const isYNNG = !isTFNG && (gType.includes('ynng') || gType.includes('yes_no') || gMeta.includes('yes/no/not given') || (gMeta.includes('yes') && gMeta.includes('no') && gMeta.includes('not given')));
+      const isMatchingInfo = gType.includes('matching_info') || gType.includes('matching_names') || gType.includes('matching_features') || gType.includes('matching_endings') || gType === 'matching';
 
       let inner = '';
 
@@ -141,8 +142,8 @@ export class FtReadingSection {
         });
 
         inner = `
-          <div style="background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:12px; padding:18px; font-size:14.5px; line-height:1.85;">
-            ${(g.noteTitle || g.summaryTitle) ? `<b style="font-size:15px; color:#8B1518; display:block; margin-bottom:8px;">${g.noteTitle || g.summaryTitle}</b>` : ''}
+          <div style="background:#FFFFFF; border:2px solid #0284C7; border-radius:14px; padding:18px 20px; font-size:14.5px; line-height:1.9;">
+            ${(g.noteTitle || g.summaryTitle) ? `<b style="font-size:16px; color:#8B1518; display:block; margin-bottom:10px;">${g.noteTitle || g.summaryTitle}</b>` : ''}
             ${tmpl}
           </div>
         `;
@@ -223,9 +224,23 @@ export class FtReadingSection {
         }).join('');
       }
 
+      const ftInstrHtml = g.instructions
+        ? `<div style="font-size:13.5px; color:#475569; margin:8px 0 14px 0; line-height:1.6; font-style:italic;">${g.instructions}</div>`
+        : '';
+      const ftOptBoxHtml = (Array.isArray(g.options) && g.options.length > 0 && !g.template)
+        ? `<div style="background:#F0F9FF; border:1.5px solid #7DD3FC; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; line-height:1.6;">
+            <b style="color:#0369A1; display:block; margin-bottom:4px;">${g.optionsTitle || 'Danh sách lựa chọn'}</b>
+            ${g.options.map(o => typeof o === 'string' ? `<div>${o}</div>` : `<div><b>${o.key}.</b> ${o.text}</div>`).join('')}
+          </div>`
+        : '';
+
       qContentHtml += `
-        <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; border-radius:14px; padding:16px; margin-bottom:16px;">
-          <b style="font-size:15.5px; color:#8B1518; display:block; margin-bottom:4px;">${g.title}</b>
+        <div style="margin-bottom:22px;">
+          <div style="background:#FDF2F2; border-left:4px solid #8B1518; border-radius:10px; padding:10px 14px; font-size:15.5px; font-weight:900; color:#8B1518;">
+            ${g.title || ''}
+          </div>
+          ${ftInstrHtml}
+          ${ftOptBoxHtml}
           ${inner}
         </div>
       `;

@@ -517,7 +517,7 @@
 
     var textInputs = document.querySelectorAll(`input[id="${qId}_input"]`);
     textInputs.forEach(el => {
-      if (el && el.value !== cleanVal) el.value = cleanVal;
+      if (el && document.activeElement !== el && el.value !== cleanVal) el.value = cleanVal;
     });
 
     var inputs = document.querySelectorAll(`input[name="${qId}"]`);

@@ -262,14 +262,97 @@ export class DiagReadingEngine {
     `;
   }
 
-  // --- C. GIAO DIỆN GROUPED CAMBRIDGE (FULL TEST) ---
+  // --- C. GIAO DIỆN CHUẨN CAMBRIDGE / VOL (ĐỒNG BỘ 100% VỚI PHÒNG READING THẬT) ---
+  parseReadingOptions(rawOptions) {
+    if (!rawOptions) return [];
+    if (Array.isArray(rawOptions)) {
+      return rawOptions.map((opt, idx) => {
+        const defKey = String.fromCharCode(65 + idx);
+        if (opt && typeof opt === 'object') {
+          return { key: String(opt.key || opt.letter || defKey).trim(), text: String(opt.text || opt.label || '').trim() };
+        }
+        if (typeof opt === 'string') {
+          const m = opt.match(/^([A-Za-z0-9ivxlcdm]+)[\.\:\-\)\s]\s*(.*)$/i);
+          if (m) return { key: m[1].trim(), text: m[2] ? m[2].trim() : opt.trim() };
+          return { key: defKey, text: opt.trim() };
+        }
+        return { key: defKey, text: String(opt) };
+      });
+    }
+    if (typeof rawOptions === 'object') {
+      return Object.entries(rawOptions).map(([k, v]) => ({ key: String(k).trim(), text: String(v || '').trim() }));
+    }
+    return [];
+  }
+
+  extractMatchingKeys(g, isHeadings = false) {
+    const instrPlain = String(g.instructions || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    if (isHeadings) {
+      const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+      const found = roman.filter(r => new RegExp(`(?:^|[\\s(>])(${r})[\\.\\)\\:\\s]`, 'i').test(instrPlain));
+      if (found.length >= 3) return found;
+      const rm = instrPlain.match(/\b(i)\s*[-–—]\s*(iv|v|vi|vii|viii|ix|x|xi|xii)\b/i);
+      if (rm) {
+        const end = roman.indexOf(rm[2].toLowerCase());
+        if (end >= 0) return roman.slice(0, end + 1);
+      }
+      return ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
+    }
+    if (Array.isArray(g.paragraphs) && g.paragraphs.length > 0) return g.paragraphs;
+    const gOpts = this.parseReadingOptions(g.options || g.endings || g.headings);
+    if (gOpts.length > 0) return gOpts.map(o => o.key.toUpperCase());
+    const firstQ = (g.questionIds && g.questionIds.length > 0) ? (this.questionsMap || {})[g.questionIds[0]] : null;
+    const qOpts = this.parseReadingOptions(firstQ?.options);
+    if (qOpts.length > 0) return qOpts.map(o => o.key.toUpperCase());
+    const m = instrPlain.match(/\b([A-C])\s*[-–—]\s*([D-L])\b/);
+    if (m) {
+      const out = [];
+      for (let c = m[1].charCodeAt(0); c <= m[2].charCodeAt(0); c++) out.push(String.fromCharCode(c));
+      return out;
+    }
+    return ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  }
+
+  onToggleDiagMulti(groupKey, optKey, maxAllowed = 2) {
+    const wrap = document.getElementById(`diag_choose_two_${groupKey}`);
+    if (!wrap) return;
+    const checked = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked'));
+    if (checked.length > maxAllowed) {
+      const cur = wrap.querySelector(`input[value="${optKey}"]`);
+      if (cur) cur.checked = false;
+      return;
+    }
+    const qIds = (wrap.dataset.qids || '').split(',').filter(Boolean);
+    const vals = checked.map(c => c.value.trim().toUpperCase()).sort();
+    qIds.forEach((qid, idx) => this.onInputAnswer(qid, vals[idx] || ''));
+  }
+
   renderGroupedCamView(mount) {
+    const subEl = document.getElementById('diagReadingSubTitle');
+    const badgeEl = document.getElementById('diagReadingModeBadge');
+    if (subEl) subEl.textContent = 'Đọc bài bên trái và hoàn thành từng nhóm câu hỏi bên phải theo đúng yêu cầu dạng bài và giới hạn số từ.';
+    if (badgeEl) badgeEl.textContent = 'Chuẩn IELTS Reading';
+
     let qContentHtml = '';
 
-    this.groups.forEach(g => {
+    this.groups.forEach((g, gIdx) => {
       const gType = (g.type || '').toLowerCase();
-      const isTFNG = gType.includes('tfng');
-      const isYNNG = gType.includes('ynng');
+      const gMeta = ((g.title || '') + ' ' + (g.instructions || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+      const isTFNG = gType.includes('tfng') || gType.includes('true_false') || gMeta.includes('true/false/not given') || (gMeta.includes('true') && gMeta.includes('false') && gMeta.includes('not given'));
+      const isYNNG = !isTFNG && (gType.includes('ynng') || gType.includes('yes_no') || gMeta.includes('yes/no/not given') || (gMeta.includes('yes') && gMeta.includes('no') && gMeta.includes('not given')));
+      const isMatchingHeadings = gType.includes('matching_headings') || gMeta.includes('list of headings') || gMeta.includes('correct heading');
+      const isMatchingEndings = gType.includes('matching_endings') || gMeta.includes('complete each sentence with the correct ending');
+      const isMatchingMatrix = !isMatchingHeadings && !isMatchingEndings && (
+        gType.includes('matching_info') || gType.includes('matching_paragraphs') ||
+        gType.includes('matching_names') || gType.includes('matching_features') ||
+        gType === 'matching' || gMeta.includes('which paragraph') || gMeta.includes('contains the following information') || gMeta.includes('which section')
+      );
+      const isChooseMulti = gType === 'mcq_multi' || gType === 'multiselect' || gType === 'mcq_multiple' || (gMeta.includes('choose two') && (g.questionIds || []).length >= 2);
+
+      const gOpts = this.parseReadingOptions(g.options || g.endings || g.headings);
+      const firstQ = (g.questionIds && g.questionIds.length > 0) ? (this.questionsMap || {})[g.questionIds[0]] : null;
+      const firstQOpts = this.parseReadingOptions(firstQ?.options);
+
       let inner = '';
 
       if (g.template) {
@@ -277,49 +360,121 @@ export class DiagReadingEngine {
         (g.questionIds || []).forEach(qId => {
           const q = (this.questionsMap || {})[qId] || {};
           const num = q.num || qId.replace('q', '');
+          const w = q.inputWidth || '130px';
           const inputEl = `
-            <input type="text" class="diag-input" id="inp_grp_${qId}" style="width:120px; display:inline-block; vertical-align:middle; padding:5px 8px; text-align:center; font-weight:800; color:#8B1518; margin:0 4px;" placeholder="[${num}]" oninput="window.diagReadingEngine.onInputAnswer('${qId}', this.value)">
+            <input type="text" class="diag-input" id="inp_grp_${qId}" style="width:${w}; display:inline-block; vertical-align:middle; padding:5px 9px; text-align:center; font-weight:800; color:#8B1518; margin:0 4px; border:1.5px solid #CBD5E1; border-radius:8px;" placeholder="[Câu ${num}]" autocomplete="off" oninput="window.diagReadingEngine.onInputAnswer('${qId}', this.value)">
           `;
           tmpl = tmpl.replace(new RegExp(`{{${qId}}}`, 'g'), inputEl);
         });
-        inner = `<div style="background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:12px; padding:18px; font-size:14.5px; line-height:1.85;">${tmpl}</div>`;
+        inner = `
+          <div style="background:#FFFFFF; border:2px solid #0284C7; border-radius:14px; padding:18px 20px; font-size:14.5px; line-height:1.9;">
+            ${(g.noteTitle || g.summaryTitle) ? `<div style="font-size:16px; font-weight:900; color:#8B1518; margin-bottom:10px;">${g.noteTitle || g.summaryTitle}</div>` : ''}
+            ${tmpl}
+          </div>
+        `;
+      } else if (isChooseMulti && (gOpts.length >= 4 || firstQOpts.length >= 4)) {
+        const optsList = gOpts.length >= 4 ? gOpts : firstQOpts;
+        const maxSel = Number(g.maxSelections) || (g.questionIds || []).length || 2;
+        const gKey = `dg_${gIdx}`;
+        inner = `
+          <div id="diag_choose_two_${gKey}" data-qids="${(g.questionIds || []).join(',')}" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:13px; font-weight:800; color:#8B1518;">Chọn đúng ${maxSel} phương án đúng:</div>
+            ${optsList.map(o => `
+              <label class="option-label" style="margin:0; cursor:pointer;">
+                <input type="checkbox" value="${o.key}" onchange="window.diagReadingEngine.onToggleDiagMulti('${gKey}', '${o.key}', ${maxSel})">
+                <span style="font-weight:900; color:#8B1518; margin-right:6px;">${o.key}.</span>
+                <span>${o.text}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+      } else if (isMatchingHeadings || isMatchingMatrix || (isMatchingEndings && (gOpts.length > 0 || firstQOpts.length > 0))) {
+        const keys = isMatchingEndings
+          ? (gOpts.length > 0 ? gOpts : firstQOpts).map(o => o.key)
+          : this.extractMatchingKeys(g, isMatchingHeadings);
+        const listOpts = gOpts.length > 0 ? gOpts : firstQOpts;
+        const listBoxHtml = listOpts.length > 0 && listOpts.some(o => o.text && o.text.length > 2) ? `
+          <div style="background:#F0F9FF; border:1.5px solid #7DD3FC; border-radius:12px; padding:12px 15px; margin-bottom:12px; font-size:13.5px; line-height:1.6;">
+            <b style="color:#0369A1; display:block; margin-bottom:6px;">${g.optionsTitle || (isMatchingEndings ? 'Danh sách vế câu' : 'Danh sách lựa chọn')}</b>
+            ${listOpts.map(o => `<div><b style="color:#0369A1;">${o.key}.</b> ${o.text}</div>`).join('')}
+          </div>
+        ` : '';
+
+        inner = `
+          ${listBoxHtml}
+          <div style="overflow-x:auto; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:12px;">
+            <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
+              <thead>
+                <tr style="background:#FAF7F2; border-bottom:1.5px solid #E2E8F0;">
+                  <th style="padding:10px 12px; text-align:left; min-width:170px;">Câu hỏi</th>
+                  ${keys.map(k => `<th style="padding:10px 6px; text-align:center;">${k}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${(g.questionIds || []).map(qId => {
+                  const q = (this.questionsMap || {})[qId] || {};
+                  const num = q.num || qId.replace('q', '');
+                  return `
+                    <tr style="border-top:1px solid #E8E2D8;">
+                      <td style="padding:10px 12px; font-weight:700; color:#1E293B;"><b>${num}.</b> ${q.text || ''}</td>
+                      ${keys.map(k => `
+                        <td style="text-align:center; padding:6px;">
+                          <input type="radio" name="rad_grp_${qId}" value="${k}" onchange="window.diagReadingEngine.onInputAnswer('${qId}', '${k}')">
+                        </td>
+                      `).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
       } else {
         inner = (g.questionIds || []).map(qId => {
           const q = (this.questionsMap || {})[qId] || {};
           const num = q.num || qId.replace('q', '');
+          const qOpts = this.parseReadingOptions(q.options);
           let opts = '';
 
           if (isTFNG || isYNNG) {
             const list = isTFNG ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN'];
             opts = list.map(ch => `
-              <label class="option-label" style="display:inline-flex; width:auto; padding:7px 16px; margin-right:6px;" onclick="window.diagReadingEngine.onInputAnswer('${qId}', '${ch}')">
+              <label class="option-label" style="display:inline-flex; width:auto; padding:8px 16px; margin:0; cursor:pointer;" onclick="window.diagReadingEngine.onInputAnswer('${qId}', '${ch}')">
                 <input type="radio" name="rad_grp_${qId}" value="${ch}">
-                <span>${ch}</span>
+                <span style="font-weight:800;">${ch}</span>
               </label>
             `).join('');
-          } else if (q.options && Array.isArray(q.options)) {
-            opts = q.options.map(opt => `
-              <label class="option-label" onclick="window.diagReadingEngine.onInputAnswer('${qId}', '${opt.charAt(0)}')">
-                <input type="radio" name="rad_grp_${qId}" value="${opt.charAt(0)}">
-                <span>${opt}</span>
+          } else if (qOpts.length > 0) {
+            opts = `<div style="display:flex; flex-direction:column; gap:6px; width:100%;">${qOpts.map(opt => `
+              <label class="option-label" style="margin:0; cursor:pointer;" onclick="window.diagReadingEngine.onInputAnswer('${qId}', '${opt.key}')">
+                <input type="radio" name="rad_grp_${qId}" value="${opt.key}">
+                <span style="font-weight:900; color:#8B1518; margin-right:6px;">${opt.key}.</span>
+                <span>${opt.text}</span>
               </label>
-            `).join('');
+            `).join('')}</div>`;
           } else {
-            opts = `<input type="text" class="diag-input" id="inp_grp_${qId}" placeholder="Điền đáp án..." oninput="window.diagReadingEngine.onInputAnswer('${qId}', this.value)">`;
+            opts = `<input type="text" class="diag-input" id="inp_grp_${qId}" placeholder="Nhập đáp án..." autocomplete="off" oninput="window.diagReadingEngine.onInputAnswer('${qId}', this.value)">`;
           }
 
           return `
             <div class="q-item-box" style="margin-bottom:12px; background:#FFFFFF;">
-              <b style="font-size:14px; color:#1E293B; display:block; margin-bottom:6px;">Câu ${num}. ${q.text || ''}</b>
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">${opts}</div>
+              <b style="font-size:14.5px; color:#1E293B; display:block; margin-bottom:8px; line-height:1.5;">${num}. ${q.text || ''}</b>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">${opts}</div>
             </div>
           `;
         }).join('');
       }
 
+      const instrHtml = g.instructions
+        ? `<div style="font-size:13.5px; color:#475569; margin:8px 0 14px 0; line-height:1.6; font-style:italic;">${g.instructions}</div>`
+        : '';
+
       qContentHtml += `
-        <div style="background:#FAF7F2; border:1.5px solid #E8E2D8; border-radius:14px; padding:16px; margin-bottom:16px;">
-          <b style="font-size:15.5px; color:#8B1518; display:block; margin-bottom:4px;">${g.title}</b>
+        <div style="margin-bottom:22px;">
+          <div style="background:#FDF2F2; border-left:4px solid #8B1518; border-radius:10px; padding:10px 14px; font-size:15.5px; font-weight:900; color:#8B1518;">
+            ${g.title || ''}
+          </div>
+          ${instrHtml}
           ${inner}
         </div>
       `;

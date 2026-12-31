@@ -33,6 +33,24 @@
   cursor: grabbing;
 }
 
+.bug-bubble-theme-btn {
+  border: none;
+  border-right: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bug-bubble-theme-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
 .bug-bubble-open-btn {
   border: none;
   background: #8B1518;
@@ -83,11 +101,30 @@
   opacity: 1;
 }
 
+#bugReporterWidgetWrap.is-collapsed .bug-bubble-theme-btn,
 #bugReporterWidgetWrap.is-collapsed .bug-bubble-collapse-btn {
   display: none;
 }
 
-#bugReporterWidgetWrap.is-collapsed .bug-bubble-open-btn {
+#bugReporterWidgetWrap.is-collapsed .bug-bubble-theme-btn {
+  border: none;
+  border-right: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bug-bubble-theme-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.bug-bubble-open-btn {
   writing-mode: vertical-rl;
   text-orientation: mixed;
   padding: 10px 5px;
@@ -430,11 +467,13 @@ body.dark-theme #bugReporterWidgetWrap {
   border-bottom-color: #7F1D1D;
 }
 
+html.dark-theme .bug-bubble-theme-btn,
+body.dark-theme .bug-bubble-theme-btn,
 html.dark-theme .bug-bubble-collapse-btn,
 body.dark-theme .bug-bubble-collapse-btn {
   background: #1B2A32;
-  color: #CBD5E1;
-  border-left-color: #334155;
+  color: #E2E8F0;
+  border-color: #334155;
 }
 
 html.dark-theme .bug-modal-card,
