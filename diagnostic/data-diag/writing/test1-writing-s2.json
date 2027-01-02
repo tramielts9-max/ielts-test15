@@ -14,7 +14,7 @@
         {
           "id": "t1_s2_q1",
           "label": "Câu 1: Nhìn tổng quát cả biểu đồ (Overview)",
-          "example": "[Xu hướng chung]: Khí đốt tăng liên tục; than đá giảm mạnh; dầu mỏ giảm nhẹ.\n[Đặc điểm nổi bật]: Khí đốt từ thấp nhất vươn lên dẫn đầu, than đá từ số 1 rơi xuống đáy.",
+          "example": "(Ví dụ minh họa ở một biểu đồ khác về Giá cà phê & trà 2015–2020):\n[Xu hướng chung]: Giá cà phê tăng mạnh; giá trà xanh giảm nhẹ.\n[Đặc điểm nổi bật]: Cà phê từ thấp nhất vươn lên dẫn đầu cuối kỳ.",
           "fields": [
             { "key": "trend", "placeholder": "Điền [Xu hướng chung] tại đây..." },
             { "key": "feature", "placeholder": "Điền [Đặc điểm nổi bật] tại đây..." }
@@ -23,7 +23,7 @@
         {
           "id": "t1_s2_q2",
           "label": "Câu 2: Chia 2 đoạn thân bài (Body)",
-          "example": "Body 1: Tả riêng Khí đốt (Gas) - nguồn duy nhất tăng trưởng.\nBody 2: Tả Than đá (Coal) và Dầu mỏ (Oil) - hai nguồn suy giảm.",
+          "example": "(Ví dụ minh họa cách chia 2 đoạn):\nBody 1: Tả nhóm có xu hướng tăng trưởng rõ rệt.\nBody 2: Tả nhóm có xu hướng suy giảm hoặc giữ nguyên.",
           "fields": [
             { "key": "body1", "placeholder": "Điền nội dung Body 1..." },
             { "key": "body2", "placeholder": "Điền nội dung Body 2..." }
@@ -32,7 +32,7 @@
         {
           "id": "t1_s2_q3",
           "label": "Câu 3: Chọn mốc số liệu nổi bật của Than đá (Coal)",
-          "example": "Năm 1990 (đứng đầu với 310 triệu tấn), năm 2010 (sụp đổ xuống còn 50 triệu tấn).",
+          "example": "(Ví dụ cách chọn mốc số liệu đắt giá):\nNăm khởi điểm (số liệu ban đầu) ➔ Năm thay đổi mạnh nhất / Năm cuối kỳ (số liệu kết thúc).",
           "fields": [
             { "key": "milestones", "placeholder": "Điền các mốc thời gian bạn chọn..." }
           ]

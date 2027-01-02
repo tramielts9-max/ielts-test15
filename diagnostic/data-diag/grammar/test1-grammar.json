@@ -19,8 +19,8 @@
       "correctIndex": 1,
       "answer": "B",
       "explanation": "Dấu hiệu every morning và lịch trình tàu xe cố định ➔ Hiện tại đơn, chủ ngữ số ít The train chia leaves.",
-      "grammarTag": "G_ARTICLES",
-      "topic": "Mạo từ (a/an/the)"
+      "grammarTag": "G_PRES_SIMPLE",
+      "topic": "Thì Hiện tại đơn"
     },
     {
       "id": "t1_g02",
@@ -36,8 +36,8 @@
       "correctIndex": 0,
       "answer": "A",
       "explanation": "Dấu hiệu câu mệnh lệnh gây chú ý Look! ➔ Hiện tại tiếp diễn: The children (số nhiều) + are playing.",
-      "grammarTag": "G_ARTICLES",
-      "topic": "Mạo từ (a/an/the)"
+      "grammarTag": "G_PRES_CONT",
+      "topic": "Thì Hiện tại tiếp diễn"
     },
     {
       "id": "t1_g03",
@@ -53,8 +53,8 @@
       "correctIndex": 1,
       "answer": "B",
       "explanation": "Dấu hiệu Yesterday ➔ Quá khứ đơn; động từ bất quy tắc buy có V2 là bought.",
-      "grammarTag": "G_ARTICLES",
-      "topic": "Mạo từ (a/an/the)"
+      "grammarTag": "G_PAST_SIMPLE",
+      "topic": "Thì Quá khứ đơn"
     },
     {
       "id": "t1_g04",
@@ -87,8 +87,8 @@
       "correctIndex": 2,
       "answer": "C",
       "explanation": "Dấu hiệu Tomorrow ➔ Tương lai đơn: will + V0 ➔ will be.",
-      "grammarTag": "G_ARTICLES",
-      "topic": "Mạo từ (a/an/the)"
+      "grammarTag": "G_FUTURE_SIMPLE",
+      "topic": "Thì Tương lai đơn"
     },
     {
       "id": "t1_g06",
@@ -206,8 +206,8 @@
       "correctIndex": 1,
       "answer": "B",
       "explanation": "Đi trước thứ trong tuần (Sundays) luôn dùng giới từ on.",
-      "grammarTag": "G_PRES_SIMPLE",
-      "topic": "Thì Hiện tại đơn & Hòa hợp S-V"
+      "grammarTag": "G_PREP_BASIC",
+      "topic": "Giới từ cơ bản"
     },
     {
       "id": "t1_g13",
@@ -240,8 +240,8 @@
       "correctIndex": 1,
       "answer": "B",
       "explanation": "Đứng sau tính từ great cần một danh từ ➔ success (sự thành công).",
-      "grammarTag": "G_PREP_BASIC",
-      "topic": "Giới từ cơ bản"
+      "grammarTag": "G_WORD_FORM",
+      "topic": "Từ loại (Word Form)"
     },
     {
       "id": "t1_g15",
@@ -257,8 +257,8 @@
       "correctIndex": 2,
       "answer": "C",
       "explanation": "Snow là danh từ không đếm được; câu phủ định (wasn't) đi với much.",
-      "grammarTag": "G_ARTICLES",
-      "topic": "Mạo từ (a/an/the)"
+      "grammarTag": "G_QUANTIFIERS",
+      "topic": "Lượng từ (much / many)"
     },
     {
       "id": "t1_g16",

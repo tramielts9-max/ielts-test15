@@ -247,6 +247,9 @@
     .section-title { font-size: 16.5px; font-weight: 900; color: var(--text-main); margin: 18px 0 8px 0; border-left: 4px solid #0284C7; padding-left: 10px; }
     .instructions-box { background: #FAF7F2; border: 1.5px solid var(--border-color); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 14px; }
     .btn-audio-pill { background: #FFFFFF; color: #0369A1; border: 1.5px solid #BAE6FD; border-bottom: 3px solid #7DD3FC; padding: 3px 8px; border-radius: 8px; font-weight: 800; font-size: 11.5px; cursor: pointer; margin-left: 6px; }
+    #questionBox table { width: 100%; border-collapse: collapse; margin: 12px 0; border: 1.5px solid #CBD5E1; background: #FFFFFF; }
+    #questionBox table th, #questionBox table td { border: 1px solid #CBD5E1; padding: 9px 11px; vertical-align: top; text-align: left; }
+    #questionBox table th { background: #F1F5F9; font-weight: 800; color: #0F172A; }
 
     .mcq-options-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
     .mcq-option-item {
@@ -318,8 +321,8 @@
   <h1 id="testTitleHeader" style="margin:0; font-size:19px; font-weight:900; color:var(--lis-blue);">IELTS Listening Test</h1>
   
   <div style="display:flex; align-items:center; gap:10px;">
-    <div style="display:flex; align-items:center; gap:6px; background:#FAF7F2; padding:6px 12px; border-radius:12px; border:1.5px solid var(--border-color); font-weight:800; font-size:13.5px;">
-      <span>Thời gian:</span>
+    <div style="display:flex; align-items:center; gap:6px; background:#FAF7F2; color:#334155; padding:6px 12px; border-radius:12px; border:1.5px solid var(--border-color); font-weight:800; font-size:13.5px;">
+      <span style="color:#334155;">Thời gian:</span>
       <span id="timerDisplay" style="color:#D97706; font-size:15px;">00:00</span>
       <button type="button" onclick="window.startTimer && window.startTimer()" style="background:#22C55E; color:white; border:none; padding:4px 8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px;">▶ Bắt đầu</button>
       <button type="button" onclick="window.pauseTimer && window.pauseTimer()" style="background:#F59E0B; color:white; border:none; padding:4px 8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px;">⏸ Tạm dừng</button>
@@ -740,7 +743,7 @@
                     <tr style="border-top:1px solid var(--border-color);" id="${qId}_row">
                       <td style="padding:8px 12px; font-weight:800; font-size:13.5px;">
                         Câu ${q?.num || qId.replace('q','')}. ${q?.text || ''}
-                        ${q?.time ? `<button type="button" class="btn-audio-pill" onclick="window.seekAudioTo(${q.time}, '${q.highlightId || ''}')">▶</button>` : ''}
+                        ${q?.time ? `<button type="button" class="btn-audio-pill" title="Nghe lại đúng đoạn chứa câu này" onclick="window.seekAudioTo(${q.time}, '${q.highlightId || ''}')">▶</button>` : ''}
                         <button type="button" class="btn-comment-anchor" onclick="window.activateCommentBubble('${qId}')">Ghi chú</button>
                       </td>
                       ${optsLetters.map(letter => `
@@ -807,7 +810,7 @@
           allQIds.push(qId);
           const q = data.questions[qId];
           const width = q?.inputWidth || "130px";
-          const audioTimeStr = q?.time ? `<button type="button" class="btn-audio-pill" onclick="window.seekAudioTo(${q.time}, '${q.highlightId || ''}')">▶</button>` : '';
+          const audioTimeStr = q?.time ? `<button type="button" class="btn-audio-pill" title="Nghe lại đúng đoạn chứa câu này" onclick="window.seekAudioTo(${q.time}, '${q.highlightId || ''}')">▶</button>` : '';
 
           const inputReplacement = `
             <span style="display:inline-block; vertical-align:middle; margin:2px 0;">

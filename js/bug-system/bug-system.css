@@ -106,25 +106,7 @@
   display: none;
 }
 
-#bugReporterWidgetWrap.is-collapsed .bug-bubble-theme-btn {
-  border: none;
-  border-right: 1px solid #E2E8F0;
-  background: #FFFFFF;
-  color: #1E293B;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 8px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.bug-bubble-theme-btn:hover {
-  background: #F1F5F9;
-  color: #0F172A;
-}
-
-.bug-bubble-open-btn {
+#bugReporterWidgetWrap.is-collapsed .bug-bubble-open-btn {
   writing-mode: vertical-rl;
   text-orientation: mixed;
   padding: 10px 5px;

@@ -322,9 +322,11 @@
     const stats = LiveSessionStore.getUnifiedSessionStats(normalizedData);
     const merged = LiveSessionStore.buildMergedTimeline(normalizedData);
     const delayInfo = merged.delayInfo;
+    const maxItemDay = (merged.items || []).reduce((mx, it) => Math.max(mx, Number(it.dayNumber || it.endDay || 0)), 0);
+    const displayTotalDays = Math.max(stats.effectiveTotalDays || totalDays, maxItemDay);
 
     const delaySuffix = stats.delayDaysAdded > 0 ? ` (+${stats.delayDaysAdded} ngày chậm)` : '';
-    badge.innerText = `Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0} • ${stats.totalCompleted}/${stats.roadmapTotal || data.totals?.totalLiveSessions || 0} buổi • ${stats.effectiveTotalDays || totalDays} ngày${delaySuffix}`;
+    badge.innerText = `Band ${data.startBand || 0.0} ➔ ${data.targetBand || 7.0} • ${stats.totalCompleted}/${stats.roadmapTotal || data.totals?.totalLiveSessions || 0} buổi • ${displayTotalDays} ngày${delaySuffix}`;
 
     // Đổ dữ liệu 4 thẻ tóm tắt lên Bản In PDF
     if (printStats) {
@@ -344,7 +346,7 @@
         </div>
         <div class="print-stat-item">
           <div style="font-size:11px; font-weight:800; color:#64748B;">THỜI GIAN LỘ TRÌNH</div>
-          <b style="font-size:16px; color:#D97706;">${stats.effectiveTotalDays || totalDays} ngày${delaySuffix}</b>
+          <b style="font-size:16px; color:#D97706;">${displayTotalDays} ngày${delaySuffix}</b>
         </div>
       `;
     }
@@ -428,7 +430,7 @@
 
     jumpMount.innerHTML = `
       <div class="quick-jump-bar">
-        <span>📍 Lộ trình hợp nhất: <b>${email}</b> • <b>${stats.totalCompleted}/${stats.roadmapTotal || 0} buổi</b> • Đã rút lõi <b>${merged.overriddenDaysCount} ngày</b> bằng <b>${merged.overrideBlocksCount} khối bài GV giao</b></span>
+        <span>📍 Lộ trình cá nhân: <b>${email}</b> • <b>${stats.totalCompleted}/${stats.roadmapTotal || 0} buổi</b>${merged.overrideBlocksCount > 0 ? ` • Đã cập nhật <b>${merged.overriddenDaysCount} ngày đầu</b> theo <b>${merged.overrideBlocksCount} buổi bài thầy/cô giao</b>` : ''}</span>
         <div style="display:flex; align-items:center; gap:8px;">
           <label style="font-size:12.5px; font-weight:800; color:#64748B;">Nhảy nhanh:</label>
           <select onchange="const el = document.getElementById(this.value); if(el) el.scrollIntoView({behavior: 'smooth'});" style="padding:5px 10px; border-radius:8px; border:1px solid #CBD5E1; font-weight:800; font-size:12.5px; color:#1E293B; max-width:280px;">
@@ -559,12 +561,26 @@
         const isMaintenanceTask = (node.title || '').includes('ÔN TẬP DUY TRÌ');
         const isRemedial = !!node.isRemedial || (node.title || '').includes('ĐẶC TRỊ');
 
+        const DOMAIN_LABELS = {
+          GRAMMAR: 'Ngữ pháp',
+          VOCAB: 'Từ vựng',
+          READING: 'Reading',
+          LISTENING: 'Listening',
+          WRITING_T1: 'Writing Task 1',
+          WRITING_T2: 'Writing Task 2',
+          SPEAKING: 'Speaking',
+          PRE_READING: 'Nền tảng Reading',
+          PRE_LISTENING: 'Nền tảng Listening',
+          PRE_WRITING: 'Nền tảng Writing',
+          PRE_SPEAKING: 'Nền tảng Speaking'
+        };
+        const prettyDomain = DOMAIN_LABELS[String(node.domain || '').toUpperCase()] || node.domain || 'Kỹ năng';
+
         html += `
           <div class="node-row" style="background: ${isDone ? '#F0FDF4' : (isMaintenanceTask ? '#FAF5FF' : (isRemedial ? '#FFF5F5' : '#FFFFFF'))}; ${isRemedial ? 'border-left: 5px solid #EF4444;' : ''}">
             <div style="flex: 1; min-width: 260px;">
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                <span style="font-family: monospace; font-size: 11px; font-weight: 800; background: #1E293B; color: white; padding: 2px 6px; border-radius: 4px;">${node.id}</span>
-                <span style="font-size: 11px; font-weight: 800; background: #FDEDEE; color: #8B1518; padding: 2px 8px; border-radius: 8px;">${node.domain}</span>
+                <span style="font-size: 11px; font-weight: 800; background: #FDEDEE; color: #8B1518; padding: 2px 8px; border-radius: 8px;">${prettyDomain}</span>
                 ${isRemedial ? `<span style="font-size: 11px; font-weight: 900; background: #FEE2E2; color: #B91C1C; padding: 2px 8px; border-radius: 8px;">🚨 BÀI CỨU CÂU SAI</span>` : ''}
                 ${isMaintenanceTask ? `<span style="font-size: 11px; font-weight: 900; background: #F3E8FF; color: #7E22CE; padding: 2px 8px; border-radius: 8px;">🔄 ĐỀ ÔN DUY TRÌ</span>` : ''}
                 <span style="font-size: 12px; color: #756D68; font-weight: 700;">⏱️ ${node.assignedDurationMinutes || 20} phút</span>

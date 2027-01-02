@@ -37,7 +37,7 @@ export function initListeningNavigation() {
       const targetUrl = window.location.href.replace(new RegExp(`-p${currentPartNum}`, 'i'), `-p${p}`);
       partsHtml += `
         <div class="part-nav-group inactive-part" onclick="if(window.collectAndSaveListeningState) window.collectAndSaveListeningState(); window.location.href='${targetUrl}'">
-          <b>Part ${p}:</b> <i>10 questions</i>
+          <b>Part ${p}:</b> <i>10 câu</i>
         </div>
       `;
     }
@@ -55,7 +55,7 @@ export function initListeningNavigation() {
 
     <div style="display: flex; align-items: center; gap: 8px;">
       <button type="button" class="btn-sheet-toggle" id="btnOpenSheet" title="Xem bảng đáp án">
-        📋 Answer Sheet
+        Bảng đáp án 📋
       </button>
       <button type="button" class="btn-submit-bar" id="btnBottomSubmit">
         Nộp Part này

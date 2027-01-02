@@ -100,11 +100,9 @@ export class DiagGrammarEngine {
     let html = `
       <div style="font-size:14.5px; font-weight:900; color:#059669; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <span><i class="fa-solid fa-shapes"></i> ${this.testMeta.title} (${this.questions.length} CÂU)</span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-3d btn-3d-blue" onclick="window.diagGrammarEngine.startAIGrading()" style="padding:8px 16px; font-size:12.5px; background:#059669; border-bottom-color:#047857;">
-            📋 Chấm & Nhận Xét Chi Tiết
-          </button>
-        </div>
+        <span style="font-size:12px; font-weight:800; color:#475569; background:#F1F5F9; padding:5px 10px; border-radius:8px;">
+          Làm xong tiếp tục chuyển Tab — hệ thống sẽ chấm tổng tất cả các phần khi em bấm Nộp bài.
+        </span>
       </div>
     `;
 

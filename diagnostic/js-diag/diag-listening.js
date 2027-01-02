@@ -24,6 +24,14 @@ export class DiagListeningEngine {
     this.metrics = {};
     this.isReviewMode = false;
 
+    // Cơ chế khóa tua ban đầu + theo dõi tua lại (Replay Lock & Tracking)
+    this.isReplayUnlocked = false;
+    this.maxReachedByPart = {};
+    this.replayLogs = [];
+    this._ignoreSeekUntil = 0;
+    this._lastReplayLogTs = 0;
+    this._audioLockBound = false;
+
     // Biến trạng thái kéo thả Matching
     this.draggedData = null;
     this.selectedOptionForPlacement = null;
@@ -42,6 +50,11 @@ export class DiagListeningEngine {
     this.userAnswers = {};
     this.metrics = {};
     this.isReviewMode = false;
+    this.isReplayUnlocked = false;
+    this.maxReachedByPart = {};
+    this.replayLogs = [];
+    this._ignoreSeekUntil = 0;
+    this._lastReplayLogTs = 0;
     this.draggedData = null;
     this.selectedOptionForPlacement = null;
 
@@ -139,9 +152,12 @@ export class DiagListeningEngine {
     const audioEl = document.getElementById(this.audioElementId);
     const firstAudio = this.parts[0]?.audioUrl || this.audioUrl;
     if (audioEl && firstAudio) {
+      this._ignoreSeekUntil = Date.now() + 1200;
       audioEl.src = firstAudio;
       audioEl.preload = "auto";
     }
+    this.bindAudioLockEvents();
+    this.updateReplayStatusBadge();
 
     let tabsHtml = '';
     if (this.parts.length > 1) {
@@ -206,6 +222,7 @@ export class DiagListeningEngine {
 
     // Đổi link âm thanh nếu Part đó dùng file MP3 riêng biệt
     if (audioEl && part.audioUrl && audioEl.src !== part.audioUrl) {
+      this._ignoreSeekUntil = Date.now() + 1200;
       audioEl.src = part.audioUrl;
     }
 
@@ -219,6 +236,7 @@ export class DiagListeningEngine {
         }
       }
       if (seekTarget !== undefined) {
+        this._ignoreSeekUntil = Date.now() + 1200;
         audioEl.currentTime = parseFloat(seekTarget);
         audioEl.play().catch(() => {});
       }
@@ -245,8 +263,8 @@ export class DiagListeningEngine {
     let html = `
       <div style="border-bottom:2px solid #E8E2D8; padding-bottom:10px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <b style="font-size:16px; color:#0C4A6E;">${part.title || `Listening Part ${part.partNum || 1}`}</b>
-        <button type="button" class="btn-3d btn-3d-white" style="padding:6px 14px; font-size:12px;" onclick="window.diagListeningEngine.seekAudio(${replaySec})">
-          ▶ Phát lại từ đầu Part này (${this.formatSecondsToTime(replaySec)})
+        <button type="button" class="btn-3d btn-3d-white" style="padding:6px 14px; font-size:12px;" onclick="window.diagListeningEngine.requestReplaySeek(${replaySec}, 'Bấm nút phát lại từ đầu Part')">
+          ${this.isReplayUnlocked ? '🔓' : '🔒'} Phát lại từ đầu Part này (${this.formatSecondsToTime(replaySec)})
         </button>
       </div>
     `;
@@ -573,9 +591,175 @@ export class DiagListeningEngine {
     });
   }
 
+  bindAudioLockEvents() {
+    const audio = document.getElementById(this.audioElementId);
+    if (!audio || this._audioLockBound) return;
+    this._audioLockBound = true;
+
+    audio.addEventListener('timeupdate', () => {
+      if (this.isReviewMode) return;
+      const pIdx = this.activePartIndex || 0;
+      const cur = audio.currentTime || 0;
+      const prevMax = this.maxReachedByPart[pIdx] || 0;
+      if (cur > prevMax && !audio.seeking) {
+        this.maxReachedByPart[pIdx] = cur;
+      }
+    });
+
+    audio.addEventListener('seeking', () => {
+      if (this.isReviewMode || Date.now() < this._ignoreSeekUntil) return;
+      const pIdx = this.activePartIndex || 0;
+      const maxReached = this.maxReachedByPart[pIdx] || 0;
+      const targetSec = audio.currentTime || 0;
+
+      // Chỉ coi là "tua lại" nếu kéo lùi hơn 1.5 giây so với mốc xa nhất đã nghe ở Part này
+      if (maxReached > 2 && targetSec < maxReached - 1.5) {
+        if (!this.isReplayUnlocked) {
+          audio.pause();
+          this._ignoreSeekUntil = Date.now() + 800;
+          audio.currentTime = maxReached;
+          this.openReplayConfirmModal(maxReached, targetSec, 'Kéo thanh audio tua lùi');
+        } else {
+          this.recordReplayEvent(maxReached, targetSec, 'Kéo thanh audio tua lùi');
+        }
+      }
+    });
+  }
+
+  requestReplaySeek(targetSec, reason = 'Bấm phát lại từ đầu Part') {
+    const audio = document.getElementById(this.audioElementId);
+    if (!audio || targetSec === undefined) return;
+    if (this.isReviewMode) {
+      this.seekAudio(targetSec);
+      return;
+    }
+    const pIdx = this.activePartIndex || 0;
+    const fromSec = Math.max(audio.currentTime || 0, this.maxReachedByPart[pIdx] || 0);
+    // Nếu chưa bấm nghe bao giờ (từ giây 0) thì chỉ cần phát bình thường, không tính là tua lại
+    if (fromSec <= targetSec + 1.5) {
+      this._ignoreSeekUntil = Date.now() + 800;
+      audio.currentTime = parseFloat(targetSec);
+      audio.play().catch(() => {});
+      return;
+    }
+    if (!this.isReplayUnlocked) {
+      audio.pause();
+      this.openReplayConfirmModal(fromSec, parseFloat(targetSec), reason);
+    } else {
+      this.recordReplayEvent(fromSec, parseFloat(targetSec), reason);
+      this._ignoreSeekUntil = Date.now() + 800;
+      audio.currentTime = parseFloat(targetSec);
+      audio.play().catch(() => {});
+    }
+  }
+
+  openReplayConfirmModal(fromSec, toSec, reason) {
+    let modal = document.getElementById('diagListeningReplayModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'diagListeningReplayModal';
+      modal.style.cssText = 'position:fixed; inset:0; z-index:999998; background:rgba(15,23,42,0.72); display:flex; align-items:center; justify-content:center; padding:16px;';
+      document.body.appendChild(modal);
+    }
+    const part = this.parts[this.activePartIndex] || {};
+    const partName = part.title || `Part ${part.partNum || (this.activePartIndex + 1)}`;
+
+    modal.innerHTML = `
+      <div style="background:#FFFFFF; border:2.5px solid #F59E0B; border-radius:20px; max-width:480px; width:100%; overflow:hidden; box-shadow:0 24px 48px rgba(0,0,0,0.35); font-family:inherit;">
+        <div style="background:#B45309; color:#FFFFFF; padding:14px 18px;">
+          <h3 style="margin:0; font-size:16px; font-weight:900; color:#FFFFFF !important;">Lưu ý quy chế Listening chuẩn phòng thi</h3>
+        </div>
+        <div style="padding:18px; color:#1E293B; font-size:13.5px; line-height:1.65;">
+          <p style="margin:0 0 10px 0;">
+            Bài kiểm tra đầu vào mặc định <b>chỉ nghe 1 lượt (không tua lại)</b> để đo sát nhất phản xạ nghe thật của em.
+          </p>
+          <p style="margin:0 0 12px 0; background:#FFFBEB; border-left:4px solid #F59E0B; padding:10px 12px; border-radius:8px; color:#78350F; font-weight:700;">
+            Nếu em chọn <b>Tiếp tục</b> để mở khóa tua lại, hệ thống sẽ <b>ghi nhận đầy đủ số lần và vị trí em tua lại</b> (VD: ${partName}, từ ${this.formatSecondsToTime(fromSec)} về ${this.formatSecondsToTime(toSec)}) vào Báo cáo kết quả gửi thầy Phúc.
+          </p>
+          <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button type="button" id="btnCancelReplayUnlock" class="btn-3d btn-3d-white" style="padding:9px 14px; font-size:12.5px;">
+              Hủy (Nghe chuẩn 1 lượt)
+            </button>
+            <button type="button" id="btnConfirmReplayUnlock" class="btn-3d btn-3d-red" style="padding:9px 16px; font-size:12.5px; background:#D97706; border-bottom-color:#92400E;">
+              Tiếp tục để tua lại
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+
+    document.getElementById('btnCancelReplayUnlock').onclick = () => {
+      modal.style.display = 'none';
+    };
+    document.getElementById('btnConfirmReplayUnlock').onclick = () => {
+      modal.style.display = 'none';
+      this.isReplayUnlocked = true;
+      this.recordReplayEvent(fromSec, toSec, reason);
+      const audio = document.getElementById(this.audioElementId);
+      if (audio) {
+        this._ignoreSeekUntil = Date.now() + 900;
+        audio.currentTime = parseFloat(toSec);
+        audio.play().catch(() => {});
+      }
+      // Cập nhật lại icon khóa -> mở trên nút Phát lại của Part hiện tại
+      const partObj = this.parts[this.activePartIndex];
+      const container = document.getElementById('activePartContainer');
+      if (partObj && container) {
+        const replayBtn = container.querySelector('button[onclick*="requestReplaySeek"]');
+        if (replayBtn) replayBtn.innerHTML = replayBtn.innerHTML.replace('🔒', '🔓');
+      }
+    };
+  }
+
+  recordReplayEvent(fromSec, toSec, reason) {
+    const now = Date.now();
+    if (now - this._lastReplayLogTs < 1200) return;
+    this._lastReplayLogTs = now;
+    const part = this.parts[this.activePartIndex] || {};
+    this.replayLogs.push({
+      partNum: part.partNum || (this.activePartIndex + 1),
+      partTitle: part.title || `Part ${part.partNum || (this.activePartIndex + 1)}`,
+      fromSec: Math.round(fromSec || 0),
+      toSec: Math.round(toSec || 0),
+      fromLabel: this.formatSecondsToTime(fromSec || 0),
+      toLabel: this.formatSecondsToTime(toSec || 0),
+      reason,
+      at: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    });
+    this.updateReplayStatusBadge();
+  }
+
+  updateReplayStatusBadge() {
+    const badge = document.getElementById('diagListeningReplayBadge');
+    const sub = document.getElementById('currentAudioSubLabel');
+    if (sub && this.parts.length > 0) {
+      const levelNote = this.testId === 'test_01' ? 'Bài nghe khảo sát nền tảng (A1–B1)' : 'Bài nghe khảo sát IELTS Listening';
+      sub.innerText = this.isReviewMode
+        ? `${levelNote} — Đã mở tự do tua lại & bấm Transcript để ôn sửa`
+        : `${levelNote} • Chuẩn phòng thi: khóa tua ban đầu (nếu mở tua lại sẽ ghi nhận vào kết quả)`;
+    }
+    if (!badge) return;
+    if (this.isReplayUnlocked && !this.isReviewMode) {
+      badge.style.display = 'inline-block';
+      badge.innerText = `🔓 Đã mở khóa tua lại — Hệ thống đã ghi nhận ${this.replayLogs.length} lần tua`;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  getReplaySummary() {
+    return {
+      unlocked: this.isReplayUnlocked,
+      count: this.replayLogs.length,
+      logs: [...this.replayLogs]
+    };
+  }
+
   seekAudio(seconds) {
     const audio = document.getElementById(this.audioElementId);
     if (audio && seconds !== undefined) {
+      this._ignoreSeekUntil = Date.now() + 900;
       audio.currentTime = parseFloat(seconds);
       audio.play().catch(() => {});
     }
@@ -660,6 +844,7 @@ export class DiagListeningEngine {
       total,
       wrongList,
       details,
+      replaySummary: this.getReplaySummary(),
       answersSnapshot: { ...ansMap }
     };
   }
@@ -669,6 +854,7 @@ export class DiagListeningEngine {
   // =========================================================================
   renderReviewMode(evalResult) {
     this.isReviewMode = true;
+    this.updateReplayStatusBadge();
     this.userAnswers = evalResult.answersSnapshot || this.userAnswers;
 
     const tBox = document.getElementById('listeningTranscriptContainer');

@@ -558,7 +558,7 @@
             </button>
           </div>
 
-          <div style="margin-top:14px; padding-top:12px; border-top:1.5px dashed var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div id="studentCopyZaloRow" style="margin-top:14px; padding-top:12px; border-top:1.5px dashed var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <span style="font-size:12px; font-weight:700; color:var(--text-muted);">
               🎒 <b>Dành cho học sinh:</b> Bấm copy rồi tự dán vào nhóm Zalo chung với Ba/Mẹ để xác nhận BTVN tuần này:
             </span>
@@ -975,6 +975,10 @@
 
     async function init() {
       const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('mode') === 'parent') {
+        const studentRow = document.getElementById('studentCopyZaloRow');
+        if (studentRow) studentRow.style.display = 'none';
+      }
       currentEmail = (urlParams.get('email') || urlParams.get('student') || '').toLowerCase().trim();
       selectedCycleId = urlParams.get('cycle') || '';
       const now = new Date();

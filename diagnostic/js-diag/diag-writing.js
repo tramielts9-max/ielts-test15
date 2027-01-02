@@ -119,7 +119,7 @@ export class DiagWritingEngine {
       <div id="diagImageModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.8); z-index:9999; align-items:center; justify-content:center; padding:20px;" onclick="window.diagWritingEngine.closeImageModal()">
         <div style="position:relative; max-width:900px; max-height:90vh; background:#FFFFFF; border-radius:18px; padding:12px; box-shadow:0 10px 30px rgba(0,0,0,0.5);" onclick="event.stopPropagation()">
           <button type="button" onclick="window.diagWritingEngine.closeImageModal()" style="position:absolute; top:10px; right:12px; background:#EF4444; color:white; border:none; border-radius:50%; width:28px; height:28px; font-weight:bold; cursor:pointer;">✕</button>
-          <img id="modalChartImg" src="" alt="Biểu đồ phóng to" style="max-width:100%; max-height:80vh; border-radius:10px; display:block; margin:0 auto;">
+          <img id="modalChartImg" alt="Biểu đồ phóng to" style="max-width:100%; max-height:80vh; border-radius:10px; display:block; margin:0 auto;">
         </div>
       </div>
     `;

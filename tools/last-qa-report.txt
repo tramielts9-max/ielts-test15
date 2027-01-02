@@ -1,0 +1,29 @@
+==============================================================
+BAO CAO QUET TU DONG TANG 1 — 12:21:14 2/1/2027
+Nguon quet: Code cuc bo ban (5) | Thoi gian: 45.0s
+Ket qua: 0 LOI NGHIEM TRONG (FAIL) | 0 CANH BAO (WARN) | 20 HANG MUC DAT (PASS)
+==============================================================
+
+[TUYET VOI] 0 LOI NGHIEM TRONG! Web san sang deploy hoac chuyen sang quet Tang 2.
+
+[CAC HANG MUC DA DAT]
+- [PASS] [STATIC-JSON] Toàn bộ 949 file JSON đều hợp lệ cú pháp
+- [PASS] [WORD-LIMIT] 0 lỗi lệch giới hạn từ trên toàn bộ kho đề Reading & Listening
+- [PASS] [STATIC-DE] 100% nhóm câu hỏi Reading/Listening đều có hướng dẫn (instructions)
+- [PASS] [STATIC-DE] Không có mã câu hỏi mồ côi trong các nhóm đề
+- [PASS] [STATIC-ASSET] Đã kiểm tra đường dẫn đề trong boost-packs.json
+- [PASS] [STATIC-ASSET] Đủ 4 file audio Trial (trial-l1..4.mp3)
+- [PASS] [UI-HYGIENE] Cụm tiện ích Báo lỗi / Chế độ tối thuần chữ (0 emoji)
+- [PASS] [STATIC-ASSET] Toàn bộ ảnh biểu đồ Writing Task 1 tham chiếu đều tồn tại trên đĩa
+- [PASS] [Trang chủ Portal (index.html) [Dark Mode]] Độ tương phản chữ & nút ở Chế độ tối đạt chuẩn dễ đọc
+- [PASS] [Cổng Kiểm Tra Đầu Vào (diagnostic/index-diag.html)] Có nút Trial & đã bỏ nút phân luồng cũ bị trùng
+- [PASS] [Cổng Kiểm Tra Đầu Vào (diagnostic/index-diag.html) [Dark Mode]] Độ tương phản chữ & nút ở Chế độ tối đạt chuẩn dễ đọc
+- [PASS] [Chế độ Trial 4 Kỹ năng (diagnostic/trial-tour.html)] Đủ 4 tab Trial, Reading có đề chuẩn, khung Chọn mức thi chỉ mở từ Tab 4 Speaking
+- [PASS] [Phòng thi Đầu vào Test 1 — Đủ 5 tab (runner-diag.html?testId=test_01&set=1)] Reading VOL Beatrix Potter chuẩn CAM (TFNG có 21 nút chọn chuẩn), gõ Space OK, Writing & Speaking OK
+- [PASS] [Reading CAM 21 Test 4 P1 (runner-reading.html)] Hiện đúng NO MORE THAN TWO WORDS & gõ "cow dung" không bị dính chữ
+- [PASS] [Reading CAM 21 Test 4 P1 (runner-reading.html) [Dark Mode]] Độ tương phản chữ & nút ở Chế độ tối đạt chuẩn dễ đọc
+- [PASS] [Reading VOL 10 Test 9 P1 (runner-reading.html)] VOL 10 đồng bộ chuẩn CAM (21 nút TFNG, đủ instructions, gõ Space OK)
+- [PASS] [Reading VOL 7 Test 1 P2 — MCQ & Matching object options] VOL 7 P2 render đủ 57 lựa chọn từ object options
+- [PASS] [Reading VOL 7 Test 1 P3 — Matching Headings & Names] VOL 7 P3 render đủ 59 ô chọn Matching Headings & Names
+- [PASS] [Listening CAM 21 Test 1 P1 (runner-listening.html)] Listening tải sạch
+- [PASS] [Trang quản trị Admin (admin.html) [Dark Mode]] Độ tương phản chữ & nút ở Chế độ tối đạt chuẩn dễ đọc

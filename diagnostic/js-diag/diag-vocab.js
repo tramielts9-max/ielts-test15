@@ -117,7 +117,13 @@ export class DiagVocabEngine {
           phonetic: item.phonetic || '',
           meaning: item.meaning,
           example: rawEx,
-          hint: `Bắt đầu bằng chữ "${firstLetter.toUpperCase()}..." (${cleanWord.length} chữ cái)`,
+          hint: (() => {
+            const parts = cleanWord.trim().split(/\s+/).filter(Boolean);
+            const lenDesc = parts.length > 1
+              ? `${parts.length} từ (${parts.map(p => p.length).join(' + ')} chữ cái)`
+              : `${cleanWord.length} chữ cái`;
+            return `Bắt đầu bằng chữ "${firstLetter.toUpperCase()}..." (${lenDesc})`;
+          })(),
           prompt: `Điền từ tiếng Anh phù hợp cho nghĩa <b>"${item.meaning}"</b>: <div style="margin-top:6px; color:#334155; font-style:italic;">"${maskedEx}"</div>`
         };
       }

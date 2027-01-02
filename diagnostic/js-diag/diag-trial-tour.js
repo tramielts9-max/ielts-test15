@@ -820,7 +820,7 @@ export class DiagTrialTour {
         <div style="padding:14px 20px; background:linear-gradient(135deg, #0284C7, #0369A1); color:#FFF; display:flex; justify-content:space-between; align-items:center;">
           <div>
             <div style="font-size:11px; font-weight:900; opacity:0.9;">🎧 THỬ TAI THỰC CHIẾN 4 NẤC (A2 TRẮC NGHIỆM ➔ CAMBRIDGE 21 TEST 4)</div>
-            <h3 style="margin:2px 0 0 0; font-size:17px; font-weight:900;">Tự đo sức nghe qua 4 nấc — 100% câu hỏi tiếng Anh thật</h3>
+            <h3 style="margin:2px 0 0 0; font-size:17px; font-weight:900; color:#FFFFFF !important;">Tự đo sức nghe qua 4 nấc — 100% câu hỏi tiếng Anh thật</h3>
           </div>
           <button type="button" onclick="window.diagTrialTour.closeQuickListenModal()" style="background:rgba(255,255,255,0.2); color:#FFF; border:none; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
         </div>

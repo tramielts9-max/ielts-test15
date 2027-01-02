@@ -14,7 +14,7 @@
         {
           "id": "t1_s3_q1",
           "label": "Câu 1: Nhìn tổng quát cả biểu đồ (Overview)",
-          "example": "[Xu hướng chung]: Môn Tin học (IT) xuất hiện và chiếm tỷ lệ cao nhất; Môn Lịch sử và Âm nhạc biến mất.\n[Đặc điểm nổi bật]: Môn Thể dục và khiêu vũ giữ nguyên 22% không đổi qua 2 năm.",
+          "example": "(Ví dụ minh họa ở một biểu đồ tròn khác về Chi tiêu gia đình):\n[Xu hướng chung]: Hạng mục mới xuất hiện vươn lên chiếm tỷ trọng cao nhất; một số hạng mục cũ thu hẹp.\n[Đặc điểm nổi bật]: Có một hạng mục giữ nguyên tỷ lệ không đổi qua hai giai đoạn.",
           "fields": [
             { "key": "trend", "placeholder": "Điền [Xu hướng chung] tại đây..." },
             { "key": "feature", "placeholder": "Điền [Đặc điểm nổi bật] tại đây..." }
@@ -23,7 +23,7 @@
         {
           "id": "t1_s3_q2",
           "label": "Câu 2: Chia 2 đoạn thân bài (Body)",
-          "example": "Body 1: Tả môn IT mới xuất hiện và hai môn bị loại bỏ (Lịch sử, Âm nhạc).\nBody 2: Tả 4 môn học duy trì liên tục (Khiêu vũ, Nấu ăn, Ngoại ngữ, Nghệ thuật).",
+          "example": "(Ví dụ minh họa cách chia 2 đoạn):\nBody 1: Tả các hạng mục mới xuất hiện và các hạng mục biến mất.\nBody 2: Tả các hạng mục duy trì ở cả hai thời điểm.",
           "fields": [
             { "key": "body1", "placeholder": "Điền nội dung Body 1..." },
             { "key": "body2", "placeholder": "Điền nội dung Body 2..." }
@@ -32,7 +32,7 @@
         {
           "id": "t1_s3_q3",
           "label": "Câu 3: Chọn đặc điểm của môn Thể dục và khiêu vũ (Fitness & dance)",
-          "example": "Giữ nguyên chính xác tỷ lệ 22% trong cả năm 1985 và năm nay.",
+          "example": "(Ví dụ cách nêu điểm giữ nguyên):\nGhi rõ tỷ lệ phần trăm cụ thể ở cả hai mốc thời gian (năm đầu và năm hiện tại).",
           "fields": [
             { "key": "milestones", "placeholder": "Điền đặc điểm bạn chọn..." }
           ]

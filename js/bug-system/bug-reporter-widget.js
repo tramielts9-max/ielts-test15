@@ -10,9 +10,9 @@
 
 import { bugStorageEngine } from './bug-storage.js';
 
-const POS_STORAGE_KEY = 'tram_bug_bubble_pos_v2';
-const COLLAPSE_STORAGE_KEY = 'tram_bug_bubble_collapsed_v2';
-const CSS_URL = new URL('./bug-system.css?v=20261231', import.meta.url).href;
+const POS_STORAGE_KEY = 'tram_bug_bubble_pos_v3';
+const COLLAPSE_STORAGE_KEY = 'tram_bug_bubble_collapsed_v3';
+const CSS_URL = new URL('./bug-system.css?v=20270102', import.meta.url).href;
 const H2C_URL = new URL('../shared/html2canvas.min.js', import.meta.url).href;
 
 class BugReporterWidget {
@@ -141,21 +141,23 @@ class BugReporterWidget {
     `;
     document.body.appendChild(wrap);
 
-    // Khôi phục trạng thái vị trí và thu gọn
+    // Mặc định thu gọn sát mép phải ('Tiện ích') để không bao giờ che nút làm bài
     try {
-      const savedCollapsed = localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1';
+      const savedCollapsed = localStorage.getItem(COLLAPSE_STORAGE_KEY) !== '0';
       if (savedCollapsed) wrap.classList.add('is-collapsed');
       const savedPos = JSON.parse(localStorage.getItem(POS_STORAGE_KEY) || 'null');
       if (savedPos && typeof savedPos.top === 'number') {
         const clampedTop = Math.max(12, Math.min(window.innerHeight - 54, savedPos.top));
         wrap.style.top = `${clampedTop}px`;
         if (!savedCollapsed && typeof savedPos.left === 'number') {
-          const clampedLeft = Math.max(8, Math.min(window.innerWidth - 140, savedPos.left));
+          const clampedLeft = Math.max(8, Math.min(window.innerWidth - 230, savedPos.left));
           wrap.style.left = `${clampedLeft}px`;
           wrap.style.right = 'auto';
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      wrap.classList.add('is-collapsed');
+    }
 
     const themeBtn = document.getElementById('btnBugThemeToggle');
     const openBtn = document.getElementById('btnBugOpenBubble');

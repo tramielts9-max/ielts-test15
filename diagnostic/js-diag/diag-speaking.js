@@ -384,8 +384,13 @@ export class DiagSpeakingEngine {
       `;
     } else {
       bottomHtml = `
-        <div style="display:flex; align-items:center; gap:10px; font-weight:800; color:#DC2626;">
-          <span class="dspk-red-dot"></span> Đang ghi âm giọng thật...
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; align-items:center; gap:10px; font-weight:800; color:#DC2626;">
+            <span class="dspk-red-dot"></span> <span id="dspkRecStatusText">Đang ghi âm giọng thật...</span>
+          </div>
+          <div id="dspkMicWarnInline" style="display:none; font-size:12px; font-weight:800; color:#B45309; background:#FEF3C7; border:1px solid #FCD34D; padding:4px 9px; border-radius:8px;">
+            ⚠️ Chưa nhận được tín hiệu Micro — kiểm tra quyền Micro hoặc bấm "Chuyển sang gõ tay" ở góc trên.
+          </div>
         </div>
         <div class="dspk-rec-ring" id="dspkRecTimerRing">${this.recSeconds}s</div>
         <button type="button" onclick="window.diagSpeakingEngine.submitActiveAnswer()" class="btn-3d btn-3d-red" style="padding:11px 22px; font-size:13.5px;">
@@ -402,9 +407,14 @@ export class DiagSpeakingEngine {
             <b style="font-size:14px;">Câu ${this.activeIdx + 1}/${this.flatItems.length}</b>
             <div class="dspk-dots">${dotsHtml}</div>
           </div>
-          <button type="button" onclick="window.diagSpeakingEngine.exitActiveRoom()" class="dspk-mini-pill">
-            ← Thoát phòng phỏng vấn
-          </button>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="window.diagSpeakingEngine.switchToFallbackList()" class="dspk-mini-pill" title="Chuyển sang gõ câu trả lời nếu máy không có Micro">
+              ⌨️ Chuyển sang gõ tay
+            </button>
+            <button type="button" onclick="window.diagSpeakingEngine.exitActiveRoom()" class="dspk-mini-pill">
+              ← Thoát phòng phỏng vấn
+            </button>
+          </div>
         </div>
 
         ${centerHtml}
@@ -599,9 +609,15 @@ export class DiagSpeakingEngine {
 
     const micOk = await this.startMicCapture(item.id);
     if (!micOk && !this.speechRecognition) {
+      const warn = document.getElementById('dspkMicWarnInline');
+      if (warn) warn.style.display = 'block';
       showToast('⚠️ Không mở được Micro — chuyển sang chế độ gõ tay dự phòng nhé!');
       this.switchToFallbackList();
       return;
+    }
+    if (!micOk) {
+      const warn = document.getElementById('dspkMicWarnInline');
+      if (warn) warn.style.display = 'block';
     }
 
     clearInterval(this.recInterval);

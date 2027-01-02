@@ -203,6 +203,7 @@ export class DiagResultBanner {
     const intake = data.intakeProfile || {};
     const targetBandNum = parseFloat(String(intake.targetBand || '6.5').replace('+', '')) || 6.5;
     const reflex = data.reflexSummary || null;
+    const lisReplay = data.listeningReplaySummary || null;
     const bp = data.blueprintProfile || {};
     const vp = bp.vocabProfile || {};
     const rc = this.computeRealityCheck(official.band || potential.band, intake);
@@ -237,7 +238,20 @@ export class DiagResultBanner {
           <b style="font-size:18px; color:#DC2626;">${reflex.realGap || 0} câu</b>
         </div>
       </div>
-      ${reflex.listeningSeeks > 0 ? `<div style="font-size:11.5px; color:var(--diag-muted); margin-top:6px; font-weight:700;">🎧 Listening: Tua lại ${reflex.listeningSeeks} lần trong lúc làm bài.</div>` : ''}
+      ${(() => {
+        if (lisReplay && (lisReplay.count > 0 || lisReplay.unlocked)) {
+          const items = (lisReplay.logs || []).slice(0, 8).map(l =>
+            `<li><b>${l.partTitle || `Part ${l.partNum}`}</b>: tua từ <b>${l.fromLabel || '00:00'}</b> ➔ <b>${l.toLabel || '00:00'}</b> (${l.reason || 'Tua lại'}${l.at ? ` lúc ${l.at}` : ''})</li>`
+          ).join('');
+          return `
+            <div style="margin-top:8px; padding:9px 12px; background:#FFFBEB; border:1.5px solid #F59E0B; border-radius:10px; font-size:12px; color:#92400E;">
+              <b>🎧 Listening — Đã mở khóa tua lại (${lisReplay.count || 0} lần):</b>
+              ${items ? `<ul style="margin:5px 0 0 18px; padding:0; line-height:1.55;">${items}</ul>` : '<div style="margin-top:3px;">Học viên đã mở khóa tua lại trong quá trình nghe.</div>'}
+            </div>
+          `;
+        }
+        return `<div style="margin-top:8px; padding:7px 11px; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; font-size:12px; font-weight:800; color:#166534;">🎧 Listening: Nghe chuẩn phòng thi 1 lượt (0 lần tua lại).</div>`;
+      })()}
     ` : '';
 
     // Khối Lộ Trình: ủ trong lúc chờ làm 20p Thực hành VOL->CAM đối với khách mới

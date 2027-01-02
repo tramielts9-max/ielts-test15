@@ -14,7 +14,7 @@
         {
           "id": "t1_s1_q1",
           "label": "Câu 1: Nhìn tổng quát cả biểu đồ (Overview)",
-          "example": "[Xu hướng chung]: Bánh mì nâu và trắng tăng giá; lúa mạch đen ổn định.\n[Đặc điểm nổi bật]: Bánh mì nâu đắt nhất cuối kỳ, bánh mì lúa mạch đen luôn rẻ nhất.",
+          "example": "(Ví dụ minh họa ở một biểu đồ khác về Giá cà phê & trà 2015–2020):\n[Xu hướng chung]: Giá cà phê tăng mạnh; giá trà xanh đi ngang.\n[Đặc điểm nổi bật]: Cà phê đắt nhất vào cuối kỳ, trà thảo mộc luôn thấp nhất.",
           "fields": [
             { "key": "trend", "placeholder": "Điền [Xu hướng chung] tại đây..." },
             { "key": "feature", "placeholder": "Điền [Đặc điểm nổi bật] tại đây..." }
@@ -23,7 +23,7 @@
         {
           "id": "t1_s1_q2",
           "label": "Câu 2: Chia 2 đoạn thân bài (Body)",
-          "example": "Body 1: Viết về Bánh mì nâu và Bánh mì trắng (xu hướng tăng).\nBody 2: Viết về Bánh mì nguyên cám và Bánh mì lúa mạch đen.",
+          "example": "(Ví dụ minh họa cách chia 2 đoạn):\nBody 1: Nhóm có xu hướng tăng rõ rệt (đối tượng A và B).\nBody 2: Nhóm giảm nhẹ hoặc giữ nguyên ít biến động (đối tượng C và D).",
           "fields": [
             { "key": "body1", "placeholder": "Điền nội dung Body 1..." },
             { "key": "body2", "placeholder": "Điền nội dung Body 2..." }
@@ -32,7 +32,7 @@
         {
           "id": "t1_s1_q3",
           "label": "Câu 3: Chọn mốc thời gian để tả đường Bánh mì nâu (Brown bread)",
-          "example": "Năm 2001 (bắt đầu $0.6), năm 2002 (tăng vọt lên $1.6), năm 2005 (kết thúc đỉnh $1.6).",
+          "example": "(Ví dụ cách chọn 3 mốc đắt giá cho 1 đường bất kỳ):\nNăm đầu kỳ (mức khởi điểm) ➔ Năm tăng/giảm đột biến mạnh nhất ➔ Năm cuối kỳ (mức kết thúc).",
           "fields": [
             { "key": "milestones", "placeholder": "Điền các mốc thời gian bạn chọn..." }
           ]

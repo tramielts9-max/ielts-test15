@@ -64,55 +64,38 @@ export class DiagVideoGuides {
     const duration = meta.duration || '';
     const embedUrl = this.toEmbedUrl(meta.url || '');
     const height = options.height || 230;
-    const compact = !!options.compact;
     const slotLabel = options.slotCode || '';
 
+    // Khi ĐÃ gắn link video thật -> mặc định mở sẵn (open) để học sinh thấy ngay
     if (embedUrl) {
-      if (compact) {
-        return `
-          <details class="diag-video-guide-box" style="background:var(--diag-subsurface, #F8FAFC); border:1.5px solid #93C5FD; border-radius:12px; padding:9px 13px; margin-bottom:12px;">
-            <summary style="cursor:pointer; font-size:13px; font-weight:900; color:#1E40AF; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
-              <span>🎬 ${title} ${duration ? `<span style="font-weight:700; color:#64748B;">(${duration})</span>` : ''}</span>
-              <span style="font-size:11.5px; background:#DBEAFE; color:#1E40AF; padding:3px 9px; border-radius:999px;">▶ Bấm xem hướng dẫn</span>
-            </summary>
-            <div style="margin-top:10px;">
-              <iframe src="${embedUrl}" style="width:100%; height:${height}px; border:none; border-radius:10px;" allowfullscreen></iframe>
-            </div>
-          </details>
-        `;
-      }
       return `
-        <div class="diag-video-guide-box" style="background:var(--diag-subsurface, #F8FAFC); border:2px solid #93C5FD; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-size:13px; font-weight:900; color:#1E40AF; margin-bottom:8px;">
-            🎬 ${title} ${duration ? `<span style="font-weight:700; color:#64748B;">(${duration})</span>` : ''}
+        <details open class="diag-video-guide-box" style="background:var(--diag-subsurface, #F8FAFC); border:2px solid #93C5FD; border-radius:14px; padding:10px 14px; margin-bottom:14px;">
+          <summary style="cursor:pointer; font-size:13px; font-weight:900; color:#1E40AF; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+            <span>🎬 ${title} ${duration ? `<span style="font-weight:700; color:#64748B;">(${duration})</span>` : ''}</span>
+            <span style="font-size:11.5px; background:#DBEAFE; color:#1E40AF; padding:3px 9px; border-radius:999px;">Thu gọn / Mở video</span>
+          </summary>
+          <div style="margin-top:10px;">
+            <iframe src="${embedUrl}" style="width:100%; height:${height}px; border:none; border-radius:10px;" allowfullscreen></iframe>
           </div>
-          <iframe src="${embedUrl}" style="width:100%; height:${height}px; border:none; border-radius:10px;" allowfullscreen></iframe>
-        </div>
+        </details>
       `;
     }
 
-    // Chưa dán link -> khung chờ siêu gọn, không gây rối mắt học sinh
-    if (compact) {
-      return `
-        <div class="diag-video-guide-box" style="background:var(--diag-subsurface, #F8FAFC); border:1.5px dashed #CBD5E1; border-radius:11px; padding:8px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:12.5px; font-weight:800; color:#475569;">
-            🎬 ${title} ${duration ? `<span style="color:#94A3B8; font-weight:700;">(${duration})</span>` : ''}
-          </span>
-          <span style="font-size:11px; font-weight:800; color:#64748B; background:#E2E8F0; padding:2px 8px; border-radius:999px;">
-            Khung video chờ gắn link${slotLabel ? ` · ${slotLabel}` : ''}
-          </span>
-        </div>
-      `;
-    }
+    // Khi CHƯA gắn link video -> vẫn hiện nhưng MẶC ĐỊNH THU GỌN (học sinh chủ động bấm mới mở ra)
+    const email = (typeof localStorage !== 'undefined' ? (localStorage.getItem('ielts_student_email') || '') : '').toLowerCase();
+    const isAdmin = email === 'tramielts9@gmail.com' || email === 'dinhnguyenphuc019.2@gmail.com';
+    const adminHint = isAdmin && slotLabel ? ` <span style="opacity:0.7;">(mã ô: ${slotLabel})</span>` : '';
 
     return `
-      <div class="diag-video-guide-box" style="background:#0F172A; color:#E2E8F0; border:2px dashed #475569; border-radius:14px; padding:18px; text-align:center; margin-bottom:14px;">
-        <div style="font-size:26px; margin-bottom:4px;">🎬</div>
-        <div style="font-size:13.5px; font-weight:900; color:#F8FAFC;">${title} ${duration ? `(${duration})` : ''}</div>
-        <div style="font-size:12px; color:#94A3B8; margin-top:4px;">
-          Video hướng dẫn ngắn từ thầy Phúc sẽ phát trực tiếp tại khung này${slotLabel ? ` (mã ô: <code>${slotLabel}</code>)` : ''}.
+      <details class="diag-video-guide-box" style="background:var(--diag-subsurface, #F8FAFC); border:1.5px solid #CBD5E1; border-radius:11px; padding:7px 12px; margin-bottom:12px;">
+        <summary style="cursor:pointer; font-size:12.5px; font-weight:800; color:#475569; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+          <span>🎬 ${title} ${duration ? `<span style="color:#94A3B8; font-weight:700;">(${duration})</span>` : ''}</span>
+          <span style="font-size:11px; font-weight:800; color:#0369A1; background:#E0F2FE; padding:2px 9px; border-radius:999px;">Xem hướng dẫn ▾</span>
+        </summary>
+        <div style="margin-top:8px; padding:10px 12px; background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:9px; font-size:12.5px; color:#475569; line-height:1.55;">
+          Video hướng dẫn ngắn từ thầy Phúc cho bước này đang được cập nhật.${adminHint}
         </div>
-      </div>
+      </details>
     `;
   }
 

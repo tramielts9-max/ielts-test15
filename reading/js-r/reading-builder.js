@@ -76,7 +76,7 @@ window.toggleReadingSidebar = function(shouldCollapse) {
   const collapse = typeof shouldCollapse === 'boolean' ? shouldCollapse : !col.classList.contains('is-panel-collapsed');
   col.classList.toggle('is-panel-collapsed', collapse);
   try {
-    localStorage.setItem('rd_sidebar_collapsed', collapse ? '1' : '0');
+    localStorage.setItem('rd_sidebar_collapsed_v2', collapse ? '1' : '0');
   } catch (e) {}
 };
 
@@ -86,7 +86,7 @@ window.toggleReadingNotesPanel = function(shouldCollapse) {
   const collapse = typeof shouldCollapse === 'boolean' ? shouldCollapse : !col.classList.contains('is-panel-collapsed');
   col.classList.toggle('is-panel-collapsed', collapse);
   try {
-    localStorage.setItem('rd_notes_collapsed', collapse ? '1' : '0');
+    localStorage.setItem('rd_notes_collapsed_v2', collapse ? '1' : '0');
   } catch (e) {}
 };
 
@@ -599,12 +599,13 @@ export function buildReadingHtml(data) {
     `;
   }).join('');
 
-  let isSidebarCollapsed = false;
-  let isNotesCollapsed = false;
+  // Mặc định thu gọn sẵn 2 cột phụ bên phải để học sinh mới mở bài có ngay cột Câu hỏi rộng rãi
+  let isSidebarCollapsed = true;
+  let isNotesCollapsed = true;
   const autoFollow = window.isAutoFollowEnabled();
   try {
-    isSidebarCollapsed = localStorage.getItem('rd_sidebar_collapsed') === '1';
-    isNotesCollapsed = localStorage.getItem('rd_notes_collapsed') === '1';
+    isSidebarCollapsed = localStorage.getItem('rd_sidebar_collapsed_v2') !== '0';
+    isNotesCollapsed = localStorage.getItem('rd_notes_collapsed_v2') !== '0';
   } catch (e) {}
 
   return `

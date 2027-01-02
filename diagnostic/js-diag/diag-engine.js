@@ -556,6 +556,7 @@ class DiagnosticEngineMaster {
       intakeProfile,
       reflexSummary,
       blueprintProfile,
+      listeningReplaySummary: liveLis.replaySummary || { unlocked: false, count: 0, logs: [] },
       officialResult: {
         band: officialBandInfo.estimatedBand,
         score: `${officialScoreNum}/100`,
@@ -626,6 +627,7 @@ class DiagnosticEngineMaster {
         officialSBand: officialBandInfo.sBand,
         reflexSummary,
         blueprintProfile,
+        listeningReplaySummary: liveLis.replaySummary || { unlocked: false, count: 0, logs: [] },
         intakeProfile,
         targetBand: intakeProfile.targetBand || "6.5",
 
@@ -741,6 +743,7 @@ class DiagnosticEngineMaster {
         intakeProfile: d.intakeProfile || att.intakeProfile || {},
         reflexSummary: d.reflexSummary || null,
         blueprintProfile: d.blueprintProfile || {},
+        listeningReplaySummary: d.listeningReplaySummary || null,
         officialResult: {
           band: d.officialBand || '0.0',
           score: d.officialScore || d.overallScore || 'N/A',
