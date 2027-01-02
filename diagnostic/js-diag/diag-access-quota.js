@@ -134,7 +134,8 @@ export class DiagAccessQuota {
     }
     const savedPhone = (this.cachedQuota?.zaloPhone || localStorage.getItem(LOCAL_ZALO_KEY) || '').trim();
     const email = this.getActiveEmail();
-    if (savedPhone && savedPhone.length >= 9 && email) {
+    const isValidEmail = !!(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    if (savedPhone && savedPhone.length >= 9 && isValidEmail) {
       if (typeof onReady === 'function') onReady();
       return true;
     }
@@ -155,14 +156,16 @@ export class DiagAccessQuota {
     const user = stateManager.getUser();
     const existingName = user.name || localStorage.getItem('ielts_student_name') || '';
     const existingEmail = this.getActiveEmail();
+    const isValidExistingEmail = !!(existingEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(existingEmail));
     const existingPhone = localStorage.getItem(LOCAL_ZALO_KEY) || '';
+    const inputStyle = 'width:100%; box-sizing:border-box; padding:10px 13px; border:2px solid #CBD5E1; border-radius:10px; font-size:14px; font-weight:700; font-family:inherit; outline:none; background:#FFFFFF; color:#0F172A; margin-top:0;';
 
     modal.style.display = 'flex';
     modal.innerHTML = `
       <div class="boost-modal-shell" style="max-width:520px; max-height:92vh;">
-        <div style="padding:18px 22px; background:linear-gradient(135deg, #8B1518, #B91C1C); color:#FFF;">
-          <div style="font-size:11px; font-weight:900; opacity:0.92; letter-spacing:0.5px;">🎯 BƯỚC 1 TRƯỚC KHI VÀO PHÒNG KIỂM TRA MIỄN PHÍ</div>
-          <h3 style="margin:4px 0 0 0; font-size:18px; font-weight:900;">Xác nhận thông tin nhận Báo cáo 4 Kỹ năng</h3>
+        <div style="padding:18px 22px; background:linear-gradient(135deg, #8B1518, #B91C1C); color:#FFFFFF;">
+          <div style="font-size:11px; font-weight:900; opacity:0.95; letter-spacing:0.5px; color:#FEF08A;">BƯỚC 1 TRƯỚC KHI VÀO PHÒNG KIỂM TRA MIỄN PHÍ</div>
+          <h3 style="margin:4px 0 0 0; font-size:18px; font-weight:900; color:#FFFFFF !important;">Xác nhận thông tin nhận Báo cáo 4 Kỹ năng</h3>
         </div>
         <div style="padding:20px 22px; overflow-y:auto;">
           <p style="margin:0 0 14px 0; font-size:13.5px; line-height:1.6; color:var(--diag-muted); font-weight:700;">
@@ -171,23 +174,29 @@ export class DiagAccessQuota {
 
           <div style="margin-bottom:12px;">
             <label style="font-size:12.5px; font-weight:900; display:block; margin-bottom:5px;">Họ và tên học sinh *</label>
-            <input type="text" id="leadInputName" class="diag-input" style="margin-top:0;" value="${existingName.replace(/"/g, '&quot;')}" placeholder="Ví dụ: Nguyễn Minh Anh">
+            <input type="text" id="leadInputName" class="diag-input" style="${inputStyle}" value="${existingName.replace(/"/g, '&quot;')}" placeholder="Ví dụ: Nguyễn Minh Anh">
           </div>
 
-          ${!existingEmail ? `
+          ${!isValidExistingEmail ? `
             <div style="margin-bottom:12px;">
-              <label style="font-size:12.5px; font-weight:900; display:block; margin-bottom:5px;">Email lưu kết quả *</label>
-              <input type="email" id="leadInputEmail" class="diag-input" style="margin-top:0;" placeholder="Ví dụ: minhanh@gmail.com">
+              <label style="font-size:12.5px; font-weight:900; display:block; margin-bottom:5px;">Email lưu kết quả <span style="font-weight:700; color:#64748B;">(nếu chưa có Gmail cứ để trống)</span></label>
+              <input type="email" id="leadInputEmail" class="diag-input" style="${inputStyle}" value="" placeholder="Ví dụ: minhanh@gmail.com">
+              ${existingEmail ? `<div style="font-size:11.5px; color:#B45309; font-weight:700; margin-top:4px;">Lưu ý: Trước đó em nhập "${existingEmail}" chưa đúng định dạng email — hãy nhập Gmail đầy đủ hoặc để trống để dùng số Zalo làm tài khoản.</div>` : ''}
             </div>
           ` : `
-            <div style="margin-bottom:12px; font-size:12.5px; font-weight:700; color:#166534; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:8px 12px;">
-              ✓ Tài khoản đang dùng: <b>${existingEmail}</b>
+            <div style="margin-bottom:12px; font-size:12.5px; font-weight:700; color:#166534; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>✓ Tài khoản đang dùng: <b>${existingEmail}</b></span>
+              <button type="button" id="btnSwitchLeadEmail" style="border:none; background:transparent; color:#0284C7; font-size:12px; font-weight:800; cursor:pointer; text-decoration:underline; padding:0;">Đổi email</button>
+            </div>
+            <div id="leadEmailEditWrap" style="display:none; margin-bottom:12px;">
+              <label style="font-size:12.5px; font-weight:900; display:block; margin-bottom:5px;">Nhập Email mới</label>
+              <input type="email" id="leadInputEmail" class="diag-input" style="${inputStyle}" value="${existingEmail.replace(/"/g, '&quot;')}" placeholder="Ví dụ: minhanh@gmail.com">
             </div>
           `}
 
           <div style="margin-bottom:12px;">
             <label style="font-size:12.5px; font-weight:900; display:block; margin-bottom:5px;">Số Zalo nhận bảng điểm & lộ trình *</label>
-            <input type="tel" id="leadInputZalo" class="diag-input" style="margin-top:0;" value="${existingPhone.replace(/"/g, '&quot;')}" placeholder="Ví dụ: 0912345678">
+            <input type="tel" id="leadInputZalo" class="diag-input" style="${inputStyle}" value="${existingPhone.replace(/"/g, '&quot;')}" placeholder="Ví dụ: 0912345678">
           </div>
 
           <div style="margin-bottom:14px;">
@@ -214,11 +223,21 @@ export class DiagAccessQuota {
       </div>
     `;
 
+    const switchBtn = document.getElementById('btnSwitchLeadEmail');
+    if (switchBtn) {
+      switchBtn.onclick = () => {
+        const wrap = document.getElementById('leadEmailEditWrap');
+        if (wrap) wrap.style.display = 'block';
+        document.getElementById('leadInputEmail')?.focus();
+      };
+    }
+
     const btn = document.getElementById('btnConfirmZaloLead');
     if (btn) {
       btn.onclick = async () => {
         const nameVal = (document.getElementById('leadInputName')?.value || '').trim();
-        const emailVal = (existingEmail || document.getElementById('leadInputEmail')?.value || '').toLowerCase().trim();
+        const emailInputEl = document.getElementById('leadInputEmail');
+        const typedEmail = (emailInputEl?.value || '').toLowerCase().trim();
         const phoneVal = (document.getElementById('leadInputZalo')?.value || '').replace(/[\s.-]/g, '').trim();
         const roleVal = document.querySelector('input[name="leadRole"]:checked')?.value || 'Học sinh';
         const errBox = document.getElementById('leadModalError');
@@ -227,13 +246,20 @@ export class DiagAccessQuota {
           if (errBox) { errBox.style.display = 'block'; errBox.innerText = '⚠️ Vui lòng nhập họ và tên học sinh.'; }
           return;
         }
-        if (!emailVal || !emailVal.includes('@')) {
-          if (errBox) { errBox.style.display = 'block'; errBox.innerText = '⚠️ Vui lòng nhập email hợp lệ để lưu bài làm.'; }
-          return;
-        }
         if (!/^(\+?84|0)\d{8,10}$/.test(phoneVal)) {
           if (errBox) { errBox.style.display = 'block'; errBox.innerText = '⚠️ Số Zalo chưa đúng định dạng (cần 9–11 chữ số, bắt đầu bằng 0 hoặc +84).'; }
           return;
+        }
+
+        let emailVal = isValidExistingEmail ? (typedEmail || existingEmail) : typedEmail;
+        if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+          if (errBox) { errBox.style.display = 'block'; errBox.innerText = '⚠️ Email chưa đúng định dạng (VD: ten@gmail.com) — em có thể sửa lại hoặc xóa trống để dùng số Zalo làm tài khoản.'; }
+          return;
+        }
+        if (!emailVal) {
+          // Tự động tạo tài khoản gắn với số Zalo để học sinh không có Gmail vẫn vào thi mượt
+          const cleanPhone = phoneVal.replace(/^\+/, '');
+          emailVal = `zalo_${cleanPhone}@tramielts.vn`;
         }
 
         btn.disabled = true;
